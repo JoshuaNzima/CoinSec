@@ -1,0 +1,1395 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Head } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Button } from '@/Components/ui/button';
+import { Badge } from '@/Components/ui/badge';
+import { StatCard } from '@/Components/ui/StatCard';
+import { ActionTile } from '@/Components/ui/ActionTile';
+import EmptyState from '@/Components/ui/empty-state';
+import IconMapper from '@/Components/IconMapper';
+import QrScanDetailModal from '@/Components/ControlRoom/QrScanDetailModal';
+import CheckpointDetailModal from '@/Components/ControlRoom/CheckpointDetailModal';
+import { User } from '@/types';
+import { format, formatDistanceToNow } from 'date-fns';
+
+type DashboardRole = 'operations_manager' | 'operations_officer';
+
+/**
+ * This is one page serving two roles. The role decides the accent colour and
+ * the copy only - the tabs, the data and the controller payload are identical.
+ * It replaces the two copy-paste pages the module used to ship
+ * (master-improvement-plan item 2.2; control-room plan Phase 1.1).
+ */
+interface DashboardTheme {
+  layoutHeader: string;
+  headTitle: string;
+  heroGradient: string;
+  heroIcon: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroSubtitleTint: string;
+  heroTint: string;
+  statusLabel: string;
+  accentText: string;
+  accentHover: string;
+  trendBar: string;
+  incidentsSubtitle: string;
+  actionsHeading: string;
+  recentScansLimit: number;
+}
+
+const DASHBOARD_THEMES: Record<DashboardRole, DashboardTheme> = {
+  operations_manager: {
+    layoutHeader: 'Operations Manager Dashboard',
+    headTitle: 'Operations Manager Dashboard',
+    heroGradient: 'from-red-800 via-red-700 to-rose-600',
+    heroIcon: 'Shield',
+    heroTitle: 'Operations Manager',
+    heroSubtitle: 'Full operational oversight & analytics',
+    heroSubtitleTint: 'text-red-100',
+    heroTint: 'text-red-200',
+    statusLabel: 'Ops Status',
+    accentText: 'text-red-600 dark:text-red-400',
+    accentHover: 'hover:bg-red-50 dark:hover:bg-red-950/30',
+    trendBar: 'bg-red-500/80',
+    incidentsSubtitle: 'Active issues',
+    actionsHeading: 'Operations',
+    recentScansLimit: 15,
+  },
+  operations_officer: {
+    layoutHeader: 'Operations Dashboard',
+    headTitle: 'Operations Dashboard',
+    heroGradient: 'from-emerald-700 via-emerald-600 to-teal-600',
+    heroIcon: 'MapPin',
+    heroTitle: 'Field Operations',
+    heroSubtitle: 'Site coverage, deployments & field personnel',
+    heroSubtitleTint: 'text-emerald-100',
+    heroTint: 'text-emerald-200',
+    statusLabel: 'Field Status',
+    accentText: 'text-emerald-600 dark:text-emerald-400',
+    accentHover: 'hover:bg-emerald-50 dark:hover:bg-emerald-950/30',
+    trendBar: 'bg-emerald-500/80',
+    incidentsSubtitle: 'Field issues today',
+    actionsHeading: 'Field Operations',
+    recentScansLimit: 10,
+  },
+};
+
+interface Site {
+  id: number;
+  name: string;
+  client_name: string;
+  zone_name: string;
+  guard_count: number;
+  required_guards: number;
+  attendance_today: number;
+  status: 'active' | 'inactive' | 'understaffed';
+  risk_level?: 'low' | 'medium' | 'high';
+  last_incident?: string;
+}
+
+const SiteCard: React.FC<{ site: Site }> = ({ site }) => {
+  const coverage = site.required_guards > 0 ? Math.round((site.guard_count / site.required_guards) * 100) : 0;
+  const attendanceRate = site.guard_count > 0 ? Math.round((site.attendance_today / site.guard_count) * 100) : 0;
+  const statusColor =
+    site.status === 'active'
+      ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-200'
+      : site.status === 'understaffed'
+        ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200'
+        : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200';
+  return (
+    <div className="p-3 sm:p-4 rounded-lg border hover:border-blue-200 hover:bg-blue-50/50 transition-all group dark:border-gray-800 dark:hover:border-blue-700/40 dark:hover:bg-blue-900/10">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 sm:gap-0">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h4 className="font-medium text-sm sm:text-base group-hover:text-blue-900 dark:text-gray-100 dark:group-hover:text-blue-200 truncate">
+              {site.name}
+            </h4>
+            <Badge variant="outline" className={`text-[10px] ${statusColor}`}>
+              {site.status}
+            </Badge>
+          </div>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate">
+            {site.client_name} • {site.zone_name}
+          </p>
+          <div className="mt-2 sm:mt-3 space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 w-16 sm:w-20">Coverage</span>
+              <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-1.5 sm:h-2">
+                <div
+                  className={`h-1.5 sm:h-2 rounded-full ${coverage >= 90 ? 'bg-green-500' : coverage >= 70 ? 'bg-yellow-500' : 'bg-red-500'}`}
+                  style={{ width: `${Math.min(coverage, 100)}%` }}
+                />
+              </div>
+              <span className="text-[10px] sm:text-xs font-medium w-8 sm:w-10 text-right">{coverage}%</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 w-16 sm:w-20">Attendance</span>
+              <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-1.5 sm:h-2">
+                <div
+                  className={`h-1.5 sm:h-2 rounded-full ${attendanceRate >= 90 ? 'bg-green-500' : attendanceRate >= 70 ? 'bg-yellow-500' : 'bg-red-500'}`}
+                  style={{ width: `${Math.min(attendanceRate, 100)}%` }}
+                />
+              </div>
+              <span className="text-[10px] sm:text-xs font-medium w-8 sm:w-10 text-right">{attendanceRate}%</span>
+            </div>
+          </div>
+        </div>
+        <div className="text-left sm:text-right flex sm:block items-center gap-3 sm:gap-0">
+          <p className="font-medium text-sm sm:text-base text-blue-600 dark:text-blue-200">
+            {site.guard_count}/{site.required_guards} Guards
+          </p>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{site.attendance_today} Present</p>
+          {site.last_incident && (
+            <p className="text-[10px] sm:text-xs text-red-500 dark:text-red-400 mt-0 sm:mt-1">
+              Incident: {formatDistanceToNow(new Date(site.last_incident), { addSuffix: true })}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface Personnel {
+  guards: { total: number; active: number; on_duty: number; unassigned: number };
+  supervisors: { total: number; active_today: number };
+  zone_commanders: { total: number; zones_with_commander: number; zones_total: number };
+}
+interface Deployment {
+  zone_name: string;
+  total_sites: number;
+  covered_sites: number;
+  total_guards: number;
+  active_guards: number;
+  coverage_percentage: number;
+}
+
+// Same interface as main ControlRoom Dashboard - data comes from getRecentScans() via Inertia props
+interface RecentScan {
+  id: number;
+  supervisor_name: string;
+  site_name: string;
+  checkpoint_name: string;
+  client_name: string;
+  scanned_at: string;
+  location_quality: string;
+  location_verified: boolean;
+}
+
+// Matches the getQrScansData JSON endpoint response shape exactly
+interface QrScanData {
+  totalToday: number;
+  successful: number;
+  failed: number;
+  bySite: Array<{ site_name: string; scan_count: number; last_scan: string }>;
+  byHour: Array<{ hour: string; count: number }>;
+  byType: Array<{ type: string; count: number }>;
+  recentScans: Array<{
+    id: number;
+    checkpoint_scan_id?: number | null;
+    guard_name: string;
+    site_name: string;
+    checkpoint_name: string;
+    type: string;
+    status: string;
+    scanned_at: string;
+    latitude?: number | string | null;
+    longitude?: number | string | null;
+    location_verified?: boolean;
+  }>;
+  week: {
+    total: number;
+    dailyTrend: Array<{ date: string; count: number }>;
+    byGuard: Array<{ guard_name: string; scan_count: number; site_name: string }>;
+  };
+  issues: {
+    failedScans: number;
+    gpsMismatches: number;
+    duplicateScans: number;
+    suspiciousActivity: Array<{ guard_name: string; issue: string; count: number; site_name: string }>;
+  };
+}
+
+interface OperationsDashboardProps {
+  stats: {
+    overallCoverage: number;
+    activeGuards: number;
+    totalSites: number;
+    activeIncidents: number;
+    flaggedGuards: number;
+    totalClients: number;
+    todayAttendance: number;
+    understaffedSites: number;
+    pendingReplacements: number;
+  };
+  sites: Site[];
+  deployments: Deployment[];
+  personnel: Personnel;
+  recentIncidents: Array<{
+    id: number;
+    title: string;
+    severity: string;
+    status: string;
+    site_name: string;
+    client_name: string;
+    created_at: string;
+  }>;
+  escalatedIncidents?: Array<{
+    id: number;
+    title: string;
+    severity: string;
+    status: string;
+    escalation_level: number;
+    reported_by: string;
+    client_name: string;
+    site_name: string;
+    updated_at: string;
+  }>;
+  escalatedDowns?: Array<{
+    id: number;
+    title: string;
+    status: string;
+    escalation_level: number;
+    reported_by: string;
+    client_name: string;
+    site_name: string;
+    updated_at: string;
+  }>;
+  recentScans?: RecentScan[];
+  qrScans?: QrScanData;
+  dashboardRole: DashboardRole;
+  auth?: { user?: User };
+}
+
+export default function OperationsDashboard({
+  stats,
+  sites,
+  deployments,
+  personnel,
+  recentIncidents,
+  escalatedIncidents = [],
+  escalatedDowns = [],
+  recentScans,
+  qrScans: initialQrData,
+  dashboardRole,
+  auth,
+}: OperationsDashboardProps) {
+  const theme = DASHBOARD_THEMES[dashboardRole] ?? DASHBOARD_THEMES.operations_officer;
+  const [activeTab, setActiveTab] = useState<'overview' | 'sites' | 'deployments' | 'personnel' | 'qr-scans'>(
+    'overview',
+  );
+  const [currentTime, setCurrentTime] = useState(new Date());
+  const safeRecentScans: RecentScan[] = recentScans || [];
+  const [qrData, setQrData] = useState<QrScanData | null>(initialQrData ?? null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastRefresh, setLastRefresh] = useState(new Date());
+  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [selectedScanId, setSelectedScanId] = useState<number | null>(null);
+  const [selectedCheckpointId, setSelectedCheckpointId] = useState<number | null>(null);
+  const [showScanModal, setShowScanModal] = useState(false);
+  const [showCheckpointModal, setShowCheckpointModal] = useState(false);
+
+  useEffect(() => {
+    const t = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const fetchQrData = async (showLoading = false) => {
+    if (showLoading) setIsRefreshing(true);
+    try {
+      const response = await fetch(route('control-room.operations-data.qr-scans'));
+      if (response.ok) {
+        const data: QrScanData = await response.json();
+        setQrData(data);
+        setLastRefresh(new Date());
+      }
+    } catch (error) {
+      console.error('Failed to fetch QR data:', error);
+    } finally {
+      if (showLoading) setIsRefreshing(false);
+    }
+  };
+
+  // Poll only when on qr-scans tab
+  useEffect(() => {
+    if (pollingRef.current) {
+      clearInterval(pollingRef.current);
+      pollingRef.current = null;
+    }
+    if (activeTab === 'qr-scans') {
+      fetchQrData();
+      pollingRef.current = setInterval(() => fetchQrData(), 30000);
+    }
+    return () => {
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+        pollingRef.current = null;
+      }
+    };
+  }, [activeTab]);
+
+  const openScanDetail = (id: number) => {
+    setSelectedScanId(id);
+    setShowScanModal(true);
+  };
+  const openCheckpointDetail = (id: number) => {
+    setSelectedCheckpointId(id);
+    setShowCheckpointModal(true);
+  };
+  const closeScanModal = () => {
+    setShowScanModal(false);
+    setSelectedScanId(null);
+  };
+  const closeCheckpointModal = () => {
+    setShowCheckpointModal(false);
+    setSelectedCheckpointId(null);
+  };
+
+  const safeRoute = useMemo(
+    () => (name: string, params?: Record<string, unknown>) => {
+      try {
+        return route(name, params) as string;
+      } catch {
+        return '#';
+      }
+    },
+    [],
+  );
+  const safeStats = {
+    overallCoverage: stats?.overallCoverage ?? 0,
+    activeGuards: stats?.activeGuards ?? 0,
+    totalSites: stats?.totalSites ?? 0,
+    activeIncidents: stats?.activeIncidents ?? 0,
+    flaggedGuards: stats?.flaggedGuards ?? 0,
+    totalClients: stats?.totalClients ?? 0,
+    todayAttendance: stats?.todayAttendance ?? 0,
+    understaffedSites: stats?.understaffedSites ?? 0,
+    pendingReplacements: stats?.pendingReplacements ?? 0,
+  };
+
+  const quickActions = useMemo(
+    () => [
+      {
+        title: 'Site Coverage',
+        description: 'View deployment across all sites',
+        route: 'operations.coverage.index',
+        icon: <IconMapper name="Building" size={20} />,
+        color: 'bg-blue-600',
+      },
+      {
+        title: 'Guard Roster',
+        description: 'Manage field personnel',
+        route: 'operations.guards.index',
+        icon: <IconMapper name="Shield" size={20} />,
+        color: 'bg-cyan-600',
+      },
+      {
+        title: 'Deployments',
+        description: 'Site deployment status',
+        route: 'operations.coverage.sites',
+        icon: <IconMapper name="MapPin" size={20} />,
+        color: 'bg-emerald-600',
+      },
+      {
+        title: 'Shift Roster',
+        description: 'Weekly guard scheduling',
+        route: 'operations.shifts.index',
+        icon: <IconMapper name="Calendar" size={20} />,
+        color: 'bg-amber-600',
+      },
+      // Field operations has one reporting surface (master item 2.4): the
+      // unified `Reports/Index` in `operations` mode carries attendance, the
+      // incident log and the downs log, so there is a single tile rather than
+      // one per retired page.
+      {
+        title: 'Reports',
+        description: 'Attendance, incidents and downs',
+        route: 'operations.reports.index',
+        icon: <IconMapper name="FileText" size={20} />,
+        color: 'bg-orange-600',
+      },
+    ],
+    [],
+  );
+
+  const getSeverityColor = (s: string) =>
+    s === 'high'
+      ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200'
+      : s === 'medium'
+        ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-200'
+        : 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-200';
+  const getScanTypeIcon = (type: string) =>
+    type === 'check_in' ? (
+      <IconMapper name="LogIn" size={14} className="text-green-500" />
+    ) : type === 'check_out' ? (
+      <IconMapper name="LogOut" size={14} className="text-orange-500" />
+    ) : type === 'patrol' ? (
+      <IconMapper name="Footprints" size={14} className="text-blue-500" />
+    ) : (
+      <IconMapper name="ScanLine" size={14} />
+    );
+  const getScanTypeLabel = (type: string) =>
+    type === 'check_in' ? 'Check In' : type === 'check_out' ? 'Check Out' : type === 'patrol' ? 'Patrol' : type;
+
+  return (
+    <AuthenticatedLayout header={theme.layoutHeader} user={auth?.user}>
+      <Head title={theme.headTitle} />
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        {/* Hero Header */}
+        <div
+          className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${theme.heroGradient} text-white shadow-2xl`}
+        >
+          <div className="relative p-4 sm:p-6 lg:p-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 sm:gap-6">
+              <div className="flex items-center gap-3 sm:gap-4">
+                <div className="p-3 sm:p-4 bg-white/10 rounded-xl backdrop-blur-sm">
+                  <IconMapper name={theme.heroIcon} size={28} className="sm:w-8 sm:h-8" />
+                </div>
+                <div>
+                  <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">{theme.heroTitle}</h1>
+                  <p className={`mt-0.5 sm:mt-1 text-sm sm:text-base ${theme.heroSubtitleTint}`}>
+                    {theme.heroSubtitle}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+                <div className="px-3 sm:px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm">
+                  <p className={`text-[10px] sm:text-xs ${theme.heroTint}`}>System Time</p>
+                  <p className="text-base sm:text-lg font-mono font-semibold">
+                    {currentTime.toLocaleTimeString('en-US', { hour12: false })}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm border border-white/20">
+                  <div
+                    className={`w-2 h-2 rounded-full ${safeStats.understaffedSites === 0 ? 'bg-green-400 animate-pulse' : 'bg-amber-400 animate-pulse'}`}
+                  />
+                  <div>
+                    <p className={`text-[10px] sm:text-xs ${theme.heroTint}`}>{theme.statusLabel}</p>
+                    <p className="text-xs sm:text-sm font-semibold">
+                      {safeStats.understaffedSites === 0
+                        ? 'All Sites Covered'
+                        : `${safeStats.understaffedSites} Understaffed`}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fetchQrData(true)}
+                  disabled={isRefreshing}
+                  className="bg-white/20 border-white/30 text-white hover:bg-white/30 disabled:opacity-50"
+                >
+                  <IconMapper
+                    name="RefreshCw"
+                    size={14}
+                    className={`mr-1.5 sm:mr-2 ${isRefreshing ? 'animate-spin' : ''}`}
+                  />
+                  <span className="hidden sm:inline">{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Tab Navigation */}
+        <div className="flex gap-1.5 sm:gap-2 p-1 bg-gray-100 dark:bg-gray-800 rounded-xl w-fit flex-wrap">
+          {[
+            { id: 'overview', label: 'Overview', icon: 'LayoutGrid' },
+            { id: 'sites', label: 'Site Status', icon: 'Building' },
+            { id: 'deployments', label: 'Deployments', icon: 'Map' },
+            { id: 'personnel', label: 'Personnel', icon: 'Users' },
+            { id: 'qr-scans', label: 'QR Scans', icon: 'ScanLine' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as typeof activeTab)}
+              className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap ${activeTab === tab.id ? `bg-white dark:bg-gray-700 ${theme.accentText} shadow-sm` : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'}`}
+            >
+              <IconMapper name={tab.icon} size={14} className="sm:w-4 sm:h-4" />
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Overview Tab */}
+        {activeTab === 'overview' && (
+          <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-300">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              <StatCard
+                icon={<IconMapper name="Activity" size={18} className="sm:w-5 sm:h-5" />}
+                title="Coverage"
+                value={`${safeStats.overallCoverage.toFixed(1)}%`}
+                subtitle="Sites with guards"
+                color={safeStats.overallCoverage >= 90 ? 'green' : safeStats.overallCoverage >= 70 ? 'amber' : 'red'}
+              />
+              <StatCard
+                icon={<IconMapper name="Shield" size={18} className="sm:w-5 sm:h-5" />}
+                title="Field Guards"
+                value={safeStats.activeGuards}
+                subtitle="Active personnel"
+                color="blue"
+              />
+              <StatCard
+                icon={<IconMapper name="Building" size={18} className="sm:w-5 sm:h-5" />}
+                title="Sites"
+                value={safeStats.totalSites}
+                subtitle={`${safeStats.understaffedSites} understaffed`}
+                color={safeStats.understaffedSites === 0 ? 'green' : 'amber'}
+              />
+              <StatCard
+                icon={<IconMapper name="AlertTriangle" size={18} className="sm:w-5 sm:h-5" />}
+                title="Incidents"
+                value={safeStats.activeIncidents}
+                subtitle={theme.incidentsSubtitle}
+                color={safeStats.activeIncidents === 0 ? 'green' : safeStats.activeIncidents > 5 ? 'red' : 'amber'}
+              />
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
+              <Card className="p-3 sm:p-4 bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="p-1.5 sm:p-2 bg-emerald-600 rounded-lg">
+                    <IconMapper name="CheckCircle" size={16} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="text-lg sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                      {safeStats.todayAttendance}
+                    </p>
+                    <p className="text-[10px] sm:text-xs text-emerald-700 dark:text-emerald-300">Checked In</p>
+                  </div>
+                </div>
+              </Card>
+              <Card className="p-3 sm:p-4 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="p-1.5 sm:p-2 bg-blue-600 rounded-lg">
+                    <IconMapper name="Briefcase" size={16} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="text-lg sm:text-2xl font-bold text-blue-600 dark:text-blue-400">
+                      {safeStats.totalClients}
+                    </p>
+                    <p className="text-[10px] sm:text-xs text-blue-700 dark:text-blue-300">Clients</p>
+                  </div>
+                </div>
+              </Card>
+              <Card className="p-3 sm:p-4 bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="p-1.5 sm:p-2 bg-amber-600 rounded-lg">
+                    <IconMapper name="Flag" size={16} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="text-lg sm:text-2xl font-bold text-amber-600 dark:text-amber-400">
+                      {safeStats.flaggedGuards}
+                    </p>
+                    <p className="text-[10px] sm:text-xs text-amber-700 dark:text-amber-300">Flagged</p>
+                  </div>
+                </div>
+              </Card>
+              <Card className="p-3 sm:p-4 bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="p-1.5 sm:p-2 bg-red-600 rounded-lg">
+                    <IconMapper name="UserX" size={16} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="text-lg sm:text-2xl font-bold text-red-600 dark:text-red-400">
+                      {safeStats.pendingReplacements}
+                    </p>
+                    <p className="text-[10px] sm:text-xs text-red-700 dark:text-red-300">Need Replacements</p>
+                  </div>
+                </div>
+              </Card>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex justify-between items-center text-base sm:text-lg">
+                    <span className="flex items-center gap-2">
+                      <IconMapper name="Building" className="w-4 h-4 sm:w-5 sm:h-5 text-red-600 dark:text-red-400" />
+                      Sites Needing Attention
+                    </span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-2 sm:pt-4">
+                  <div className="space-y-3">
+                    {sites
+                      ?.filter((s) => s.status === 'understaffed' || s.guard_count < s.required_guards)
+                      .slice(0, 5)
+                      .map((s) => (
+                        <SiteCard key={s.id} site={s} />
+                      ))}
+                    {(!sites ||
+                      sites.filter((s) => s.status === 'understaffed' || s.guard_count < s.required_guards).length ===
+                        0) && (
+                      <EmptyState
+                        title="All sites properly staffed"
+                        description="No sites are currently understaffed."
+                        size="sm"
+                      />
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex justify-between items-center text-base sm:text-lg">
+                    <span className="flex items-center gap-2">
+                      <IconMapper
+                        name="AlertTriangle"
+                        className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 dark:text-amber-400"
+                      />
+                      Recent Field Incidents
+                    </span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-2 sm:pt-4">
+                  <div className="space-y-3">
+                    {recentIncidents?.slice(0, 5).map((i) => (
+                      <div key={i.id} className="flex items-start gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-800">
+                        <div className={`p-2 rounded-full ${getSeverityColor(i.severity)}`}>
+                          <IconMapper name="AlertTriangle" size={14} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="font-medium text-sm dark:text-gray-100 truncate">{i.title}</h4>
+                            <Badge className={`text-[10px] ${getSeverityColor(i.severity)}`}>{i.severity}</Badge>
+                          </div>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            {i.site_name} • {i.client_name}
+                          </p>
+                          <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1">
+                            {format(new Date(i.created_at), 'MMM d, HH:mm')}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                    {(!recentIncidents || recentIncidents.length === 0) && (
+                      <EmptyState
+                        title="No recent incidents"
+                        description="Field operations are running smoothly."
+                        size="sm"
+                      />
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <IconMapper name="AlertOctagon" className="w-4 h-4 sm:w-5 sm:h-5 text-red-600 dark:text-red-400" />
+                    Escalated Incidents ({escalatedIncidents?.length ?? 0})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-2 sm:pt-4">
+                  <div className="space-y-3">
+                    {escalatedIncidents?.slice(0, 5).map((i) => (
+                      <div
+                        key={i.id}
+                        className="flex items-start gap-3 p-3 rounded-lg bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800/30"
+                      >
+                        <div className="p-2 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">
+                          <IconMapper name="AlertTriangle" size={14} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="font-medium text-sm dark:text-gray-100 truncate">{i.title}</h4>
+                            <Badge className="text-[10px] bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200">
+                              {i.severity}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            {i.site_name} • Level {i.escalation_level}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                    {(!escalatedIncidents || escalatedIncidents.length === 0) && (
+                      <EmptyState
+                        title="No escalated incidents"
+                        description="All incidents at normal priority."
+                        size="sm"
+                      />
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <IconMapper name="UserX" className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 dark:text-orange-400" />
+                    Employee Issues ({escalatedDowns?.length ?? 0})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-2 sm:pt-4">
+                  <div className="space-y-3">
+                    {escalatedDowns?.slice(0, 5).map((d) => (
+                      <div
+                        key={d.id}
+                        className="flex items-start gap-3 p-3 rounded-lg bg-orange-50 dark:bg-orange-900/10 border border-orange-200 dark:border-orange-800/30"
+                      >
+                        <div className="p-2 rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400">
+                          <IconMapper name="UserMinus" size={14} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="font-medium text-sm dark:text-gray-100 truncate">{d.title}</h4>
+                            <Badge className="text-[10px] bg-orange-100 text-orange-800">L{d.escalation_level}</Badge>
+                          </div>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            {d.site_name} • {d.status}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                    {(!escalatedDowns || escalatedDowns.length === 0) && (
+                      <EmptyState title="No employee issues" description="No escalated downs reported." size="sm" />
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Recent QR Scan Feed - Same method as main ControlRoom Dashboard */}
+            {safeRecentScans.length > 0 && (
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex items-center justify-between text-base sm:text-lg">
+                    <span className="flex items-center gap-2">
+                      <IconMapper name="ScanLine" size={20} className="text-emerald-600 dark:text-emerald-400" />
+                      Recent QR Scans
+                    </span>
+                    <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                      {safeRecentScans.length}
+                    </span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-2 sm:pt-4">
+                  <div className="space-y-2">
+                    {safeRecentScans.map((scan) => {
+                      const scannedAt = scan.scanned_at ? new Date(scan.scanned_at) : null;
+                      const timeAgo = scannedAt
+                        ? (() => {
+                            const diff = Date.now() - scannedAt.getTime();
+                            const mins = Math.floor(diff / 60000);
+                            if (mins < 1) return 'just now';
+                            if (mins < 60) return `${mins}m ago`;
+                            const hrs = Math.floor(mins / 60);
+                            if (hrs < 24) return `${hrs}h ago`;
+                            return `${Math.floor(hrs / 24)}d ago`;
+                          })()
+                        : '';
+                      return (
+                        <div
+                          key={scan.id}
+                          onClick={() => openScanDetail(scan.id)}
+                          className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`p-1.5 rounded-full ${scan.location_verified ? 'bg-emerald-100 dark:bg-emerald-900/30' : 'bg-amber-100 dark:bg-amber-900/30'}`}
+                            >
+                              <IconMapper
+                                name={scan.location_verified ? 'CheckCircle' : 'MapPin'}
+                                size={14}
+                                className={
+                                  scan.location_verified
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-amber-600 dark:text-amber-400'
+                                }
+                              />
+                            </div>
+                            <div>
+                              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                {scan.supervisor_name}
+                              </p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">
+                                {scan.site_name}
+                                {scan.checkpoint_name && (
+                                  <>
+                                    {' '}
+                                    ·{' '}
+                                    <span className="font-medium text-gray-600 dark:text-gray-300">
+                                      {scan.checkpoint_name}
+                                    </span>
+                                  </>
+                                )}
+                                {scan.client_name && <> · {scan.client_name}</>}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs text-gray-500 dark:text-gray-400">{timeAgo}</p>
+                            {scan.location_quality && scan.location_quality !== 'unknown' && (
+                              <span
+                                className={`text-[10px] px-1.5 py-0.5 rounded-full ${scan.location_quality === 'high' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : scan.location_quality === 'medium' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'}`}
+                              >
+                                {scan.location_quality} GPS
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            <div>
+              <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3 sm:mb-4">
+                {theme.actionsHeading}
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                {quickActions.map((a) => (
+                  <ActionTile
+                    key={a.route}
+                    icon={a.icon}
+                    title={a.title}
+                    description={a.description}
+                    href={safeRoute(a.route)}
+                    color={a.color}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Sites Tab */}
+        {activeTab === 'sites' && (
+          <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-300">
+            <Card className="dark:bg-gray-900 dark:border-gray-800">
+              <CardHeader className="p-4 sm:p-6">
+                <CardTitle className="text-base sm:text-lg">All Sites Status</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6 pt-0">
+                <div className="space-y-3">
+                  {sites?.map((s) => (
+                    <SiteCard key={s.id} site={s} />
+                  ))}
+                  {(!sites || sites.length === 0) && (
+                    <EmptyState title="No sites configured" description="Sites will appear here once configured." />
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Deployments Tab */}
+        {activeTab === 'deployments' && (
+          <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-300">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {deployments?.map((d) => (
+                <Card key={d.zone_name} className="dark:bg-gray-900 dark:border-gray-800">
+                  <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                    <CardTitle className="text-base sm:text-lg">{d.zone_name}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-4 sm:p-6 pt-0">
+                    <div className="space-y-3">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">Sites Covered</span>
+                        <span className="font-medium dark:text-gray-100">
+                          {d.covered_sites}/{d.total_sites}
+                        </span>
+                      </div>
+                      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                        <div
+                          className={`h-2 rounded-full ${d.coverage_percentage >= 90 ? 'bg-green-500' : d.coverage_percentage >= 70 ? 'bg-yellow-500' : 'bg-red-500'}`}
+                          style={{ width: `${Math.min(d.coverage_percentage, 100)}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-sm pt-2">
+                        <span className="text-gray-500 dark:text-gray-400">Active Guards</span>
+                        <span className="font-medium dark:text-gray-100">
+                          {d.active_guards}/{d.total_guards}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span
+                          className={`text-lg font-bold ${d.coverage_percentage >= 90 ? 'text-green-600 dark:text-green-400' : d.coverage_percentage >= 70 ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400'}`}
+                        >
+                          {d.coverage_percentage}%
+                        </span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              {(!deployments || deployments.length === 0) && (
+                <div className="col-span-full">
+                  <EmptyState title="No deployment data" description="Zone deployment data will appear here." />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Personnel Tab */}
+        {activeTab === 'personnel' && (
+          <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-300">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <IconMapper name="Shield" className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400" />
+                    Guards
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-0">
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500 dark:text-gray-400">Total</span>
+                      <span className="font-medium dark:text-gray-100">{personnel?.guards?.total ?? 0}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500 dark:text-gray-400">Active</span>
+                      <span className="font-medium text-green-600 dark:text-green-400">
+                        {personnel?.guards?.active ?? 0}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500 dark:text-gray-400">On Duty</span>
+                      <span className="font-medium text-blue-600 dark:text-blue-400">
+                        {personnel?.guards?.on_duty ?? 0}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500 dark:text-gray-400">Unassigned</span>
+                      <span className="font-medium text-amber-600 dark:text-amber-400">
+                        {personnel?.guards?.unassigned ?? 0}
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <IconMapper name="Users" className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600 dark:text-purple-400" />
+                    Supervisors
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-0">
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500 dark:text-gray-400">Total</span>
+                      <span className="font-medium dark:text-gray-100">{personnel?.supervisors?.total ?? 0}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500 dark:text-gray-400">Active Today</span>
+                      <span className="font-medium text-green-600 dark:text-green-400">
+                        {personnel?.supervisors?.active_today ?? 0}
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <IconMapper name="Map" className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 dark:text-emerald-400" />
+                    Zone Commanders
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-0">
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500 dark:text-gray-400">Total Commanders</span>
+                      <span className="font-medium dark:text-gray-100">{personnel?.zone_commanders?.total ?? 0}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-500 dark:text-gray-400">Zones Covered</span>
+                      <span className="font-medium text-green-600 dark:text-green-400">
+                        {personnel?.zone_commanders?.zones_with_commander ?? 0}/
+                        {personnel?.zone_commanders?.zones_total ?? 0}
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                      <div
+                        className="h-2 rounded-full bg-emerald-500"
+                        style={{
+                          width: `${(personnel?.zone_commanders?.zones_total ?? 0) > 0 ? ((personnel?.zone_commanders?.zones_with_commander ?? 0) / personnel.zone_commanders.zones_total) * 100 : 0}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {/* QR Scans Tab - THE CRITICAL FIX */}
+        {activeTab === 'qr-scans' && (
+          <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-300">
+            {/* Live indicator */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                <span>Live data</span>
+                <span className="text-slate-400">
+                  · Last updated {formatDistanceToNow(lastRefresh, { addSuffix: true })}
+                </span>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => fetchQrData(true)}
+                disabled={isRefreshing}
+                className={`text-xs ${theme.accentText} ${theme.accentHover}`}
+              >
+                <IconMapper name="RefreshCw" size={12} className={`mr-1 ${isRefreshing ? 'animate-spin' : ''}`} />
+                Refresh Now
+              </Button>
+            </div>
+
+            {/* QR Scan Stats */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+              <Card
+                className="p-3 sm:p-4 bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800 cursor-pointer hover:shadow-lg transition-all"
+                onClick={() => {
+                  const s = qrData?.recentScans?.[0];
+                  if (s) openScanDetail(s.id);
+                }}
+              >
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="p-1.5 sm:p-2 bg-emerald-600 rounded-lg">
+                    <IconMapper name="ScanLine" size={16} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="text-lg sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                      {qrData?.totalToday ?? 0}
+                    </p>
+                    <p className="text-[10px] sm:text-xs text-emerald-700 dark:text-emerald-300">Total Scans</p>
+                  </div>
+                </div>
+              </Card>
+              <Card
+                className="p-3 sm:p-4 bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800 cursor-pointer hover:shadow-lg transition-all"
+                onClick={() => {
+                  const s = qrData?.recentScans?.find((s) => s.status === 'success');
+                  if (s) openScanDetail(s.id);
+                }}
+              >
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="p-1.5 sm:p-2 bg-green-600 rounded-lg">
+                    <IconMapper name="CheckCircle" size={16} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="text-lg sm:text-2xl font-bold text-green-600 dark:text-green-400">
+                      {qrData?.successful ?? 0}
+                    </p>
+                    <p className="text-[10px] sm:text-xs text-green-700 dark:text-green-300">Successful</p>
+                  </div>
+                </div>
+              </Card>
+              <Card
+                className="p-3 sm:p-4 bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800 cursor-pointer hover:shadow-lg transition-all"
+                onClick={() => {
+                  const s = qrData?.recentScans?.find((s) => s.status === 'failed');
+                  if (s) openScanDetail(s.id);
+                }}
+              >
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="p-1.5 sm:p-2 bg-red-600 rounded-lg">
+                    <IconMapper name="XCircle" size={16} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="text-lg sm:text-2xl font-bold text-red-600 dark:text-red-400">
+                      {qrData?.failed ?? 0}
+                    </p>
+                    <p className="text-[10px] sm:text-xs text-red-700 dark:text-red-300">Failed</p>
+                  </div>
+                </div>
+              </Card>
+              <Card className="p-3 sm:p-4 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="p-1.5 sm:p-2 bg-blue-600 rounded-lg">
+                    <IconMapper name="Building" size={16} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="text-lg sm:text-2xl font-bold text-blue-600 dark:text-blue-400">
+                      {qrData?.bySite?.length ?? 0}
+                    </p>
+                    <p className="text-[10px] sm:text-xs text-blue-700 dark:text-blue-300">Sites Active</p>
+                  </div>
+                </div>
+              </Card>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              {/* Recent Scans */}
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <IconMapper
+                      name="History"
+                      className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 dark:text-emerald-400"
+                    />
+                    Recent Scans
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-2 sm:pt-4">
+                  <div className="space-y-3">
+                    {qrData?.recentScans?.slice(0, theme.recentScansLimit).map((scan) => (
+                      <div
+                        key={scan.id}
+                        onClick={() => openScanDetail(scan.id)}
+                        className="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-800 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors"
+                      >
+                        <div
+                          className={`p-2 rounded-full ${scan.status === 'success' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-200' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200'}`}
+                        >
+                          {getScanTypeIcon(scan.type)}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-medium text-sm dark:text-gray-100 truncate">{scan.guard_name}</h4>
+                            <Badge
+                              className={`text-[10px] ${scan.status === 'success' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-200' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200'}`}
+                            >
+                              {scan.status}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            {scan.site_name} •{' '}
+                            <span className="font-medium text-gray-600 dark:text-gray-300">{scan.checkpoint_name}</span>
+                          </p>
+                          <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">
+                            {getScanTypeLabel(scan.type)} ·{' '}
+                            {formatDistanceToNow(new Date(scan.scanned_at), { addSuffix: true })}
+                          </p>
+                        </div>
+                        <IconMapper name="ChevronRight" size={16} className="text-gray-400 dark:text-gray-500" />
+                      </div>
+                    ))}
+                    {(!qrData?.recentScans || qrData.recentScans.length === 0) && (
+                      <EmptyState
+                        title="No scans yet"
+                        description="QR scans will appear here as guards check in."
+                        size="sm"
+                      />
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Scans by Site */}
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <IconMapper name="Building" className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400" />
+                    Scans by Site
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-2 sm:pt-4">
+                  <div className="space-y-3">
+                    {qrData?.bySite?.slice(0, 8).map((site, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-800"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="p-2 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-200">
+                            <IconMapper name="Building" size={14} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-medium text-sm dark:text-gray-100 truncate">{site.site_name}</p>
+                            <p className="text-[10px] text-gray-400 dark:text-gray-500">
+                              {site.last_scan
+                                ? formatDistanceToNow(new Date(site.last_scan), { addSuffix: true })
+                                : 'N/A'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right ml-2">
+                          <p className="font-bold text-sm text-blue-600 dark:text-blue-400">{site.scan_count}</p>
+                          <p className="text-[10px] text-gray-400">scans</p>
+                        </div>
+                      </div>
+                    ))}
+                    {(!qrData?.bySite || qrData.bySite.length === 0) && (
+                      <EmptyState title="No site data" description="Site scan data will appear here." size="sm" />
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Top Scanners This Week */}
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <IconMapper name="Award" className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 dark:text-amber-400" />
+                    Top Scanners This Week
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-2 sm:pt-4">
+                  <div className="space-y-3">
+                    {qrData?.week?.byGuard?.slice(0, 10).map((guard, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-800"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${i === 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200' : i === 1 ? 'bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-200' : i === 2 ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-200' : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200'}`}
+                          >
+                            {i + 1}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-medium text-sm dark:text-gray-100 truncate">{guard.guard_name}</p>
+                            <p className="text-[10px] text-gray-400 dark:text-gray-500">{guard.site_name}</p>
+                          </div>
+                        </div>
+                        <div className="text-right ml-2">
+                          <p className="font-bold text-sm text-amber-600 dark:text-amber-400">{guard.scan_count}</p>
+                          <p className="text-[10px] text-gray-400">scans</p>
+                        </div>
+                      </div>
+                    ))}
+                    {(!qrData?.week?.byGuard || qrData.week.byGuard.length === 0) && (
+                      <EmptyState
+                        title="No scanner data"
+                        description="Weekly top scanners will appear here."
+                        size="sm"
+                      />
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Issues */}
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <IconMapper name="AlertTriangle" className="w-4 h-4 sm:w-5 sm:h-5 text-red-600 dark:text-red-400" />
+                    Scan Issues
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-2 sm:pt-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800/30">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">
+                          <IconMapper name="XCircle" size={14} />
+                        </div>
+                        <span className="text-sm dark:text-gray-100">Failed Scans</span>
+                      </div>
+                      <span className="font-bold text-red-600 dark:text-red-400">
+                        {qrData?.issues?.failedScans ?? 0}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800/30">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
+                          <IconMapper name="MapPin" size={14} />
+                        </div>
+                        <span className="text-sm dark:text-gray-100">GPS Mismatches</span>
+                      </div>
+                      <span className="font-bold text-amber-600 dark:text-amber-400">
+                        {qrData?.issues?.gpsMismatches ?? 0}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-orange-50 dark:bg-orange-900/10 border border-orange-200 dark:border-orange-800/30">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400">
+                          <IconMapper name="Copy" size={14} />
+                        </div>
+                        <span className="text-sm dark:text-gray-100">Duplicate Scans</span>
+                      </div>
+                      <span className="font-bold text-orange-600 dark:text-orange-400">
+                        {qrData?.issues?.duplicateScans ?? 0}
+                      </span>
+                    </div>
+                    {qrData?.issues?.suspiciousActivity?.map((a, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center justify-between p-3 rounded-lg bg-purple-50 dark:bg-purple-900/10 border border-purple-200 dark:border-purple-800/30"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-full bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
+                            <IconMapper name="Eye" size={14} />
+                          </div>
+                          <div>
+                            <span className="text-sm dark:text-gray-100">{a.guard_name}</span>
+                            <p className="text-[10px] text-gray-400">
+                              {a.issue} • {a.site_name}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-bold text-purple-600 dark:text-purple-400">{a.count}</span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Scan Type Breakdown */}
+            {qrData?.byType && qrData.byType.length > 0 && (
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <IconMapper
+                      name="PieChart"
+                      className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600 dark:text-purple-400"
+                    />
+                    Scan Type Breakdown
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-2 sm:pt-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {qrData.byType.map((t, i) => (
+                      <div key={i} className="p-3 rounded-lg bg-gray-50 dark:bg-gray-800 text-center">
+                        <p className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">{t.count}</p>
+                        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 capitalize">
+                          {getScanTypeLabel(t.type)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Weekly Trend */}
+            {qrData?.week?.dailyTrend && qrData.week.dailyTrend.length > 0 && (
+              <Card className="dark:bg-gray-900 dark:border-gray-800">
+                <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <IconMapper name="TrendingUp" className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-600 dark:text-cyan-400" />
+                    7-Day Scan Trend
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-2 sm:pt-4">
+                  <div className="flex items-end gap-1 sm:gap-2 h-32">
+                    {qrData.week.dailyTrend.map((d, i) => {
+                      const maxCount = Math.max(...qrData.week.dailyTrend.map((x) => x.count), 1);
+                      const height = Math.max((d.count / maxCount) * 100, 4);
+                      return (
+                        <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                          <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">{d.count}</span>
+                          <div className={`w-full ${theme.trendBar} rounded-t-sm`} style={{ height: `${height}%` }} />
+                          <span className="text-[8px] sm:text-[10px] text-gray-400">
+                            {format(new Date(d.date), 'EEE')}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+      </div>
+      <QrScanDetailModal isOpen={showScanModal} scanId={selectedScanId} onClose={closeScanModal} />
+      <CheckpointDetailModal
+        isOpen={showCheckpointModal}
+        checkpointId={selectedCheckpointId}
+        onClose={closeCheckpointModal}
+      />
+    </AuthenticatedLayout>
+  );
+}

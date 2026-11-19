@@ -1,0 +1,12 @@
+/...
+/.env
+/.sixth
+/.venv
+/.vscode
+/docs
+/mig-incentive.txt
+/module-audit.txt
+/node_modules
+/test-incentives.txt
+/tests
+/vendor

@@ -1,0 +1,1 @@
+function t(t){const[e,n,r]=t.split("-").map(Number);return new Date(e,(n||1)-1,r||1)}function e(t){return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`}export{e as f,t as p};

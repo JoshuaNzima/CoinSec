@@ -1,0 +1,1 @@
+const e={vehicle_id:"",driver_id:"",origin_site_id:"",destination_site_id:"",odometer_out:"",fuel_level_out:"",purpose:"",notes_out:""},i={odometer_in:"",fuel_level_in:"",notes_in:""},t={dispatched:"Dispatched",returned:"Returned",cancelled:"Cancelled"};export{t as D,e as E,i as a};

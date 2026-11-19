@@ -1,0 +1,40 @@
+database\migrations\2025_02_23_150000_add_guard_position_and_hierarchy.php:23:            $table->foreignId('reports_to_guard_id')->nullable()->constrained('guards')->onDelete('set null')->after('supervisor_id');
+database\migrations\2025_03_02_080001_create_supervisor_incentive_deductions_table.php:21:            $table->foreignId('supervisor_id')->nullable()->constrained('guards')->comment('The supervisor/sergeant responsible');
+database\migrations\2025_03_02_080002_add_incentive_tracking_to_downs_table.php:17:            $table->foreignId('supervisor_id')->nullable()->constrained('guards')->after('guard_id')
+database\migrations\2025_03_02_080002_add_incentive_tracking_to_downs_table.php:31:            $table->index(['supervisor_id', 'status', 'affects_incentive']);
+database\migrations\2025_03_02_080002_add_incentive_tracking_to_downs_table.php:43:            $table->dropForeign(['supervisor_id']);
+database\migrations\2025_03_02_080002_add_incentive_tracking_to_downs_table.php:46:                'supervisor_id',
+database\migrations\2025_09_29_112151_create_attendance_table.php:14:            $table->foreignId('supervisor_id')->constrained('users')->onDelete('cascade');
+database\migrations\2025_09_29_112151_create_attendance_table.php:30:            $table->index('supervisor_id');
+database\migrations\2025_09_30_071527_create_checkpoints_table.php:33:            $table->foreignId('supervisor_id')->constrained('users')->onDelete('cascade');
+database\migrations\2025_09_30_071527_create_checkpoints_table.php:43:            $table->index('supervisor_id');
+database\migrations\2025_10_01_124237_add_supervisor_to_guards_table.php:15:            $table->foreignId('supervisor_id')->nullable()->constrained('users')->onDelete('set null')->after('id');
+database\migrations\2025_10_01_124237_add_supervisor_to_guards_table.php:16:            $table->index('supervisor_id');
+database\migrations\2025_10_01_124237_add_supervisor_to_guards_table.php:26:            $table->dropForeign(['supervisor_id']);
+database\migrations\2025_10_01_124237_add_supervisor_to_guards_table.php:27:            $table->dropIndex(['supervisor_id']);
+database\migrations\2025_10_09_000001_create_down_reports_table.php:14:            $table->foreignId('supervisor_id')->constrained('users')->onDelete('cascade');
+database\migrations\2025_10_09_000001_create_down_reports_table.php:21:            $table->index('supervisor_id');
+database\migrations\2025_10_12_204500_add_shift_nullable_fields.php:42:            if (! Schema::hasColumn('shifts', 'supervisor_id')) {
+database\migrations\2025_10_12_204500_add_shift_nullable_fields.php:43:                $table->foreignId('supervisor_id')->nullable()->constrained('users')->nullOnDelete()->after('description');
+database\migrations\2025_10_12_204500_add_shift_nullable_fields.php:46:                $table->integer('required_guards')->nullable()->after('supervisor_id');
+database\migrations\2025_10_12_204500_add_shift_nullable_fields.php:61:                'notes','reason_for_cancellation','actual_start_time','actual_end_time','is_overtime','overtime_hours','approved_by','approved_at','name','description','supervisor_id','required_guards','sites','created_by'
+database\migrations\2025_10_12_204500_add_shift_nullable_fields.php:65:                    if (in_array($col, ['approved_by','supervisor_id','created_by'])) {
+database\migrations\2025_10_15_100832_add_supervisor_id_to_clients_table.php:14:        if (!Schema::hasColumn('clients', 'supervisor_id')) {
+database\migrations\2025_10_15_100832_add_supervisor_id_to_clients_table.php:16:                $table->foreignId('supervisor_id')->nullable()->constrained('users')->nullOnDelete()->after('status');
+database\migrations\2025_10_15_100832_add_supervisor_id_to_clients_table.php:26:        if (Schema::hasColumn('clients', 'supervisor_id')) {
+database\migrations\2025_10_15_100832_add_supervisor_id_to_clients_table.php:28:                $table->dropForeign(['supervisor_id']);
+database\migrations\2025_10_15_100832_add_supervisor_id_to_clients_table.php:29:                $table->dropColumn('supervisor_id');
+database\migrations\2025_10_23_000000_add_zone_id_to_guards_table.php:12:            $table->foreignId('zone_id')->nullable()->constrained()->nullOnDelete()->after('supervisor_id');
+database\migrations\2025_11_10_160000_enhance_flags_table.php:24:            $table->foreignId('supervisor_id')->after('shift_id')->nullable()->constrained('users')->nullOnDelete();
+database\migrations\2025_11_10_160000_enhance_flags_table.php:27:            $table->string('resolution_type')->after('supervisor_id')->nullable();    // warning, suspension, termination, etc.
+database\migrations\2025_11_10_160000_enhance_flags_table.php:39:            $table->dropForeign(['supervisor_id']);
+database\migrations\2025_11_10_160000_enhance_flags_table.php:51:                'supervisor_id',
+database\migrations\2025_12_17_170000_create_relief_bundles_table.php:16:            $table->unsignedBigInteger('supervisor_id')->nullable();
+database\migrations\2025_12_17_170000_create_relief_bundles_table.php:22:            $table->foreign('supervisor_id')->references('id')->on('users')->nullOnDelete();
+database\migrations\2025_12_22_103900_create_schedule_shifts_table.php:18:                $table->foreignId('supervisor_id')->nullable()->constrained('users')->nullOnDelete();
+database\migrations\2025_12_22_103900_create_schedule_shifts_table.php:27:                $table->index('supervisor_id');
+database\migrations\2026_04_15_163100_add_sergeant_id_to_clients_table.php:16:                $table->foreignId('sergeant_id')->nullable()->constrained('guards')->nullOnDelete()->after('supervisor_id');
+database\migrations\2026_09_03_170000_drop_sergeant_id_from_clients_table.php:14:     * Client.supervisor_id (User FK) is the sole FK. Drop the legacy column.
+database\migrations\2026_09_03_170000_drop_sergeant_id_from_clients_table.php:33:                $table->foreignId('sergeant_id')->nullable()->constrained('guards')->nullOnDelete()->after('supervisor_id');
+database\migrations\2026_09_25_000002_backfill_grouping_columns_on_scan_tags_table.php:159:            'scanned_by' => $scan?->supervisor_id,
+database\migrations\2026_10_02_121000_ensure_guard_position_and_hierarchy_columns.php:41:                    ->after('supervisor_id');

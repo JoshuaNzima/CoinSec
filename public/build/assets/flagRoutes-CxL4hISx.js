@@ -1,0 +1,1 @@
+import{s as o}from"./app-DK84dc3A.js";const r={index:()=>o("control-room.flags.index"),show:r=>o("control-room.flags.show",r),store:()=>o("control-room.flags.store"),update:r=>o("control-room.flags.update",r),acknowledge:r=>o("control-room.flags.acknowledge",r),resolve:r=>o("control-room.flags.resolve",r),escalate:r=>o("control-room.flags.escalate",r)};export{r as f};

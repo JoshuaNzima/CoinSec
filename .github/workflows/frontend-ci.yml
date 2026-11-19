@@ -1,0 +1,47 @@
+name: Frontend CI
+
+# See docs/docs/core-system-improvement-plan.md, Phase 8.1, and
+# docs/docs/design-contract.md, section 10.
+# Gates: Prettier formatting, TypeScript type-check, the ESLint baseline
+# ratchet (tools/lint-ratchet.cjs) which fails the build if any tracked rule
+# count rises above .eslint-baseline.json, and the dialog-shell audit
+# (tools/modal-audit.cjs) which fails on a DialogContent width, surface,
+# scroll-ceiling or gutter class, or a doubled gutter on a dialog region
+# (contract Rules 7.2.6-7.2.10, banned 8.19-8.21).
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: frontend-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, format and types
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Lint (baseline ratchet)
+        run: npm run lint:ratchet
+
+      - name: Modal shell audit
+        run: npm run audit:modal

@@ -1,0 +1,1 @@
+const r="w-full rounded-md border border-gray-300 bg-white p-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100",t="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300";export{t as C,r as a};

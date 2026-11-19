@@ -1,0 +1,55 @@
+﻿
+== Frontend size ==
+.tsx files (resources/js)                      706
+.ts files (resources/js)                       141
+.tsx files (Pages)                             469
+.tsx files (Components)                        207
+.tsx files (Components/ui)                     34
+hooks (Hooks)                                  11
+layouts (Layouts)                              10
+type files (types)                             17
+
+== Type safety ==
+as any LINES  in Pages                         456
+as any MATCHES in Pages                        465
+as any LINES  in Components                    192
+as any MATCHES in Components                   200
+bare usePage() in Pages                        37
+files w/ bare usePage()                        36
+(props as any)                                 2
+
+== Routing ==
+raw route( calls (frontend)                    1075
+safeRoute( calls (frontend)                    502
+raw route( in nav config                       0
+safeRoute( in nav config                       191
+nav section builders                           16
+route module files                             20
+->name( calls in routes/                       1142
+unique route names                             817
+
+== Backend ==
+controller classes (.php)                      238
+service files (app/Services)                   43
+config files (config/)                         22
+events (app/Events)                            15
+listeners (app/Listeners)                      12
+controller public methods                      1104
+  with explicit return type                    229
+  without return type                          875
+  typed percentage                             20.7%
+
+== Hygiene ==
+root scratch files                             0
+absolute-path literals in js                   72
+
+== Tooling ==
+eslint.config.js                               PRESENT
+.prettierrc.json                               PRESENT
+.editorconfig                                  PRESENT
+
+== TypeScript config ==
+tsconfig "strict"                              true
+tsconfig "noImplicitAny"                       not set explicitly
+
+Audit complete. Update docs/docs/core-system-improvement-plan.md with these figures.

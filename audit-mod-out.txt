@@ -1,0 +1,211 @@
+﻿
+== Per-module frontend debt (Pages/<Module> + Components/<Module>) ==
+Module             Files    as-any bareUsePage rawRoute  safeRoute
+---------------- ------- --------- ----------- -------- ----------
+HR                    21       156          12      149          0
+Admin                 69       105           3      178         51
+Requisitions          11        93           1       52          0
+Training              11        51           0       49          4
+Guards                55        50           1       19         20
+Budgets                4        40           0       20          0
+Finance               45        36           4      114          0
+SuperAdmin            27        35           1      146         24
+ControlRoom          202        33           8       89         86
+Clients                8        13           0       21          0
+Shifts                 4         9           0        6          0
+Messages               7         9           5       24          0
+Profile                8         4           0        8          0
+Downs                 20         1           0        0         14
+Supervisor            17         0           0        1         37
+Tasks                  7         0           0       13          0
+Public                24         0           0       11          2
+Reports               17         0           0        0         10
+ZoneCommander          9         0           2       16          0
+Documents              3         0           0        6          0
+EmergencyContacts       3         0           0        9          0
+Client                22         0           0       11         11
+Attendance            18         0           0        0          5
+Auth                   6         0           0       11          0
+K9                    10         0           0        0         30
+Operations             4         0           0        5          0
+Help                   2         0           0       11          0
+ExecutiveAssistant       1         0           0        3          0
+FrontOffice            9         0           0       32          0
+TOTAL (modules)        -       635          37     1004
+
+== Largest files in the tree (dynamic - top 25, Pages + Components) ==
+The curated watchlist below is hand-maintained, which is exactly why three
+monoliths stayed invisible. The dynamic list cannot have that failure mode.
+
+  1591 lines   resources\js\Pages\SuperAdmin\Guards.tsx
+  1519 lines   resources\js\Pages\Training\Trainees\Index.tsx
+  1395 lines   resources\js\Pages\ControlRoom\OperationsDashboard.tsx
+  1385 lines   resources\js\Pages\Admin\Dashboard.tsx
+  1354 lines   resources\js\Pages\Training\TrainerGuards\Index.tsx
+  1204 lines   resources\js\Pages\HR\Roster.tsx
+  1152 lines   resources\js\Pages\Finance\Invoices\Show.tsx
+  1116 lines   resources\js\Pages\HR\Dashboard.tsx
+  1053 lines   resources\js\Components\Guards\GuardDetailsModal.tsx
+  1002 lines   resources\js\Pages\Finance\Invoices\Print.tsx
+   993 lines   resources\js\Pages\SuperAdmin\Settings.tsx
+   971 lines   resources\js\Pages\FrontOffice\Tasks\Index.tsx
+   956 lines   resources\js\Pages\HR\IncentiveSettings.tsx
+   941 lines   resources\js\Components\Guards\GuardForm.tsx
+   936 lines   resources\js\Pages\SuperAdmin\Drivers.tsx
+   922 lines   resources\js\Pages\Client\Invoices.tsx
+   913 lines   resources\js\Pages\SuperAdmin\Dashboard.tsx
+   904 lines   resources\js\Pages\Client\Dashboard.tsx
+   881 lines   resources\js\Pages\Admin\Clients\Index.tsx
+   872 lines   resources\js\Pages\ControlRoom\Roster.tsx
+   868 lines   resources\js\Pages\ControlRoom\RosterWeekly.tsx
+   864 lines   resources\js\Components\Requisitions\RequisitionViewModal.tsx
+   862 lines   resources\js\Pages\SuperAdmin\Users.tsx
+   854 lines   resources\js\Pages\Admin\Users\Index.tsx
+   851 lines   resources\js\Pages\Admin\Payments\Index.tsx
+
+== Curated monolith watchlist (page line counts) ==
+  1385 lines    0 as-any   resources\js\Pages\Admin\Dashboard.tsx
+   881 lines    4 as-any   resources\js\Pages\Admin\Clients\Index.tsx
+   854 lines   16 as-any   resources\js\Pages\Admin\Users\Index.tsx
+  1116 lines    1 as-any   resources\js\Pages\HR\Dashboard.tsx
+   306 lines    0 as-any   resources\js\Pages\ControlRoom\Dashboard.tsx
+   110 lines    0 as-any   resources\js\Pages\ControlRoom\Monitoring.tsx
+   344 lines    0 as-any   resources\js\Pages\Finance\Dashboard.tsx
+   485 lines    0 as-any   resources\js\Pages\Finance\Invoices\Index.tsx
+   913 lines    1 as-any   resources\js\Pages\SuperAdmin\Dashboard.tsx
+   514 lines    0 as-any   resources\js\Pages\Guards\Index.tsx
+   272 lines    0 as-any   resources\js\Components\Guards\GuardFilterBar.tsx
+MISSING            -          resources\js\Pages\Supervisor\Dashboard.tsx
+   130 lines    0 as-any   resources\js\Pages\Operations\Coverage\Index.tsx
+   636 lines    0 as-any   resources\js\Pages\Training\Dashboard.tsx
+   600 lines    0 as-any   resources\js\Pages\ZoneCommander\Dashboard.tsx
+   596 lines    0 as-any   resources\js\Pages\FrontOffice\Dashboard.tsx
+
+== Local forks of shared UI primitives (design contract 8.4) ==
+StatCard         0 local definition(s)
+ActionTile       0 local definition(s)
+MiniStat         0 local definition(s)
+KpiSection       0 local definition(s)
+AnimatedCounter  0 local definition(s)
+PageHeader       0 local definition(s)
+EmptyState       0 local definition(s)
+
+== Feature-test coverage (tests/Feature) ==
+Auth                   1 file(s)      59 lines
+BusinessDev            1 file(s)     383 lines
+Client                 2 file(s)     528 lines
+Guards                 1 file(s)     198 lines
+Incidents              3 file(s)    1049 lines
+K9                     1 file(s)     662 lines
+Patrols                1 file(s)     444 lines
+Roster                 1 file(s)     526 lines
+Shifts                 1 file(s)     688 lines
+
+== Modules WITHOUT a tests/Feature/<Name> directory ==
+Admin, Attendance, Budgets, Clients, ControlRoom, Documents, Downs, EmergencyContacts, ExecutiveAssistant, Finance, FrontOffice, Help, HR, Messages, Operations, Profile, Public, Reports, Requisitions, SuperAdmin, Supervisor, Tasks, Training, ZoneCommander
+
+== Admin sub-modules (Pages/Admin + Components/Admin) ==
+Assets             9 file(s)   3256 lines    55 as-any    2 bare    35 raw     0 safe
+Marketing          4 file(s)   1484 lines     0 as-any    0 bare     0 raw    16 safe
+FrontDesk          4 file(s)   1554 lines     8 as-any    0 bare    20 raw     0 safe
+BusinessDev        3 file(s)    750 lines     0 as-any    0 bare     4 raw     9 safe
+  Admin\Approvals      2 file(s)     4 as-any    0 bare     9 raw     0 safe
+  Admin\BusinessDev   12 file(s)     0 as-any    0 bare     0 raw    12 safe
+  Admin\Clients        2 file(s)     4 as-any    0 bare    19 raw     0 safe
+  Admin\ClientUsers    1 file(s)     0 as-any    0 bare     5 raw     0 safe
+  Admin\Commissions    2 file(s)     0 as-any    0 bare     8 raw     0 safe
+  Admin\Contracts      1 file(s)     0 as-any    0 bare     6 raw     0 safe
+  Admin\Downs          0 file(s)     0 as-any    0 bare     0 raw     0 safe
+  Admin\Guards         1 file(s)     0 as-any    0 bare     5 raw     0 safe
+  Admin\Incentives     2 file(s)     2 as-any    0 bare     9 raw     0 safe
+  Admin\LoyaltyPoints   5 file(s)     0 as-any    0 bare    18 raw     0 safe
+  Admin\Marketing      8 file(s)     0 as-any    0 bare     0 raw     5 safe
+  Admin\Modules        2 file(s)     1 as-any    0 bare     2 raw     0 safe
+  Admin\Payments       1 file(s)     4 as-any    0 bare     8 raw     0 safe
+  Admin\Services       1 file(s)     0 as-any    0 bare     3 raw     0 safe
+  Admin\Settings       1 file(s)     6 as-any    0 bare     4 raw     0 safe
+  Admin\Users          1 file(s)    16 as-any    0 bare     7 raw     0 safe
+
+Note: K9 pages live at Pages/K9 (section 1 row "K9"), not under Admin.
+
+== Repository root scratch files ==
+0 scratch file(s) at repository root
+
+== Top files by `as any` (Pages + Components, excluding Components/ui) ==
+  55 as-any    864 lines   resources\js\Components\Requisitions\RequisitionViewModal.tsx
+  45 as-any    941 lines   resources\js\Components\Guards\GuardForm.tsx
+  34 as-any    469 lines   resources\js\Pages\Requisitions\Show.tsx
+  25 as-any    416 lines   resources\js\Pages\Admin\AssetDispatches.tsx
+  25 as-any    609 lines   resources\js\Pages\Training\Regimens\Index.tsx
+  25 as-any    801 lines   resources\js\Pages\HR\Checklists.tsx
+  24 as-any   1519 lines   resources\js\Pages\Training\Trainees\Index.tsx
+  23 as-any    386 lines   resources\js\Components\Budgets\BudgetViewModal.tsx
+  17 as-any    556 lines   resources\js\Pages\HR\Compensation.tsx
+  16 as-any    661 lines   resources\js\Pages\HR\Policies.tsx
+  16 as-any    854 lines   resources\js\Pages\Admin\Users\Index.tsx
+  15 as-any    258 lines   resources\js\Pages\Budgets\Show.tsx
+  14 as-any    763 lines   resources\js\Pages\HR\Training.tsx
+  14 as-any    839 lines   resources\js\Pages\Finance\Payments\Index.tsx
+  14 as-any    501 lines   resources\js\Pages\HR\Disciplinary.tsx
+  13 as-any    450 lines   resources\js\Pages\HR\Safety.tsx
+  12 as-any    536 lines   resources\js\Pages\HR\Benefits.tsx
+  12 as-any    381 lines   resources\js\Pages\Finance\Invoices\Edit.tsx
+  10 as-any    936 lines   resources\js\Pages\SuperAdmin\Drivers.tsx
+  10 as-any    201 lines   resources\js\Components\HR\EmployeeFormModal.tsx
+   9 as-any    319 lines   resources\js\Components\Shifts\ShiftFormModal.tsx
+   9 as-any    993 lines   resources\js\Pages\SuperAdmin\Settings.tsx
+   8 as-any    635 lines   resources\js\Pages\Admin\AssetEquipment.tsx
+   8 as-any    862 lines   resources\js\Pages\SuperAdmin\Users.tsx
+   7 as-any    599 lines   resources\js\Pages\HR\Medical.tsx
+   7 as-any    872 lines   resources\js\Pages\ControlRoom\Roster.tsx
+   7 as-any    197 lines   resources\js\Components\Roster\RosterWeekly\ManualRosterShiftModal.tsx
+   7 as-any    597 lines   resources\js\Pages\HR\Pensions.tsx
+   7 as-any    617 lines   resources\js\Components\Clients\AddClientModal.tsx
+   6 as-any    536 lines   resources\js\Pages\Admin\Settings\Index.tsx
+   6 as-any    645 lines   resources\js\Pages\Admin\AssetVehicles.tsx
+   5 as-any    101 lines   resources\js\Pages\Finance\Payroll\Index.tsx
+   5 as-any    868 lines   resources\js\Pages\ControlRoom\RosterWeekly.tsx
+   5 as-any    195 lines   resources\js\Pages\HR\Downs\Index.tsx
+   5 as-any    305 lines   resources\js\Components\Clients\EditClientModal.tsx
+   5 as-any    438 lines   resources\js\Pages\HR\Jobs.tsx
+   4 as-any    484 lines   resources\js\Pages\Admin\Approvals\Index.tsx
+   4 as-any    168 lines   resources\js\Components\AI\AIAssistant.tsx
+   4 as-any    518 lines   resources\js\Pages\Messages\Show.tsx
+   4 as-any    296 lines   resources\js\Pages\Admin\AssetMaintenance.tsx
+... and 74 more files carrying 1+ cast
+114 file(s) carry at least one cast
+
+== Top files by raw `route(` (Pages + Components, excluding Components/ui) ==
+  20 raw route(   resources\js\Pages\SuperAdmin\Guards.tsx
+  17 raw route(   resources\js\Pages\Admin\Clients\Index.tsx
+  13 raw route(   resources\js\Pages\SuperAdmin\Drivers.tsx
+  13 raw route(   resources\js\Pages\SuperAdmin\ControlRoom\Index.tsx
+  13 raw route(   resources\js\Components\Requisitions\RequisitionViewModal.tsx
+  12 raw route(   resources\js\Pages\FrontOffice\Tasks\Index.tsx
+  12 raw route(   resources\js\Pages\ControlRoom\SupervisorQRCodes.tsx
+  11 raw route(   resources\js\Pages\HR\Checklists.tsx
+  11 raw route(   resources\js\Pages\HR\Policies.tsx
+  11 raw route(   resources\js\Pages\Finance\Invoices\Index.tsx
+  10 raw route(   resources\js\Pages\HR\Jobs.tsx
+  10 raw route(   resources\js\Pages\HR\Roster.tsx
+  10 raw route(   resources\js\Pages\SuperAdmin\HR\Index.tsx
+  10 raw route(   resources\js\Pages\HR\Training.tsx
+  10 raw route(   resources\js\Pages\HR\Employees.tsx
+  10 raw route(   resources\js\Pages\Admin\LoyaltyPoints\Dashboard.tsx
+  10 raw route(   resources\js\Pages\Budgets\Show.tsx
+  10 raw route(   resources\js\Pages\Training\TrainerGuards\Index.tsx
+  10 raw route(   resources\js\Pages\SuperAdmin\Clients\Manage.tsx
+  10 raw route(   resources\js\Pages\Training\Trainees\Index.tsx
+   9 raw route(   resources\js\Pages\HR\Pensions.tsx
+   9 raw route(   resources\js\Pages\Admin\AssetEquipment.tsx
+   9 raw route(   resources\js\Pages\Requisitions\Index.tsx
+   8 raw route(   resources\js\Pages\ZoneCommander\Checkpoints.tsx
+   8 raw route(   resources\js\Pages\Finance\Payments\Index.tsx
+   8 raw route(   resources\js\Pages\HR\Applicants.tsx
+   8 raw route(   resources\js\Pages\Training\Regimens\Index.tsx
+   8 raw route(   resources\js\Pages\Finance\Invoices\Show.tsx
+   8 raw route(   resources\js\Pages\Requisitions\Show.tsx
+   8 raw route(   resources\js\Pages\HR\Compensation.tsx
+... and 241 more files carrying 1+ raw route(
+
+Audit complete. Update the module plans and the master plan with these figures.

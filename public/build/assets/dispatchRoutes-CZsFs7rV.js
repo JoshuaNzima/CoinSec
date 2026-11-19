@@ -1,0 +1,1 @@
+import{s as o}from"./app-DK84dc3A.js";const r={index:()=>o("control-room.dispatches.index"),store:()=>o("control-room.dispatches.store"),returnVehicle:r=>o("control-room.dispatches.return",r)};export{r as d};

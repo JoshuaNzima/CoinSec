@@ -1,0 +1,1 @@
+function n(){if("undefined"==typeof document)return"";const n=document.querySelector('meta[name="csrf-token"]');return n instanceof HTMLMetaElement?n.content:""}function e(){return{"Content-Type":"application/json",Accept:"application/json","X-CSRF-TOKEN":n()}}export{e as j};

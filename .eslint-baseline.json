@@ -1,0 +1,9 @@
+{
+  "@typescript-eslint/no-explicit-any": 919,
+  "no-restricted-syntax:raw-route": 812,
+  "react-hooks/exhaustive-deps": 35,
+  "no-restricted-syntax:bare-usePage": 26,
+  "react-refresh/only-export-components": 11,
+  "react-hooks/rules-of-hooks": 10,
+  "no-restricted-syntax:primitive-fork": 0
+}
