@@ -13,7 +13,6 @@ export type Counters = {
   budgets_my_open?: number;
   budgets_needs_revision?: number;
   budgets_pending_admin?: number;
-  budgets_pending_release?: number;
   control_tickets_open?: number;
   control_incidents_open?: number;
   control_flags_pending?: number;

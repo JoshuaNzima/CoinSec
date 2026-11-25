@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Head, usePage, Link, router } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -88,21 +89,21 @@ export default function IncentiveProfiles() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <AuthenticatedLayout header="Incentive Profiles">
       <Head title="Incentive Profiles" />
       <PageContainer>
-        <PageHeader title={"Profiles"} />
-
-      <div className="p-6 max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
-          <Link href={safeRoute('admin.business-dev.incentives.index')}>
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Incentive Profiles</h1>
-        </div>
+        <PageHeader
+          title="Incentive Profiles"
+          description="Configure monthly incentive values and penalties by role."
+          actions={
+            <Link href={safeRoute('admin.business-dev.incentives.index')}>
+              <Button variant="outline">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back to incentives
+              </Button>
+            </Link>
+          }
+        />
 
         <div className="space-y-6">
           {profiles.map((profile) => {
@@ -248,9 +249,7 @@ export default function IncentiveProfiles() {
             );
           })}
         </div>
-      </div>
-    
       </PageContainer>
-    </div>
+    </AuthenticatedLayout>
   );
 }

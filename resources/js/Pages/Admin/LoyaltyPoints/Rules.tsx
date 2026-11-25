@@ -7,6 +7,7 @@ import IconMapper from '@/Components/IconMapper';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { safeRoute } from '@/utils/route';
 
 
 interface LoyaltyRule {
@@ -76,7 +77,7 @@ export default function Rules({ rules }: Props) {
     setSaving(true);
 
     router.post(
-      route('admin.loyalty.rules.store'),
+      safeRoute('admin.loyalty.rules.store'),
       {
         id: form.id ? Number(form.id) : null,
         name: form.name,
@@ -99,31 +100,26 @@ export default function Rules({ rules }: Props) {
     <AuthenticatedLayout header="Loyalty Rules">
       <Head title="Loyalty Rules" />
       <PageContainer>
-        <PageHeader title={"Loyalty Rules"} />
-
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Loyalty Rules</h1>
-            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-              Configure how clients earn points from payments, referrals, services, and contracts.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+        <PageHeader
+          title="Loyalty Rules"
+          description="Configure how clients earn points from payments, referrals, services, and contracts."
+          actions={
+            <>
             <Button asChild variant="outline">
-              <Link href={route('admin.loyalty.settings')}>
+              <Link href={safeRoute('admin.loyalty.settings')}>
                 <IconMapper name="Settings2" size={16} className="mr-2" />
                 Settings
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href={route('admin.loyalty.dashboard')}>
+              <Link href={safeRoute('admin.loyalty.dashboard')}>
                 <IconMapper name="ArrowLeft" size={16} className="mr-2" />
-                Back
+                Dashboard
               </Link>
             </Button>
-          </div>
-        </div>
+            </>
+          }
+        />
 
         <Card className="border-2 border-gray-200 dark:border-gray-800">
           <CardHeader>
@@ -279,8 +275,6 @@ export default function Rules({ rules }: Props) {
             </Card>
           )}
         </div>
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );

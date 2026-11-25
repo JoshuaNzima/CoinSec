@@ -16,12 +16,14 @@ use App\Models\SupportTicket;
 use App\Models\SupportTicketReply;
 use App\Models\ControlRoomSetting;
 use App\Services\PayChanguService;
+use App\Services\Client\ClientPortalContactsService;
 use App\Jobs\VerifyPayChanguTransactionJob;
 use App\Services\Client\ClientScopingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class PortalController extends Controller
@@ -32,6 +34,71 @@ class PortalController extends Controller
     private function getClientId(): ?int
     {
         return app(ClientScopingService::class)->getPrimaryClientId();
+    }
+
+    /**
+     * Client contacts directory.
+     */
+    public function contacts(): \Inertia\Response
+    {
+        return $this->renderContacts();
+    }
+
+    /**
+     * Individual contact details from the same client-scoped directory.
+     */
+    public function contact(int $contact): \Inertia\Response
+    {
+        return $this->renderContacts($contact);
+    }
+
+    private function renderContacts(?int $selectedContact = null): \Inertia\Response
+    {
+        $clientId = $this->getClientId();
+        $client = $clientId ? Client::find($clientId) : null;
+        $contacts = $client
+            ? app(ClientPortalContactsService::class)->getContacts(
+                $client->sites()->where('status', 'active')->pluck('id')
+            )
+            : [];
+
+        if ($selectedContact !== null) {
+            abort_unless(array_key_exists($selectedContact, $contacts), 404);
+        }
+
+        return Inertia::render('Client/Contacts', [
+            'client' => $client ? ['id' => $client->id, 'name' => $client->name] : null,
+            'contacts' => $contacts,
+            'selectedContact' => $selectedContact === null ? null : $contacts[$selectedContact],
+        ]);
+    }
+
+    /**
+     * Services currently assigned to the client's account.
+     */
+    public function services(): \Inertia\Response
+    {
+        $clientId = $this->getClientId();
+        $client = $clientId ? Client::find($clientId) : null;
+
+        $services = $client
+            ? $client->services()
+                ->where('services.active', true)
+                ->orderBy('services.name')
+                ->get(['services.id', 'services.name', 'services.description'])
+                ->map(fn($service) => [
+                    'id' => $service->id,
+                    'name' => $service->name,
+                    'description' => $service->description,
+                    'quantity' => $service->pivot->quantity,
+                ])
+                ->values()
+            : [];
+
+        return Inertia::render('Client/Services', [
+            'client' => $client ? ['id' => $client->id, 'name' => $client->name] : null,
+            'services' => $services,
+        ]);
     }
 
     /**
@@ -108,6 +175,7 @@ class PortalController extends Controller
             return Inertia::render('Client/Reports', [
                 'client' => null,
                 'incidents' => [],
+                'submittedReports' => [],
             ]);
         }
 
@@ -120,6 +188,23 @@ class PortalController extends Controller
             ->get([
                 'id', 'title', 'description', 'type', 'severity', 'status',
                 'client_site_id', 'guard_id', 'created_at', 'resolved_at'
+            ]);
+
+        $submittedReports = SupportTicket::query()
+            ->where('client_id', $client->id)
+            ->where('category', 'security')
+            ->with(['replies' => fn ($query) => $query
+                ->where('is_internal', false)
+                ->orderBy('created_at')])
+            ->latest()
+            ->get()
+            ->map(fn ($ticket) => [
+                'id' => $ticket->id,
+                'ticket_number' => $ticket->ticket_number,
+                'subject' => $ticket->subject,
+                'status' => $ticket->status,
+                'created_at' => $ticket->created_at->toISOString(),
+                'message' => $ticket->replies->first()?->message,
             ]);
 
         return Inertia::render('Client/Reports', [
@@ -136,6 +221,7 @@ class PortalController extends Controller
                 'created_at' => $incident->created_at,
                 'resolved_at' => $incident->resolved_at,
             ]),
+            'submittedReports' => $submittedReports,
         ]);
     }
 
@@ -412,6 +498,7 @@ class PortalController extends Controller
             'amount' => 'required|numeric|min:0',
             'reference' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:2000',
+            'proof_of_payment' => 'nullable|file|max:10240|mimes:pdf,jpg,jpeg,png,webp',
         ]);
 
         $client = Client::find($clientId);
@@ -440,22 +527,47 @@ class PortalController extends Controller
             . ($validated['notes'] ? "Notes: {$validated['notes']}\n" : '')
             . "\nPlease reconcile this payment and update the client's billing records.";
 
-        $ticket = SupportTicket::create([
-            'ticket_number' => $ticketNumber,
-            'user_id' => $user->id,
-            'client_id' => $client->id,
-            'subject' => $subject,
-            'category' => 'billing',
-            'priority' => 'medium',
-            'status' => 'open',
-        ]);
+        $proof = $request->file('proof_of_payment');
+        $proofPath = $proof?->store('payment-proofs', 'local');
+        if ($proof && ! $proofPath) {
+            throw new \RuntimeException('Unable to store proof of payment.');
+        }
 
-        SupportTicketReply::create([
-            'ticket_id' => $ticket->id,
-            'user_id' => $user->id,
-            'message' => $message,
-            'is_internal' => false,
-        ]);
+        try {
+            $ticket = DB::transaction(function () use ($ticketNumber, $user, $client, $subject, $message, $proof, $proofPath) {
+                $ticket = SupportTicket::create([
+                    'ticket_number' => $ticketNumber,
+                    'user_id' => $user->id,
+                    'client_id' => $client->id,
+                    'subject' => $subject,
+                    'category' => 'billing',
+                    'priority' => 'medium',
+                    'status' => 'open',
+                ]);
+
+                SupportTicketReply::create([
+                    'ticket_id' => $ticket->id,
+                    'user_id' => $user->id,
+                    'message' => $message,
+                    'is_internal' => false,
+                    'payment_proof_path' => $proofPath,
+                    'payment_proof_name' => $proof ? mb_substr($proof->getClientOriginalName(), 0, 255) : null,
+                    'payment_proof_mime_type' => $proof?->getMimeType(),
+                    'payment_proof_size' => $proof?->getSize(),
+                ]);
+
+                return $ticket;
+            });
+        } catch (\Throwable $exception) {
+            if ($proofPath && ! Storage::disk('local')->delete($proofPath)) {
+                Log::warning('Failed to remove payment proof after payment-intent creation failed.', [
+                    'path' => $proofPath,
+                    'exception' => $exception->getMessage(),
+                ]);
+            }
+
+            throw $exception;
+        }
 
         return redirect()->route('client.support.show', $ticket->id)
             ->with('success', 'Payment intent recorded. Track it in your support ticket.');
@@ -770,9 +882,38 @@ class PortalController extends Controller
                     'user_name' => $reply->user?->name,
                     'message' => $reply->message,
                     'created_at' => $reply->created_at->toISOString(),
+                    'payment_proof' => $reply->payment_proof_path ? [
+                        'name' => $reply->payment_proof_name,
+                        'url' => route('client.support.attachments.download', [$ticket->id, $reply->id]),
+                    ] : null,
                 ]),
             ],
         ]);
+    }
+
+    /**
+     * Download a proof of payment attached to a ticket visible to this client.
+     */
+    public function downloadPaymentProof(int $ticketId, int $replyId): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $user = auth()->user();
+        $clientId = $this->getClientId();
+        $ticket = SupportTicket::query()
+            ->whereKey($ticketId)
+            ->where(function ($query) use ($user, $clientId) {
+                $query->where('user_id', $user->id)
+                    ->orWhere('client_id', $clientId);
+            })
+            ->firstOrFail();
+        $reply = $ticket->replies()
+            ->whereKey($replyId)
+            ->where('is_internal', false)
+            ->whereNotNull('payment_proof_path')
+            ->firstOrFail();
+
+        abort_unless(Storage::disk('local')->exists($reply->payment_proof_path), 404);
+
+        return Storage::disk('local')->download($reply->payment_proof_path, $reply->payment_proof_name);
     }
 
     /**

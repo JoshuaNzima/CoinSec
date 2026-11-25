@@ -7,6 +7,7 @@ import IconMapper from '@/Components/IconMapper';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { safeRoute } from '@/utils/route';
 
 
 interface LoyaltyReward {
@@ -73,32 +74,26 @@ export default function Rewards({ rewards }: Props) {
     <AuthenticatedLayout header="Loyalty Rewards">
       <Head title="Loyalty Rewards" />
       <PageContainer>
-        <PageHeader title={"Loyalty Rewards"} />
-
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Loyalty Rewards</h1>
-            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-              Review the available redemption catalog and manage reward eligibility.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
+        <PageHeader
+          title="Loyalty Rewards"
+          description="Review the available redemption catalog and manage reward eligibility."
+          actions={
+            <>
             <Button asChild variant="outline">
-              <Link href={route('admin.loyalty.dashboard')}>
+              <Link href={safeRoute('admin.loyalty.dashboard')}>
                 <IconMapper name="ArrowLeft" size={16} className="mr-2" />
-                Back
+                Dashboard
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href={route('admin.loyalty.rewards')}>
+              <Link href={safeRoute('admin.loyalty.rewards')}>
                 <IconMapper name="RefreshCw" size={16} className="mr-2" />
                 Refresh
               </Link>
             </Button>
-          </div>
-        </div>
+            </>
+          }
+        />
 
         <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           <Card>
@@ -251,8 +246,6 @@ export default function Rewards({ rewards }: Props) {
             )}
           </CardContent>
         </Card>
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );

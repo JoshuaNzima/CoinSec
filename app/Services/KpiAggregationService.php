@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Approval;
 use App\Models\ClientPayment;
 use App\Models\Expense;
 use App\Models\Guards\Attendance;
@@ -19,6 +18,10 @@ use Carbon\Carbon;
 
 class KpiAggregationService
 {
+    public function __construct(private readonly FinanceMetricsService $financeMetrics)
+    {
+    }
+
     public function paymentsSummary(): array
     {
         $totalClients = (int) Client::count();
@@ -66,7 +69,8 @@ class KpiAggregationService
     {
         return (int) Attendance::whereDate('date', $date)
             ->whereNotNull('check_in_time')
-            ->count();
+            ->distinct('guard_id')
+            ->count('guard_id');
     }
 
     public function guardsOnDutyCount(Carbon $date): int
@@ -96,12 +100,8 @@ class KpiAggregationService
     {
         return [
             'operations' => [
-                'active_contracts' => 0,
-                'expired_contracts' => 0,
                 'shift_coverage_pct' => $stats['attendance_rate'] ?? 0,
                 'guards_on_duty' => $stats['on_duty_today'] ?? 0,
-                'field_reports_pending' => 0,
-                'operational_incidents_today' => 0,
             ],
         ];
     }
@@ -113,43 +113,37 @@ class KpiAggregationService
                 'total_users' => User::count(),
                 'active_users' => (int) User::where('status', 'active')->count(),
                 'inactive_users' => (int) User::where('status', 'inactive')->count(),
-                'new_hires_this_month' => (int) User::whereMonth('created_at', now()->month)->count(),
-                'turnover_rate' => 0,
-                'pending_leave_requests' => 0,
-                'training_compliance' => 0,
+                'new_hires_this_month' => (int) User::whereYear('created_at', now()->year)
+                    ->whereMonth('created_at', now()->month)
+                    ->count(),
             ],
             'hr_guards' => [
                 'total_guards' => Guard::count(),
                 'active_guards' => Guard::where('status', 'active')->count(),
                 'inactive_guards' => Guard::where('status', 'inactive')->count(),
                 'suspended_guards' => Guard::where('status', 'suspended')->count(),
-                'new_guards_this_month' => Guard::whereMonth('created_at', now()->month)->count(),
-                'turnover_rate' => 0,
-                'pending_leave_requests' => 0,
-                'training_compliance' => 0,
+                'new_guards_this_month' => (int) Guard::whereYear('created_at', now()->year)
+                    ->whereMonth('created_at', now()->month)
+                    ->count(),
             ],
         ];
     }
 
-    public function adminFinanceKpis(array $paymentMetrics, float $recognizedRevenueYtd): array
+    public function adminFinanceKpis(float $recognizedRevenueYtd): array
     {
+        $invoices = $this->financeMetrics->invoicesSummary();
+
         return [
             'finance' => [
-                'outstanding_payroll' => 0,
-                'mtd_expenses' => 0,
-                'mtd_budget' => 0,
-                'unpaid_invoices_count' => 0,
-                'unpaid_invoices_value' => 0,
-                'cash_flow_indicator' => 'neutral',
+                'unpaid_invoices_count' => $invoices['unpaid_count'],
+                'unpaid_invoices_value' => $invoices['unpaid'],
                 'requisitions_mtd_total' => (float) Expense::whereYear('expense_date', now()->year)
                     ->whereMonth('expense_date', now()->month)
+                    ->approved()
                     ->sum('amount'),
-                'pending_requisitions_count' => (int) Approval::where('status', 'pending')
-                    ->where('approver_id', auth()->id())
-                    ->count(),
-                'collection_rate' => $paymentMetrics['total_due'] > 0
-                    ? round(($paymentMetrics['total_paid'] / $paymentMetrics['total_due']) * 100, 1)
-                    : 100,
+                'collection_rate' => $invoices['total'] > 0
+                    ? round(($invoices['paid'] / $invoices['total']) * 100, 1)
+                    : 0,
                 'recognized_revenue_ytd' => round($recognizedRevenueYtd, 2),
             ],
         ];
@@ -229,7 +223,7 @@ class KpiAggregationService
         return [
             'hr_users' => $this->adminHrKpis()['hr_users'],
             'hr_guards' => $this->adminHrKpis()['hr_guards'],
-            'finance' => $this->adminFinanceKpis($paymentMetrics, $recognizedRevenueYtd)['finance'],
+            'finance' => $this->adminFinanceKpis($recognizedRevenueYtd)['finance'],
             'operations' => $this->adminOperationsKpis($stats)['operations'],
             'control_room' => $this->adminControlRoomKpis($stats['on_duty_today'] ?? 0, $todayScansCount, $today),
         ];

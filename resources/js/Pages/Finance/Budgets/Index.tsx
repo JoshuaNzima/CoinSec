@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { safeRoute } from '@/utils/route';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import type { PageProps } from '@/types';
 import Modal from '@/Components/Modal';
 import { formatCurrencyMWK as formatCurrency } from '@/Components/format';
 import IconMapper from '@/Components/IconMapper';
@@ -64,6 +65,8 @@ const months = [
 ];
 
 export default function BudgetIndex({ budgets, summary, filters, years, categories, currentYear, show_add }: Props) {
+  const roles = usePage<PageProps>().props.auth.user.roles ?? [];
+  const canManageBudgets = roles.includes('admin') || roles.includes('super_admin');
   const [filterYear, setFilterYear] = useState(filters.fiscal_year || new Date().getFullYear());
   const [filterStatus, setFilterStatus] = useState(filters.status || '');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -79,10 +82,10 @@ export default function BudgetIndex({ budgets, summary, filters, years, categori
 
   // Open add modal if show_add query param is present
   useEffect(() => {
-    if (show_add) {
+    if (show_add && canManageBudgets) {
       setShowAddModal(true);
     }
-  }, [show_add]);
+  }, [show_add, canManageBudgets]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,15 +124,25 @@ export default function BudgetIndex({ budgets, summary, filters, years, categori
       <PageContainer>
         <PageHeader
           title="Budgets"
-          description="Manage spending limits and monitor approved expenses."
+          description="Admin-approved allocations with actual spending and commitments."
           actions={
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="inline-flex min-h-10 items-center justify-center rounded-md bg-coin-700 px-4 py-2 text-sm font-medium text-white hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
-            >
-              <IconMapper name="Plus" size={16} className="mr-2" />
-              New budget
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={safeRoute('budgets.index')}
+                className="inline-flex min-h-10 items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+              >
+                Budget requests
+              </Link>
+              {canManageBudgets && (
+                <button
+                  onClick={() => setShowAddModal(true)}
+                  className="inline-flex min-h-10 items-center justify-center rounded-md bg-coin-700 px-4 py-2 text-sm font-medium text-white hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
+                >
+                  <IconMapper name="Plus" size={16} className="mr-2" />
+                  New budget
+                </button>
+              )}
+            </div>
           }
         />
 
@@ -292,7 +305,7 @@ export default function BudgetIndex({ budgets, summary, filters, years, categori
           </div>
         )}
         {/* Add Budget Modal */}
-        <Modal show={showAddModal} onClose={() => setShowAddModal(false)} maxWidth="2xl">
+        {canManageBudgets && <Modal show={showAddModal} onClose={() => setShowAddModal(false)} maxWidth="2xl">
           <div className="p-4 sm:p-6 bg-white dark:bg-gray-950">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Create New Budget</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -414,7 +427,7 @@ export default function BudgetIndex({ budgets, summary, filters, years, categori
               </div>
             </form>
           </div>
-        </Modal>
+        </Modal>}
       </PageContainer>
     </AuthenticatedLayout>
   );

@@ -3,8 +3,6 @@
 namespace App\Events;
 
 use App\Models\Guards\Attendance;
-use App\Models\Guards\Guard;
-use App\Models\Guards\ClientSite;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
@@ -41,13 +39,13 @@ class AttendanceUpdated implements ShouldBroadcast
             return $data;
         }
 
-        $attendance = Attendance::with(['guard', 'clientSite.client'])->find($attendanceId);
+        $attendance = Attendance::with(['guardRelation', 'clientSite.client'])->find($attendanceId);
         
         if (!$attendance) {
             return $data;
         }
 
-        $guard = $attendance->guard;
+        $guard = $attendance->guardRelation;
         $site = $attendance->clientSite;
         $client = $site?->client;
 

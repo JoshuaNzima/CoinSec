@@ -2,10 +2,13 @@ import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card } from '@/Components/ui/card';
+import { Button } from '@/Components/ui/button';
+import { StatCard } from '@/Components/ui/StatCard';
 import IconMapper from '@/Components/IconMapper';
 import { formatCurrencyMWK } from '@/Components/format';
-import { PageContainer } from '@/Components/ui/page-container';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { safeRoute } from '@/utils/route';
 
 
 type Summary = {
@@ -77,92 +80,60 @@ export default function FinancePage({
     <AuthenticatedLayout header="Finance" user={auth?.user as any}>
       <Head title="Finance" />
       <PageContainer>
-        <PageHeader title={"Finance"} />
-
-      <div className="py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100">Finance Overview</h1>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                High-level view of revenue, expenses, budgets and client payments across the platform.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href={route('finance.dashboard')}
-                className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-700"
-              >
-                <IconMapper name="wallet" className="w-4 h-4 mr-2" />
-                Open Finance Module
+        <PageHeader
+          title="Finance Overview"
+          description="A high-level view of revenue, expenses, budgets, and client payments."
+          actions={
+            <>
+              <Link href={safeRoute('finance.dashboard')}>
+                <Button>
+                  <IconMapper name="wallet" size={16} className="mr-2" />
+                  Finance module
+                </Button>
               </Link>
-              <Link
-                href={route('admin.payments.index')}
-                className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-white text-coin-800 border border-coin-200 hover:bg-coin-50 dark:bg-gray-900/60 dark:text-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
-              >
-                <IconMapper name="dollar-sign" className="w-4 h-4 mr-2" />
-                Payments Checker
+              <Link href={safeRoute('admin.payments.index')}>
+                <Button variant="outline">
+                  <IconMapper name="dollar-sign" size={16} className="mr-2" />
+                  Payments
+                </Button>
               </Link>
-            </div>
-          </div>
+            </>
+          }
+        />
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card className="p-4 bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200 dark:from-gray-800 dark:to-gray-800 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-medium text-emerald-900 dark:text-emerald-300">Total Invoiced</h3>
-                <IconMapper name="file-text" className="w-5 h-5 text-emerald-500 dark:text-emerald-300" />
-              </div>
-              <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-300">
-                {formatCurrencyMWK(invoicesSummary.total || 0)}
-              </p>
-              <p className="text-xs text-emerald-800 dark:text-emerald-300/80 mt-1">
-                Paid {formatCurrencyMWK(invoicesSummary.paid || 0)}
-              </p>
-            </Card>
-
-            <Card className="p-4 bg-gradient-to-br from-red-50 to-red-100 border-red-200 dark:from-gray-800 dark:to-gray-800 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-medium text-red-900 dark:text-red-300">Outstanding Invoices</h3>
-                <IconMapper name="alert-circle" className="w-5 h-5 text-red-500 dark:text-red-300" />
-              </div>
-              <p className="text-2xl font-bold text-red-900 dark:text-red-300">{invoicesSummary.overdue_count || 0}</p>
-              <p className="text-xs text-red-800 dark:text-red-300/80 mt-1">
-                Overdue value {formatCurrencyMWK(invoicesSummary.overdue_amount || 0)}
-              </p>
-            </Card>
-
-            <Card className="p-4 bg-gradient-to-br from-coin-50 to-coin-100 border-coin-200 dark:from-gray-800 dark:to-gray-800 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-medium text-coin-900 dark:text-coin-300">Approved Expenses (YTD)</h3>
-                <IconMapper name="trending-down" className="w-5 h-5 text-coin-600 dark:text-coin-300" />
-              </div>
-              <p className="text-2xl font-bold text-coin-900 dark:text-coin-300">
-                {formatCurrencyMWK(expensesSummary.approved || 0)}
-              </p>
-              <p className="text-xs text-coin-800 dark:text-coin-300/80 mt-1">
-                Pending {formatCurrencyMWK(expensesSummary.pending || 0)}
-              </p>
-            </Card>
-
-            <Card className="p-4 bg-gradient-to-br from-gray-50 to-gray-100 border-gray-200 dark:from-gray-800 dark:to-gray-800 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Net Cashflow</h3>
-                <IconMapper
-                  name={netPositive ? 'arrow-up-right' : 'arrow-down-right'}
-                  className={netPositive ? 'w-5 h-5 text-emerald-500' : 'w-5 h-5 text-red-500'}
-                />
-              </div>
-              <p
-                className={
-                  'text-2xl font-bold ' +
-                  (netPositive ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300')
-                }
-              >
-                {formatCurrencyMWK(netCashflow || 0)}
-              </p>
-              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Paid invoices minus approved expenses</p>
-            </Card>
-          </div>
+          <StatGrid columns={4}>
+            <StatCard
+              icon={<IconMapper name="file-text" size={20} />}
+              title="Total Invoiced"
+              value={invoicesSummary.total || 0}
+              subtitle={`Paid ${formatCurrencyMWK(invoicesSummary.paid || 0)}`}
+              color="green"
+              isCurrency
+            />
+            <StatCard
+              icon={<IconMapper name="alert-circle" size={20} />}
+              title="Overdue Invoices"
+              value={invoicesSummary.overdue_count || 0}
+              subtitle={`Overdue value ${formatCurrencyMWK(invoicesSummary.overdue_amount || 0)}`}
+              color="red"
+            />
+            <StatCard
+              icon={<IconMapper name="trending-down" size={20} />}
+              title="Approved Expenses (YTD)"
+              value={expensesSummary.approved || 0}
+              subtitle={`Pending ${formatCurrencyMWK(expensesSummary.pending || 0)}`}
+              color="amber"
+              isCurrency
+            />
+            <StatCard
+              icon={<IconMapper name={netPositive ? 'arrow-up-right' : 'arrow-down-right'} size={20} />}
+              title="Net Cashflow"
+              value={netCashflow || 0}
+              subtitle="Paid invoices minus approved expenses"
+              color={netPositive ? 'emerald' : 'rose'}
+              isCurrency
+            />
+          </StatGrid>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card className="p-6 col-span-1 lg:col-span-2">
@@ -244,7 +215,7 @@ export default function FinancePage({
                 </div>
                 <div className="mt-3">
                   <Link
-                    href={route('finance.budgets.index')}
+                    href={safeRoute('finance.budgets.index')}
                     className="inline-flex items-center text-xs text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
                   >
                     View budgets
@@ -276,7 +247,7 @@ export default function FinancePage({
                 </div>
                 <div className="mt-3">
                   <Link
-                    href={route('admin.payments.index')}
+                    href={safeRoute('admin.payments.index')}
                     className="inline-flex items-center text-xs text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
                   >
                     Open payments checker
@@ -302,7 +273,7 @@ export default function FinancePage({
                 </div>
                 <div className="mt-3">
                   <Link
-                    href={route('admin.approvals.index')}
+                    href={safeRoute('admin.approvals.index')}
                     className="inline-flex items-center text-xs text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
                   >
                     View approvals
@@ -311,9 +282,6 @@ export default function FinancePage({
               </Card>
             </div>
           </div>
-        </div>
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );

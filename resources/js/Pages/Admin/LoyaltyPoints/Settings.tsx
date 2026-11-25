@@ -7,6 +7,7 @@ import { Button } from '@/Components/ui/button';
 import IconMapper from '@/Components/IconMapper';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { safeRoute } from '@/utils/route';
 
 
 interface Props {
@@ -21,7 +22,7 @@ export default function Settings({ loyaltyEnabled }: Props) {
     setSaving(true);
 
     router.post(
-      route('admin.loyalty.settings.update'),
+      safeRoute('admin.loyalty.settings.update'),
       {
         loyalty_enabled: !enabled,
       },
@@ -37,24 +38,18 @@ export default function Settings({ loyaltyEnabled }: Props) {
     <AuthenticatedLayout header="Loyalty Settings">
       <Head title="Loyalty Settings" />
       <PageContainer>
-        <PageHeader title={"Loyalty Settings"} />
-
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Loyalty Settings</h1>
-            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-              Turn the loyalty program on or off for client-facing point actions.
-            </p>
-          </div>
-
-          <Button asChild variant="outline">
-            <Link href={route('admin.loyalty.dashboard')}>
-              <IconMapper name="ArrowLeft" size={16} className="mr-2" />
-              Back
-            </Link>
-          </Button>
-        </div>
+        <PageHeader
+          title="Loyalty Settings"
+          description="Turn the loyalty program on or off for client-facing point actions."
+          actions={
+            <Button asChild variant="outline">
+              <Link href={safeRoute('admin.loyalty.dashboard')}>
+                <IconMapper name="ArrowLeft" size={16} className="mr-2" />
+                Dashboard
+              </Link>
+            </Button>
+          }
+        />
 
         <Card className="border-2 border-gray-200 dark:border-gray-800">
           <CardHeader>
@@ -99,8 +94,6 @@ export default function Settings({ loyaltyEnabled }: Props) {
             </div>
           </CardContent>
         </Card>
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );

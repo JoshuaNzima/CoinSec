@@ -24,10 +24,10 @@ class RequisitionReadOnlyController extends Controller
         abort_unless($request->user()->hasAnyRole([...self::FINANCE_ROLES, 'super_admin']), 403);
 
         $mode = $request->query('mode', 'all');
-        abort_unless(in_array($mode, ['all', 'mine'], true), 422);
         if ($mode === 'mine') {
-            return redirect()->route('requisitions.index', $request->except('mode') + ['mode' => 'mine']);
+            return redirect()->route('finance.requisitions.index', $request->except('mode') + ['mode' => 'all']);
         }
+        abort_unless($mode === 'all', 422);
 
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],

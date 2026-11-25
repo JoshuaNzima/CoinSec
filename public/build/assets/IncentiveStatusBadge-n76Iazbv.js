@@ -1,1 +1,0 @@
-import{j as s}from"./vendor-react-CeFf4S8T.js";import{B as a}from"./badge-D62qjdFw.js";import{i as e}from"./incentiveDisplay-CHk-vDyU.js";import"./vendor-CC8_SCzX.js";function r({status:r,className:t=""}){const o=e(r);return s.jsx(a,{variant:"outline",className:`${o.className} ${t}`,children:o.label})}export{r as default};

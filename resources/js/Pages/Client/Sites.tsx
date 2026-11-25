@@ -96,10 +96,10 @@ export default function ClientSites({ auth, client, sites }: ClientSitesProps) {
     <ClientLayout title="My Sites" user={auth?.user}>
       <Head title="My Sites" />
 
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
         <ClientPageHeader title="My Sites" subtitle="View your assigned security sites" icon="Building" />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
           {/* Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             <Card className="p-3 sm:p-4 dark:bg-gray-800 dark:border-gray-700">

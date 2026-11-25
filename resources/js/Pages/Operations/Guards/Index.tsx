@@ -25,22 +25,44 @@ interface Props extends PageProps {
     current_page: number;
     last_page: number;
   };
-  filters: { status?: string };
+  filters: { status?: string; view?: 'active' | 'inactive' };
+  stats: { active: number; inactive: number };
 }
 
-export default function GuardsIndex({ guards, filters, auth }: Props) {
+const statusesByView = {
+  active: ['active', 'on_leave', 'training'],
+  inactive: ['inactive', 'suspended', 'dismissed', 'absconded', 'resigned', 'retired'],
+} as const;
+
+export default function GuardsIndex({ guards, filters, stats, auth }: Props) {
   const user: User | undefined = auth?.user;
+  const view = filters.view || 'active';
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active':
         return 'bg-green-100 text-green-800';
+      case 'on_leave':
+      case 'training':
+        return 'bg-blue-100 text-blue-800';
       case 'inactive':
+      case 'retired':
         return 'bg-gray-100 text-gray-800';
       case 'suspended':
+      case 'absconded':
         return 'bg-red-100 text-red-800';
+      case 'dismissed':
+        return 'bg-rose-100 text-rose-800';
+      case 'resigned':
+        return 'bg-orange-100 text-orange-800';
       default:
         return 'bg-blue-100 text-blue-800';
     }
+  };
+  const navigate = (nextView: 'active' | 'inactive', status?: string) => {
+    window.location.href = safeRoute('operations.guards.index', {
+      view: nextView,
+      status,
+    });
   };
 
   return (
@@ -52,18 +74,38 @@ export default function GuardsIndex({ guards, filters, auth }: Props) {
         <div className="space-y-4 sm:space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <h2 className="text-xl sm:text-2xl font-bold text-red-900 dark:text-gray-100">Guard Roster</h2>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              {(['active', 'inactive'] as const).map((nextView) => {
+                const selected = view === nextView;
+                const count = nextView === 'active' ? stats.active : stats.inactive;
+
+                return (
+                  <button
+                    key={nextView}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => navigate(nextView)}
+                    className={`rounded-md px-3 py-2 text-sm font-medium ${
+                      selected
+                        ? 'bg-coin-700 text-white'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300'
+                    }`}
+                  >
+                    {nextView === 'active' ? 'Active' : 'Inactive'} ({count})
+                  </button>
+                );
+              })}
               <select
                 value={filters.status || ''}
-                onChange={(e) =>
-                  (window.location.href = safeRoute('operations.guards.index', { status: e.target.value }))
-                }
+                onChange={(e) => navigate(view, e.target.value || undefined)}
                 className="rounded-md border border-gray-300 px-3 py-2 text-sm dark:bg-gray-800 dark:border-gray-700"
               >
-                <option value="">All Status</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="suspended">Suspended</option>
+                <option value="">All {view} statuses</option>
+                {statusesByView[view].map((status) => (
+                  <option key={status} value={status}>
+                    {status.replace('_', ' ')}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

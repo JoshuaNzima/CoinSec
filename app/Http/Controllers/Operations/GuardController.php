@@ -16,7 +16,16 @@ class GuardController extends Controller
 {
     public function index(Request $request): Response
     {
-        $guards = Guard::query()
+        $view = $request->input('view') === 'inactive' ? 'inactive' : 'active';
+        $activeStatuses = ['active', 'on_leave', 'training'];
+        $inactiveStatuses = ['inactive', 'suspended', 'dismissed', 'absconded', 'resigned', 'retired'];
+        $viewStatuses = $view === 'inactive' ? $inactiveStatuses : $activeStatuses;
+        $status = in_array($request->input('status'), $viewStatuses, true)
+            ? $request->input('status')
+            : null;
+
+        $baseQuery = Guard::query();
+        $guards = (clone $baseQuery)
             ->with([
                 'supervisor',
                 'zone',
@@ -24,8 +33,10 @@ class GuardController extends Controller
                 'currentAssignmentRelation.clientSite.client',
                 'currentAssignmentRelation.clientSite.zone',
             ])
-            ->when($request->status, fn($q, $status) => $q->where('status', $status))
-            ->paginate(20);
+            ->whereIn('status', $viewStatuses)
+            ->when($status, fn($q, $status) => $q->where('status', $status))
+            ->paginate(20)
+            ->withQueryString();
 
         $guards->getCollection()->transform(function (Guard $guard) {
             $site = $guard->currentAssignmentRelation?->clientSite;
@@ -52,7 +63,11 @@ class GuardController extends Controller
 
         return Inertia::render('Operations/Guards/Index', [
             'guards' => $guards,
-            'filters' => $request->only(['status']),
+            'filters' => ['status' => $status, 'view' => $view],
+            'stats' => [
+                'active' => (clone $baseQuery)->whereIn('status', $activeStatuses)->count(),
+                'inactive' => (clone $baseQuery)->whereIn('status', $inactiveStatuses)->count(),
+            ],
         ]);
     }
 

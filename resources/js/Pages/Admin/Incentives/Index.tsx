@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Head, usePage, Link, router } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
@@ -122,35 +123,27 @@ export default function IncentivesIndex() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <AuthenticatedLayout header="Incentives">
       <Head title="Incentives" />
       <PageContainer>
-        <PageHeader title="Incentives" />
-
-        <div className="p-6">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <div className="flex items-center gap-3">
-              <Link href={safeRoute('admin.dashboard')}>
-                <Button variant="ghost" size="icon">
-                  <ArrowLeft className="h-5 w-5" />
-                </Button>
-              </Link>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Monthly Incentives</h1>
-            </div>
-            <div className="flex gap-2">
+        <PageHeader
+          title="Monthly Incentives"
+          description="Review monthly incentive calculations and payout status."
+          actions={
+            <>
               <Link href={safeRoute('admin.business-dev.incentives.profiles')}>
                 <Button variant="outline">
-                  <Settings className="h-4 w-4 mr-2" />
+                  <Settings className="mr-2 h-4 w-4" />
                   Profiles
                 </Button>
               </Link>
-              <Button onClick={handleCalculate} disabled={calculating} className="bg-red-600 hover:bg-red-700">
-                <Calculator className="h-4 w-4 mr-2" />
-                {calculating ? 'Calculating...' : 'Calculate'}
+              <Button onClick={handleCalculate} disabled={calculating}>
+                <Calculator className="mr-2 h-4 w-4" />
+                {calculating ? 'Calculating…' : 'Calculate'}
               </Button>
-            </div>
-          </div>
+            </>
+          }
+        />
 
           {/* Period Selector */}
           <Card className="mb-6 dark:bg-gray-800 dark:border-gray-700">
@@ -373,9 +366,8 @@ export default function IncentivesIndex() {
               )}
             </CardContent>
           </Card>
-        </div>
       </PageContainer>
-    </div>
+    </AuthenticatedLayout>
   );
 }
 

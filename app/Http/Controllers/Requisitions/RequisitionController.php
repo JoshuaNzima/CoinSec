@@ -31,9 +31,8 @@ class RequisitionController extends Controller
         if (
             $user->hasAnyRole(['finance_officer', 'accountant', 'finance', 'accounting', 'finance_manager'])
             && !$user->hasAnyRole(['admin', 'super_admin', 'asset_manager', 'assets_manager'])
-            && $request->query('mode') !== 'mine'
         ) {
-            return redirect()->route('finance.requisitions.index', ['mode' => 'all'] + $request->query());
+            return redirect()->route('finance.requisitions.index', $request->except('mode') + ['mode' => 'all']);
         }
 
         // First: mark overdue requisitions as expired immediately
@@ -125,7 +124,7 @@ class RequisitionController extends Controller
                 'description' => ['nullable', 'string'],
                 'needed_by' => ['nullable', 'date'],
                 'amount' => ['nullable', 'numeric', 'min:0'],
-                'budget_id' => ['required', 'integer', Rule::exists('budgets', 'id')->where('status', 'active')],
+                'budget_id' => ['nullable', 'integer', Rule::exists('budgets', 'id')->where('status', 'active')],
                 'items' => ['required', 'array', 'min:1'],
                 'items.*.description' => ['required', 'string', 'max:255'],
                 'items.*.category' => ['nullable', 'string', 'in:general,fuel,vehicle_hire,events,k9,utilities,office_supplies,stationery,cleaning_supplies,security_equipment,uniforms,training_materials,vehicle_maintenance,communications,it_equipment,medical_supplies'],
@@ -141,13 +140,16 @@ class RequisitionController extends Controller
             $data['requested_by'] = $user->id;
             $data['status'] = 'pending_admin';
             $data['category'] = $data['category'] ?? 'general';
+            $data['budget_id'] ??= null;
 
             // Calculate total from items if amount not provided
             if (empty($data['amount'])) {
                 $data['amount'] = collect($data['items'])->sum('amount');
             }
 
-            $this->assertBudgetPeriod((int) $data['budget_id'], $data['needed_by'] ?? now()->toDateString());
+            if ($data['budget_id'] !== null) {
+                $this->assertBudgetPeriod((int) $data['budget_id'], $data['needed_by'] ?? now()->toDateString());
+            }
 
             $requisition = DB::transaction(function () use ($data, $user, $request) {
                 \Log::info('Creating requisition', $data);
@@ -208,9 +210,11 @@ class RequisitionController extends Controller
                 \Log::warning('Failed to send requisition notification', ['error' => $e->getMessage()]);
             }
 
-            $destination = $user->hasAnyRole(['finance_officer', 'accountant', 'finance', 'accounting', 'finance_manager'])
-                ? route('finance.requisitions.index', ['mode' => 'mine'])
-                : route('requisitions.index');
+            $destination = $request->routeIs('front-office.requisitions.store')
+                ? route('front-office.requisitions.index')
+                : ($user->hasAnyRole(['finance_officer', 'accountant', 'finance', 'accounting', 'finance_manager'])
+                    ? route('finance.requisitions.index', ['mode' => 'mine'])
+                    : route('requisitions.index'));
 
             return redirect($destination)->with('success', 'Requisition created successfully.');
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -225,12 +229,8 @@ class RequisitionController extends Controller
     public function show(Requisition $requisition): Response|JsonResponse
     {
         $user = request()->user();
-        abort_if(
-            $user->hasAnyRole(['finance_officer', 'accountant', 'finance', 'accounting', 'finance_manager'])
-                && !$user->hasAnyRole(['admin', 'super_admin', 'asset_manager', 'assets_manager'])
-                && (int) $requisition->requested_by !== (int) $user->id,
-            403,
-        );
+        $canViewAll = $user->hasAnyRole(['admin', 'super_admin', 'asset_manager', 'assets_manager']);
+        abort_unless($canViewAll || (int) $requisition->requested_by === (int) $user->id, 403);
 
         // Check and mark as expired if needed
         if (in_array($requisition->status, ['pending_admin', 'pending_disbursement', 'pending_funding'])) {
@@ -277,9 +277,12 @@ class RequisitionController extends Controller
             'description' => ['nullable', 'string'],
             'needed_by' => ['nullable', 'date'],
             'amount' => ['required', 'numeric', 'min:0'],
-            'budget_id' => ['required', 'integer', Rule::exists('budgets', 'id')->where('status', 'active')],
+            'budget_id' => ['nullable', 'integer', Rule::exists('budgets', 'id')->where('status', 'active')],
         ]);
-        $this->assertBudgetPeriod((int) $data['budget_id'], $data['needed_by'] ?? now()->toDateString());
+        $data['budget_id'] ??= null;
+        if ($data['budget_id'] !== null) {
+            $this->assertBudgetPeriod((int) $data['budget_id'], $data['needed_by'] ?? now()->toDateString());
+        }
 
         $requisition->fill($data);
         $requisition->status = 'pending_admin';
@@ -303,9 +306,12 @@ class RequisitionController extends Controller
             'description' => ['nullable', 'string'],
             'needed_by' => ['nullable', 'date'],
             'amount' => ['required', 'numeric', 'min:0'],
-            'budget_id' => ['required', 'integer', Rule::exists('budgets', 'id')->where('status', 'active')],
+            'budget_id' => ['nullable', 'integer', Rule::exists('budgets', 'id')->where('status', 'active')],
         ]);
-        $this->assertBudgetPeriod((int) $data['budget_id'], $data['needed_by'] ?? now()->toDateString());
+        $data['budget_id'] ??= null;
+        if ($data['budget_id'] !== null) {
+            $this->assertBudgetPeriod((int) $data['budget_id'], $data['needed_by'] ?? now()->toDateString());
+        }
 
         $data['category'] = $data['category'] ?? $requisition->category ?? 'general';
 

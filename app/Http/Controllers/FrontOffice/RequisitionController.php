@@ -76,7 +76,7 @@ class RequisitionController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'budget_id' => ['required', 'integer', Rule::exists('budgets', 'id')->where('status', 'active')],
+            'budget_id' => ['nullable', 'integer', Rule::exists('budgets', 'id')->where('status', 'active')],
             'description' => 'nullable|string',
             'priority' => 'required|in:low,medium,high,urgent',
             'currency' => 'required|in:MWK,USD,ZAR',
@@ -86,21 +86,24 @@ class RequisitionController extends Controller
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.justification' => 'nullable|string',
         ]);
+        $validated['budget_id'] ??= null;
 
         $totalAmount = collect($validated['items'])->sum(function ($item) {
             return $item['quantity'] * $item['unit_price'];
         });
 
-        $budget = Budget::findOrFail($validated['budget_id']);
-        $budgetDate = Carbon::parse($validated['needed_by'] ?? now()->toDateString());
-        if ($budget->status !== 'active' || ! $budget->coversDate($budgetDate)) {
-            throw ValidationException::withMessages([
-                'budget_id' => 'Select an active budget covering the requisition date.',
-            ]);
+        if ($validated['budget_id'] !== null) {
+            $budget = Budget::findOrFail($validated['budget_id']);
+            $budgetDate = Carbon::parse($validated['needed_by'] ?? now()->toDateString());
+            if ($budget->status !== 'active' || ! $budget->coversDate($budgetDate)) {
+                throw ValidationException::withMessages([
+                    'budget_id' => 'Select an active budget covering the requisition date.',
+                ]);
+            }
         }
 
         $requisition = Requisition::create([
-            'budget_id' => $budget->id,
+            'budget_id' => $validated['budget_id'],
             'requisition_number' => $this->generateRequisitionNumber(),
             'title' => $validated['title'],
             'description' => $validated['description'],

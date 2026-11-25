@@ -73,6 +73,7 @@ export function getFinanceSections(ctx: LayoutContext): NavSection[] {
             ]
           : []),
         { name: 'Budgets', href: safeRoute('finance.budgets.index'), icon: <IconMapper name="PieChart" size={20} /> },
+        { name: 'Budget Requests', href: safeRoute('budgets.index'), icon: <IconMapper name="ClipboardList" size={20} /> },
         { name: 'Loyalty', href: safeRoute('finance.loyalty.dashboard'), icon: <IconMapper name="Gift" size={20} /> },
       ],
     },

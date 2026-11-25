@@ -264,6 +264,8 @@ export default function ClientDashboard({
       setContractModalMode('review');
     }
   };
+  const emergencyContact = importantContacts.find((contact) => contact.type === 'hotline' && contact.phone);
+  const nextInvoice = invoices.find((invoice) => !['paid', 'cancelled'].includes(invoice.status));
 
   if (!client) {
     return (
@@ -296,9 +298,7 @@ export default function ClientDashboard({
     <ClientLayout title="Dashboard" user={auth?.user}>
       <Head title="Client Dashboard" />
       <PageContainer>
-        <PageHeader title={'Dashboard'} />
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="max-w-7xl mx-auto px-4 py-4 space-y-3.5 sm:px-6 sm:py-6 sm:space-y-6 lg:px-8">
           {/* 5.1 — First-login Immersive Walkthrough */}
           {showOnboarding && (
             <ClientTour clientName={client.name} welcomeMessage={welcomeMessage} onDismiss={handleTourDismiss} />
@@ -316,592 +316,765 @@ export default function ClientDashboard({
             />
           )}
 
-          {/* Hero Header — full-width sharp banner, canonical client portal style */}
-          <div className="bg-gradient-to-br from-red-900 via-red-800 to-rose-900 text-white">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="py-6 sm:py-8">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-                  <div className="flex items-center gap-4">
-                    <div className="p-4 bg-white/10 rounded-xl backdrop-blur-sm">
-                      <IconMapper name="Building2" size={32} />
-                    </div>
-                    <div>
-                      <h1 className="text-2xl sm:text-3xl font-bold">{client.name}</h1>
-                      <p className="text-red-100 mt-1">Welcome to your security management dashboard</p>
-                    </div>
-                  </div>
+          <div className="space-y-3.5 lg:hidden">
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'},{' '}
+              {auth.user.name.split(/\s+/)[0]}
+            </p>
 
-                  <div className="flex flex-wrap items-center gap-4">
-                    <div className="px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm">
-                      <p className="text-xs text-red-200">System Time</p>
-                      <p className="text-lg font-mono font-semibold">
-                        <SystemClock />
-                      </p>
-                    </div>
-                    {contractStatus && (
-                      <div
-                        className={`px-4 py-2 rounded-lg backdrop-blur-sm ${
-                          contractStatus.status === 'expired'
-                            ? 'bg-red-500/30'
-                            : contractStatus.status === 'expiring'
-                              ? 'bg-amber-500/30'
-                              : 'bg-green-500/30'
-                        }`}
-                      >
-                        <p className="text-xs text-white/80">Contract Status</p>
-                        <p className="text-sm font-semibold">{contractStatus.message}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
+            {clientContract && contractNeedsReview(clientContract) && (
+              <button
+                type="button"
+                onClick={() => setContractModalMode('review')}
+                className="flex min-h-[72px] w-full items-center justify-between gap-3 rounded-[14px] border border-amber-300 bg-amber-50 p-3.5 text-left dark:border-amber-700 dark:bg-amber-950/30"
+              >
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-[15px] font-bold text-red-950 dark:text-white">
+                    Contract waiting for your signature
+                  </span>
+                  <span className="text-[13px] text-amber-900 dark:text-amber-200">Review and sign your agreement</span>
+                </span>
+                <span className="shrink-0 text-sm font-bold text-red-900 dark:text-red-200">Sign</span>
+              </button>
+            )}
 
-                {/* Contract strip — kept to a line or two inside the ribbon so
-                  the contract is always one click away without a full card. */}
-                {clientContract && (
-                  <div className="mt-5 pt-4 border-t border-white/20 flex flex-wrap items-center gap-x-4 gap-y-3">
-                    <div className="flex items-center gap-2">
-                      <IconMapper name="FileCheck" size={16} className="text-red-200" />
-                      <span className="text-xs font-semibold uppercase tracking-wider text-red-200">Contract</span>
-                      <ContractStatusPill status={clientContract.status} />
-                    </div>
+            <Link
+              href={safeRoute('client.guards')}
+              className="flex items-center gap-3.5 rounded-2xl bg-white p-4 text-left dark:bg-gray-800"
+            >
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-900 dark:bg-red-950/50 dark:text-red-200">
+                <IconMapper name="ShieldCheck" size={23} />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">YOUR SECURITY TEAM</span>
+                <span className="text-base font-bold text-red-950 dark:text-white">{stats.totalGuards} guards</span>
+                <span className="text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  Protecting {stats.activeSites} active sites
+                </span>
+              </span>
+              <IconMapper name="ChevronRight" size={18} className="text-gray-500" />
+            </Link>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      {contractNeedsReview(clientContract) && (
-                        <button
-                          type="button"
-                          onClick={() => setContractModalMode('review')}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-red-900 hover:bg-red-50 transition-colors"
-                        >
-                          <IconMapper name="Pen" size={14} />
-                          Review & Sign
-                        </button>
-                      )}
+            {recentIncidents[0] && (
+              <Link
+                href={safeRoute('client.reports')}
+                className="flex flex-col gap-1 rounded-2xl bg-white p-4 dark:bg-gray-800"
+              >
+                <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">LATEST SECURITY REPORT</span>
+                <span className="text-[15px] font-bold text-red-950 dark:text-white">{recentIncidents[0].title}</span>
+                <span className="text-[13px] text-gray-600 dark:text-gray-300">
+                  {recentIncidents[0].site_name ?? 'Your site'} · {formatDistanceToNow(recentIncidents[0].created_at)}
+                </span>
+              </Link>
+            )}
 
-                      {clientContract.has_signed_pdf && (
-                        <a
-                          href={safeRoute('client.contracts.download', clientContract.id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25 transition-colors"
-                        >
-                          <IconMapper name="Download" size={14} />
-                          Download signed copy
-                        </a>
-                      )}
-
-                      {clientContract.status === 'signed' && clientContract.days_remaining !== null && (
-                        <span className="text-xs font-medium text-red-100">
-                          {clientContract.days_remaining} days remaining
-                        </span>
-                      )}
-
-                      {/* Read it here, in the same in-app reader the "My
-                        Contract" page uses, instead of navigating away. */}
-                      <button
-                        type="button"
-                        onClick={() => setContractModalMode('view')}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25 transition-colors"
-                      >
-                        <IconMapper name="Eye" size={14} />
-                        View contract
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Notifications Banner */}
-          {notifications.length > 0 && (
-            <div className="space-y-2">
-              {notifications.map((notification) => (
-                <div
-                  key={notification.id}
-                  className={`p-4 rounded-lg border flex items-start gap-3 ${
-                    notification.type === 'error'
-                      ? 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800'
-                      : notification.type === 'warning'
-                        ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800'
-                        : 'bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800'
-                  }`}
-                >
-                  <IconMapper
-                    name={notification.icon}
-                    size={20}
-                    className={
-                      notification.type === 'error'
-                        ? 'text-red-600 dark:text-red-400'
-                        : notification.type === 'warning'
-                          ? 'text-amber-600 dark:text-amber-400'
-                          : 'text-blue-600 dark:text-blue-400'
-                    }
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">{notification.title}</p>
-                    <p className="text-xs text-gray-600 dark:text-gray-400">{notification.message}</p>
-                  </div>
-                  {notification.action_url && (
-                    <Link
-                      href={notification.action_url}
-                      className="text-xs font-medium text-red-600 dark:text-red-400 hover:underline whitespace-nowrap"
-                    >
-                      View
-                    </Link>
+            <div className={`grid gap-3 ${loyaltyEnabled && loyaltySummary ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              <Link
+                href={safeRoute('client.invoices')}
+                className="flex min-h-[100px] flex-col justify-center gap-1 rounded-2xl bg-white p-3.5 dark:bg-gray-800"
+              >
+                <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">NEXT INVOICE</span>
+                <span className="text-[17px] font-bold text-red-950 dark:text-white">
+                  {formatCurrencyMWK(
+                    nextInvoice?.total_amount ?? paymentSummary?.expected_amount ?? client.monthly_rate,
                   )}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Stats Overview */}
-          <div data-tour="stats" className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <StatCard
-              icon={<IconMapper name="Building" size={20} />}
-              title="Active Sites"
-              value={stats.activeSites}
-              subtitle="Your sites"
-              color="blue"
-            />
-            <StatCard
-              icon={<IconMapper name="Shield" size={20} />}
-              title="Total Guards"
-              value={stats.totalGuards}
-              subtitle="Assigned"
-              color="green"
-            />
-            <StatCard
-              icon={<IconMapper name="FileText" size={20} />}
-              title="Reports"
-              value={stats.monthlyReports}
-              subtitle="This month"
-              color="purple"
-            />
-            <StatCard
-              icon={<IconMapper name="AlertCircle" size={20} />}
-              title="Alerts"
-              value={stats.activeAlerts}
-              subtitle="Active"
-              color={stats.activeAlerts > 0 ? 'red' : 'amber'}
-            />
-          </div>
-
-          {/* Payment Summary Card */}
-          {paymentSummary && (
-            <Card className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                  <IconMapper name="CreditCard" size={20} />
-                  Payment Summary ({new Date().getFullYear()})
-                </h3>
-                <div className="flex items-center gap-3">
-                  <StatusBadge status={paymentSummary.is_overdue ? 'overdue' : 'active'} />
-                  <Link
-                    href={safeRoute('client.invoices')}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg transition-colors"
-                  >
-                    <IconMapper name="CreditCard" size={16} />
-                    Pay Now
-                  </Link>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-4">
-                <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Total Due</p>
-                  <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
-                    {formatCurrencyMWK(paymentSummary.total_due)}
-                  </p>
-                </div>
-                <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Outstanding</p>
-                  <p
-                    className={`text-xl font-bold ${paymentSummary.outstanding_amount > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100'}`}
-                  >
-                    {formatCurrencyMWK(paymentSummary.outstanding_amount)}
-                  </p>
-                </div>
-                <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Monthly Rate</p>
-                  <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
-                    {formatCurrencyMWK(client.monthly_rate)}
-                  </p>
-                </div>
-              </div>
-            </Card>
-          )}
-
-          {/* 1.1 - Loyalty Points Summary */}
-          {loyaltyEnabled && loyaltySummary && (
-            <Card className="p-4 sm:p-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-xl">
-                    <IconMapper name="Gift" size={22} className="text-amber-600 dark:text-amber-400" />
-                  </div>
-                  <div>
-                    <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100">
-                      Loyalty Points
-                    </h3>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Earn points from payments and redeem them for rewards
-                    </p>
-                  </div>
-                </div>
+                </span>
+                <span className="text-[13px] font-semibold text-red-700 dark:text-red-300">
+                  {nextInvoice?.due_date
+                    ? `Due ${formatDate(nextInvoice.due_date)}`
+                    : paymentSummary?.is_overdue
+                      ? 'Payment overdue'
+                      : 'View payment history'}
+                </span>
+              </Link>
+              {loyaltyEnabled && loyaltySummary && (
                 <button
                   type="button"
                   onClick={() => setShowLoyaltyRedeem(true)}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-colors shrink-0"
+                  className="flex min-h-[100px] flex-col justify-center gap-1 rounded-2xl bg-red-950 p-3.5 dark:bg-gray-950"
                 >
-                  <IconMapper name="Gift" size={14} />
-                  Redeem Points
+                  <span className="text-xs font-semibold text-amber-300">COIN POINTS</span>
+                  <span className="text-[17px] font-bold text-white">
+                    {Math.floor(loyaltySummary.available_points).toLocaleString()}
+                  </span>
+                  <span className="text-[13px] text-red-100">View rewards</span>
                 </button>
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                <div className="p-3 bg-amber-50 dark:bg-amber-950/20 rounded-lg">
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Available</p>
-                  <p className="text-xl font-bold text-amber-600 dark:text-amber-400">
-                    {Math.floor(loyaltySummary.available_points)}
-                  </p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Total Earned</p>
-                  <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
-                    {Math.floor(loyaltySummary.total_points)}
-                  </p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Redeemed</p>
-                  <p className="text-xl font-bold text-blue-600 dark:text-blue-400">
-                    {Math.floor(loyaltySummary.redeemed_points)}
-                  </p>
-                </div>
-              </div>
-            </Card>
-          )}
-
-          {/* Two Column Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Sites Section */}
-            <Card className="p-4 sm:p-6" id="sites" data-tour="sites">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                  <IconMapper name="Building" size={20} />
-                  My Sites
-                </h3>
-                <span className="text-sm text-gray-500 dark:text-gray-400">{sites.length} total</span>
-              </div>
-              {sites.length === 0 ? (
-                <p className="text-gray-500 dark:text-gray-400 text-center py-4">No sites assigned</p>
-              ) : (
-                <div className="space-y-3 max-h-80 overflow-y-auto">
-                  {sites.map((site) => (
-                    <div key={site.id} className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <p className="font-medium text-gray-900 dark:text-gray-100">{site.name}</p>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">{site.address}</p>
-                        </div>
-                        <StatusBadge status={site.status} />
-                      </div>
-                      <div className="mt-2 flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
-                        <span className="flex items-center gap-1">
-                          <IconMapper name="Shield" size={14} />
-                          {site.required_guards} guards
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <IconMapper name="MapPin" size={14} />
-                          {site.site_type}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
               )}
-            </Card>
+            </div>
 
-            {/* Recent Incidents */}
-            <Card className="p-4 sm:p-6" id="incidents" data-tour="incidents">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                  <IconMapper name="AlertTriangle" size={20} />
-                  Recent Incidents
-                </h3>
-                <span className="text-sm text-gray-500 dark:text-gray-400">{recentIncidents.length} recent</span>
-              </div>
-              {recentIncidents.length === 0 ? (
-                <p className="text-gray-500 dark:text-gray-400 text-center py-4">No recent incidents</p>
-              ) : (
-                <div className="space-y-3 max-h-80 overflow-y-auto">
-                  {recentIncidents.map((incident) => (
-                    <div key={incident.id} className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <p className="font-medium text-gray-900 dark:text-gray-100">{incident.title}</p>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">
-                            {incident.site_name} {incident.guard_name && `• ${incident.guard_name}`}
-                          </p>
-                        </div>
-                        <SeverityBadge severity={incident.severity} />
-                      </div>
-                      <div className="mt-2 flex items-center justify-between">
-                        <StatusBadge status={incident.status} />
-                        <span className="text-xs text-gray-400 dark:text-gray-500">
-                          {formatDistanceToNow(incident.created_at)}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: 'Call our team', icon: 'Phone', href: safeRoute('client.contacts') },
+                { label: 'View reports', icon: 'FileText', href: safeRoute('client.reports') },
+                { label: 'My contract', icon: 'FileCheck', href: safeRoute('client.contracts.index') },
+                { label: 'Get support', icon: 'Headphones', href: safeRoute('client.support') },
+              ].map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="flex min-h-14 items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-red-950 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                >
+                  <IconMapper name={item.icon} size={18} />
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+
+            {importantContacts.length > 0 && (
+              <section id="contacts" className="scroll-mt-24 rounded-2xl bg-white p-4 dark:bg-gray-800">
+                <div className="mb-3">
+                  <h2 className="font-semibold text-red-950 dark:text-white">Important contacts</h2>
+                  <p className="mt-1 text-[13px] text-gray-600 dark:text-gray-300">Tap a number to call our team.</p>
                 </div>
-              )}
-            </Card>
+                <div className="space-y-2">
+                  {importantContacts.map((contact, index) => {
+                    const initials = contact.name
+                      .split(/\s+/)
+                      .map((part) => part[0])
+                      .join('')
+                      .slice(0, 2);
+                    const content = (
+                      <>
+                        <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-red-50 text-sm font-bold text-red-900 dark:bg-red-950/50 dark:text-red-200">
+                          {initials}
+                        </span>
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="text-[15px] font-bold text-red-950 dark:text-white">{contact.role}</span>
+                          <span className="truncate text-[13px] text-gray-600 dark:text-gray-300">{contact.name}</span>
+                          {contact.phone && contact.name !== contact.phone && (
+                            <span className="text-[13px] text-gray-600 dark:text-gray-300">{contact.phone}</span>
+                          )}
+                        </span>
+                        <IconMapper name={contact.phone ? 'Phone' : 'ChevronRight'} size={18} />
+                      </>
+                    );
+
+                    return contact.phone ? (
+                      <a
+                        key={`${contact.role}-${index}`}
+                        href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}
+                        className="flex min-h-[72px] items-center gap-3.5 rounded-[14px] bg-gray-50 px-3.5 py-2.5 dark:bg-gray-900"
+                      >
+                        {content}
+                      </a>
+                    ) : (
+                      <div
+                        key={`${contact.role}-${index}`}
+                        className="flex min-h-[72px] items-center gap-3.5 rounded-[14px] bg-gray-50 px-3.5 py-2.5 dark:bg-gray-900"
+                      >
+                        {content}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {emergencyContact?.phone && (
+              <a
+                href={`tel:${emergencyContact.phone.replace(/[^\d+]/g, '')}`}
+                className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-red-700 text-base font-bold text-white"
+              >
+                <IconMapper name="Phone" size={18} />
+                Emergency: call control room
+              </a>
+            )}
           </div>
 
-          {/* Invoices Section */}
-          <Card className="p-6" id="invoices" data-tour="invoices">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                <IconMapper name="FileText" size={20} />
-                Recent Invoices
-              </h3>
-              <span className="text-sm text-gray-500 dark:text-gray-400">{invoices.length} recent</span>
-            </div>
-            {invoices.length === 0 ? (
-              <p className="text-gray-500 dark:text-gray-400 text-center py-4">No invoices available</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-gray-200 dark:border-gray-700">
-                      <th className="text-left py-2 px-4 text-sm font-medium text-gray-500 dark:text-gray-400">
-                        Invoice #
-                      </th>
-                      <th className="text-left py-2 px-4 text-sm font-medium text-gray-500 dark:text-gray-400">
-                        Period
-                      </th>
-                      <th className="text-left py-2 px-4 text-sm font-medium text-gray-500 dark:text-gray-400">
-                        Amount
-                      </th>
-                      <th className="text-left py-2 px-4 text-sm font-medium text-gray-500 dark:text-gray-400">
-                        Due Date
-                      </th>
-                      <th className="text-left py-2 px-4 text-sm font-medium text-gray-500 dark:text-gray-400">
-                        Status
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invoices.map((invoice) => (
-                      <tr
-                        key={invoice.id}
-                        className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                      >
-                        <td className="py-3 px-4 text-sm text-gray-900 dark:text-gray-100">{invoice.invoice_number}</td>
-                        <td className="py-3 px-4 text-sm text-gray-500 dark:text-gray-400">
-                          {invoice.billing_period || 'N/A'}
-                        </td>
-                        <td className="py-3 px-4 text-sm font-medium text-gray-900 dark:text-gray-100">
-                          {formatCurrencyMWK(invoice.total_amount)}
-                        </td>
-                        <td className="py-3 px-4 text-sm text-gray-500 dark:text-gray-400">
-                          {formatDate(invoice.due_date)}
-                        </td>
-                        <td className="py-3 px-4">
-                          <StatusBadge status={invoice.status} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
+          <div className="hidden lg:block">
+            {/* Client overview banner */}
+            <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-red-950 via-red-900 to-rose-900 text-white shadow-sm">
+              <div className="px-5 sm:px-7">
+                <div className="py-6 sm:py-8">
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                    <div className="flex items-center gap-4">
+                      <div className="p-4 bg-white/10 rounded-xl backdrop-blur-sm">
+                        <IconMapper name="Building2" size={32} />
+                      </div>
+                      <div>
+                        <h1 className="text-2xl sm:text-3xl font-bold">{client.name}</h1>
+                        <p className="text-red-100 mt-1">Welcome to your security management dashboard</p>
+                      </div>
+                    </div>
 
-          {/* Important Contacts - Inline */}
-          {importantContacts.length > 0 && (
-            <Card className="p-4 sm:p-6" data-tour="contacts">
-              <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 mb-4">
-                <IconMapper name="Phone" size={20} className="text-red-600 dark:text-red-400" />
-                Important Contacts
-              </h3>
-              <div className="flex flex-wrap gap-3">
-                {importantContacts.map((contact, idx) => (
+                    <div className="flex flex-wrap items-center gap-4">
+                      <div className="px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm">
+                        <p className="text-xs text-red-200">System Time</p>
+                        <p className="text-lg font-mono font-semibold">
+                          <SystemClock />
+                        </p>
+                      </div>
+                      {contractStatus && (
+                        <div
+                          className={`px-4 py-2 rounded-lg backdrop-blur-sm ${
+                            contractStatus.status === 'expired'
+                              ? 'bg-red-500/30'
+                              : contractStatus.status === 'expiring'
+                                ? 'bg-amber-500/30'
+                                : 'bg-green-500/30'
+                          }`}
+                        >
+                          <p className="text-xs text-white/80">Contract Status</p>
+                          <p className="text-sm font-semibold">{contractStatus.message}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Contract strip — kept to a line or two inside the ribbon so
+                  the contract is always one click away without a full card. */}
+                  {clientContract && (
+                    <div className="mt-5 pt-4 border-t border-white/20 flex flex-wrap items-center gap-x-4 gap-y-3">
+                      <div className="flex items-center gap-2">
+                        <IconMapper name="FileCheck" size={16} className="text-red-200" />
+                        <span className="text-xs font-semibold uppercase tracking-wider text-red-200">Contract</span>
+                        <ContractStatusPill status={clientContract.status} />
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {contractNeedsReview(clientContract) && (
+                          <button
+                            type="button"
+                            onClick={() => setContractModalMode('review')}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-red-900 hover:bg-red-50 transition-colors"
+                          >
+                            <IconMapper name="Pen" size={14} />
+                            Review & Sign
+                          </button>
+                        )}
+
+                        {clientContract.has_signed_pdf && (
+                          <a
+                            href={safeRoute('client.contracts.download', clientContract.id)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25 transition-colors"
+                          >
+                            <IconMapper name="Download" size={14} />
+                            Download signed copy
+                          </a>
+                        )}
+
+                        {clientContract.status === 'signed' && clientContract.days_remaining !== null && (
+                          <span className="text-xs font-medium text-red-100">
+                            {clientContract.days_remaining} days remaining
+                          </span>
+                        )}
+
+                        {/* Read it here, in the same in-app reader the "My
+                        Contract" page uses, instead of navigating away. */}
+                        <button
+                          type="button"
+                          onClick={() => setContractModalMode('view')}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25 transition-colors"
+                        >
+                          <IconMapper name="Eye" size={14} />
+                          View contract
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Notifications Banner */}
+            {notifications.length > 0 && (
+              <div className="space-y-2">
+                {notifications.map((notification) => (
                   <div
-                    key={idx}
-                    className={`flex items-center gap-3 px-4 py-2.5 rounded-lg ${
-                      contact.type === 'hotline'
-                        ? 'bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800'
-                        : contact.type === 'placeholder'
-                          ? 'bg-gray-50 dark:bg-gray-800 opacity-60'
-                          : 'bg-gray-50 dark:bg-gray-800'
+                    key={notification.id}
+                    className={`p-4 rounded-lg border flex items-start gap-3 ${
+                      notification.type === 'error'
+                        ? 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800'
+                        : notification.type === 'warning'
+                          ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800'
+                          : 'bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800'
                     }`}
                   >
                     <IconMapper
-                      name={contact.icon}
-                      size={14}
+                      name={notification.icon}
+                      size={20}
                       className={
-                        contact.type === 'hotline'
-                          ? 'text-red-600 dark:text-red-400 shrink-0'
-                          : 'text-gray-400 dark:text-gray-500 shrink-0'
+                        notification.type === 'error'
+                          ? 'text-red-600 dark:text-red-400'
+                          : notification.type === 'warning'
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-blue-600 dark:text-blue-400'
                       }
                     />
-                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                      {contact.role}:
-                    </span>
-                    <span
-                      className={`text-sm font-medium whitespace-nowrap ${
-                        contact.type === 'placeholder'
-                          ? 'text-gray-400 dark:text-gray-500 italic'
-                          : 'text-gray-900 dark:text-gray-100'
-                      }`}
-                    >
-                      {contact.name}
-                      {contact.type === 'placeholder' && ' — Contact support'}
-                    </span>
-                    {contact.phone && contact.type !== 'placeholder' && (
-                      <a
-                        href={`tel:${contact.phone}`}
-                        className="text-xs text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap"
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">{notification.title}</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">{notification.message}</p>
+                    </div>
+                    {notification.action_url && (
+                      <Link
+                        href={notification.action_url}
+                        className="text-xs font-medium text-red-600 dark:text-red-400 hover:underline whitespace-nowrap"
                       >
-                        {contact.phone}
-                      </a>
-                    )}
-                    {contact.email && contact.type !== 'placeholder' && (
-                      <a
-                        href={`mailto:${contact.email}`}
-                        className="text-xs text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap hidden sm:inline"
-                      >
-                        {contact.email}
-                      </a>
+                        View
+                      </Link>
                     )}
                   </div>
                 ))}
               </div>
-            </Card>
-          )}
+            )}
 
-          {/* Bank Details & Payment History */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* 5.4 - Bank Details */}
-            {bankDetails && (
-              <Card className="p-4 sm:p-6">
-                <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 mb-4">
-                  <IconMapper name="Landmark" size={20} className="text-blue-600 dark:text-blue-400" />
-                  Bank Details
-                </h3>
-                <div className="space-y-3 text-sm">
-                  <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Bank Name</p>
-                    <p className="font-medium text-gray-900 dark:text-gray-100">{bankDetails.bank_name}</p>
+            {/* Stats Overview */}
+            <div data-tour="stats" className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <StatCard
+                icon={<IconMapper name="Building" size={20} />}
+                title="Active Sites"
+                value={stats.activeSites}
+                subtitle="Your sites"
+                color="blue"
+              />
+              <StatCard
+                icon={<IconMapper name="Shield" size={20} />}
+                title="Total Guards"
+                value={stats.totalGuards}
+                subtitle="Assigned"
+                color="green"
+              />
+              <StatCard
+                icon={<IconMapper name="FileText" size={20} />}
+                title="Reports"
+                value={stats.monthlyReports}
+                subtitle="This month"
+                color="purple"
+              />
+              <StatCard
+                icon={<IconMapper name="AlertCircle" size={20} />}
+                title="Alerts"
+                value={stats.activeAlerts}
+                subtitle="Active"
+                color={stats.activeAlerts > 0 ? 'red' : 'amber'}
+              />
+            </div>
+
+            {/* Payment Summary Card */}
+            {paymentSummary && (
+              <Card className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                    <IconMapper name="CreditCard" size={20} />
+                    Payment Summary ({new Date().getFullYear()})
+                  </h3>
+                  <div className="flex items-center gap-3">
+                    <StatusBadge status={paymentSummary.is_overdue ? 'overdue' : 'active'} />
+                    <Link
+                      href={safeRoute('client.invoices')}
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg transition-colors"
+                    >
+                      <IconMapper name="CreditCard" size={16} />
+                      Pay Now
+                    </Link>
                   </div>
-                  <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Account Number</p>
-                    <p className="font-mono font-medium text-gray-900 dark:text-gray-100">
-                      {bankDetails.account_number}
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Total Due</p>
+                    <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
+                      {formatCurrencyMWK(paymentSummary.total_due)}
                     </p>
                   </div>
-                  <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Branch</p>
-                    <p className="font-medium text-gray-900 dark:text-gray-100">{bankDetails.branch}</p>
+                  <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Outstanding</p>
+                    <p
+                      className={`text-xl font-bold ${paymentSummary.outstanding_amount > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100'}`}
+                    >
+                      {formatCurrencyMWK(paymentSummary.outstanding_amount)}
+                    </p>
                   </div>
-                  {bankDetails.swift_code && (
-                    <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
-                      <p className="text-xs text-gray-500 dark:text-gray-400">SWIFT Code</p>
-                      <p className="font-mono font-medium text-gray-900 dark:text-gray-100">{bankDetails.swift_code}</p>
-                    </div>
-                  )}
+                  <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Monthly Rate</p>
+                    <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
+                      {formatCurrencyMWK(client.monthly_rate)}
+                    </p>
+                  </div>
                 </div>
-                <Link
-                  href={safeRoute('client.invoices')}
-                  className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors"
-                >
-                  <IconMapper name="CreditCard" size={16} />
-                  Pay Now
-                </Link>
               </Card>
             )}
 
-            {/* 5.4 - Recent Payment History */}
-            {recentPayments.length > 0 && (
+            {/* 1.1 - Loyalty Points Summary */}
+            {loyaltyEnabled && loyaltySummary && (
               <Card className="p-4 sm:p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-xl">
+                      <IconMapper name="Gift" size={22} className="text-amber-600 dark:text-amber-400" />
+                    </div>
+                    <div>
+                      <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100">
+                        Loyalty Points
+                      </h3>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Earn points from payments and redeem them for rewards
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowLoyaltyRedeem(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-colors shrink-0"
+                  >
+                    <IconMapper name="Gift" size={14} />
+                    Redeem Points
+                  </button>
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  <div className="p-3 bg-amber-50 dark:bg-amber-950/20 rounded-lg">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Available</p>
+                    <p className="text-xl font-bold text-amber-600 dark:text-amber-400">
+                      {Math.floor(loyaltySummary.available_points)}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Total Earned</p>
+                    <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
+                      {Math.floor(loyaltySummary.total_points)}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Redeemed</p>
+                    <p className="text-xl font-bold text-blue-600 dark:text-blue-400">
+                      {Math.floor(loyaltySummary.redeemed_points)}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            )}
+
+            {/* Two Column Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Sites Section */}
+              <Card className="p-4 sm:p-6" id="sites" data-tour="sites">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                    <IconMapper name="Receipt" size={20} className="text-emerald-600 dark:text-emerald-400" />
-                    Payment History
+                    <IconMapper name="Building" size={20} />
+                    My Sites
                   </h3>
+                  <span className="text-sm text-gray-500 dark:text-gray-400">{sites.length} total</span>
                 </div>
-                <div className="space-y-2 max-h-64 overflow-y-auto">
-                  {recentPayments.map((payment) => (
-                    <div
-                      key={payment.id}
-                      className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg flex items-center justify-between"
-                    >
-                      <div>
-                        <p className="font-medium text-sm text-gray-900 dark:text-gray-100">{payment.period}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {payment.paid_at
-                            ? new Date(payment.paid_at).toLocaleDateString('en-GB', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })
-                            : 'N/A'}
-                        </p>
+                {sites.length === 0 ? (
+                  <p className="text-gray-500 dark:text-gray-400 text-center py-4">No sites assigned</p>
+                ) : (
+                  <div className="space-y-3 max-h-80 overflow-y-auto">
+                    {sites.map((site) => (
+                      <div key={site.id} className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <p className="font-medium text-gray-900 dark:text-gray-100">{site.name}</p>
+                            <p className="text-sm text-gray-500 dark:text-gray-400">{site.address}</p>
+                          </div>
+                          <StatusBadge status={site.status} />
+                        </div>
+                        <div className="mt-2 flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
+                          <span className="flex items-center gap-1">
+                            <IconMapper name="Shield" size={14} />
+                            {site.required_guards} guards
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <IconMapper name="MapPin" size={14} />
+                            {site.site_type}
+                          </span>
+                        </div>
                       </div>
-                      <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                        {formatCurrencyMWK(payment.amount_paid)}
-                      </p>
+                    ))}
+                  </div>
+                )}
+              </Card>
+
+              {/* Recent Incidents */}
+              <Card className="p-4 sm:p-6" id="incidents" data-tour="incidents">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                    <IconMapper name="AlertTriangle" size={20} />
+                    Recent Incidents
+                  </h3>
+                  <span className="text-sm text-gray-500 dark:text-gray-400">{recentIncidents.length} recent</span>
+                </div>
+                {recentIncidents.length === 0 ? (
+                  <p className="text-gray-500 dark:text-gray-400 text-center py-4">No recent incidents</p>
+                ) : (
+                  <div className="space-y-3 max-h-80 overflow-y-auto">
+                    {recentIncidents.map((incident) => (
+                      <div key={incident.id} className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <p className="font-medium text-gray-900 dark:text-gray-100">{incident.title}</p>
+                            <p className="text-sm text-gray-500 dark:text-gray-400">
+                              {incident.site_name} {incident.guard_name && `• ${incident.guard_name}`}
+                            </p>
+                          </div>
+                          <SeverityBadge severity={incident.severity} />
+                        </div>
+                        <div className="mt-2 flex items-center justify-between">
+                          <StatusBadge status={incident.status} />
+                          <span className="text-xs text-gray-400 dark:text-gray-500">
+                            {formatDistanceToNow(incident.created_at)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </div>
+
+            {/* Invoices Section */}
+            <Card className="p-6" id="invoices" data-tour="invoices">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                  <IconMapper name="FileText" size={20} />
+                  Recent Invoices
+                </h3>
+                <span className="text-sm text-gray-500 dark:text-gray-400">{invoices.length} recent</span>
+              </div>
+              {invoices.length === 0 ? (
+                <p className="text-gray-500 dark:text-gray-400 text-center py-4">No invoices available</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-gray-200 dark:border-gray-700">
+                        <th className="text-left py-2 px-4 text-sm font-medium text-gray-500 dark:text-gray-400">
+                          Invoice #
+                        </th>
+                        <th className="text-left py-2 px-4 text-sm font-medium text-gray-500 dark:text-gray-400">
+                          Period
+                        </th>
+                        <th className="text-left py-2 px-4 text-sm font-medium text-gray-500 dark:text-gray-400">
+                          Amount
+                        </th>
+                        <th className="text-left py-2 px-4 text-sm font-medium text-gray-500 dark:text-gray-400">
+                          Due Date
+                        </th>
+                        <th className="text-left py-2 px-4 text-sm font-medium text-gray-500 dark:text-gray-400">
+                          Status
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {invoices.map((invoice) => (
+                        <tr
+                          key={invoice.id}
+                          className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                        >
+                          <td className="py-3 px-4 text-sm text-gray-900 dark:text-gray-100">
+                            {invoice.invoice_number}
+                          </td>
+                          <td className="py-3 px-4 text-sm text-gray-500 dark:text-gray-400">
+                            {invoice.billing_period || 'N/A'}
+                          </td>
+                          <td className="py-3 px-4 text-sm font-medium text-gray-900 dark:text-gray-100">
+                            {formatCurrencyMWK(invoice.total_amount)}
+                          </td>
+                          <td className="py-3 px-4 text-sm text-gray-500 dark:text-gray-400">
+                            {formatDate(invoice.due_date)}
+                          </td>
+                          <td className="py-3 px-4">
+                            <StatusBadge status={invoice.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+
+            {/* Important Contacts - Inline */}
+            {importantContacts.length > 0 && (
+              <Card className="p-4 sm:p-6" data-tour="contacts">
+                <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 mb-4">
+                  <IconMapper name="Phone" size={20} className="text-red-600 dark:text-red-400" />
+                  Important Contacts
+                </h3>
+                <div className="flex flex-wrap gap-3">
+                  {importantContacts.map((contact, idx) => (
+                    <div
+                      key={idx}
+                      className={`flex items-center gap-3 px-4 py-2.5 rounded-lg ${
+                        contact.type === 'hotline'
+                          ? 'bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800'
+                          : contact.type === 'placeholder'
+                            ? 'bg-gray-50 dark:bg-gray-800 opacity-60'
+                            : 'bg-gray-50 dark:bg-gray-800'
+                      }`}
+                    >
+                      <IconMapper
+                        name={contact.icon}
+                        size={14}
+                        className={
+                          contact.type === 'hotline'
+                            ? 'text-red-600 dark:text-red-400 shrink-0'
+                            : 'text-gray-400 dark:text-gray-500 shrink-0'
+                        }
+                      />
+                      <span className="text-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                        {contact.role}:
+                      </span>
+                      <span
+                        className={`text-sm font-medium whitespace-nowrap ${
+                          contact.type === 'placeholder'
+                            ? 'text-gray-400 dark:text-gray-500 italic'
+                            : 'text-gray-900 dark:text-gray-100'
+                        }`}
+                      >
+                        {contact.name}
+                        {contact.type === 'placeholder' && ' — Contact support'}
+                      </span>
+                      {contact.phone && contact.type !== 'placeholder' && (
+                        <a
+                          href={`tel:${contact.phone}`}
+                          className="text-xs text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap"
+                        >
+                          {contact.phone}
+                        </a>
+                      )}
+                      {contact.email && contact.type !== 'placeholder' && (
+                        <a
+                          href={`mailto:${contact.email}`}
+                          className="text-xs text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap hidden sm:inline"
+                        >
+                          {contact.email}
+                        </a>
+                      )}
                     </div>
                   ))}
                 </div>
-                <Link
-                  href={safeRoute('client.invoices')}
-                  className="mt-3 inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline"
-                >
-                  View all invoices
-                  <IconMapper name="ChevronRight" size={12} />
-                </Link>
               </Card>
             )}
-          </div>
 
-          {/* Client Info Footer */}
-          <Card className="p-4 sm:p-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div>
-                <h4 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Contact Information</h4>
-                <div className="space-y-1 text-sm">
-                  <p className="text-gray-900 dark:text-gray-100">{client.contact_person || 'N/A'}</p>
-                  <p className="text-gray-500 dark:text-gray-400">{client.email || 'N/A'}</p>
-                  <p className="text-gray-500 dark:text-gray-400">{client.phone || 'N/A'}</p>
-                </div>
-              </div>
-              <div>
-                <h4 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Billing</h4>
-                <div className="space-y-1 text-sm">
-                  <p className="text-gray-500 dark:text-gray-400">
-                    Monthly Rate: {formatCurrencyMWK(client.monthly_rate)}
-                  </p>
-                </div>
-              </div>
-              <div>
-                <h4 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Assigned Personnel</h4>
-                <div className="space-y-1 text-sm">
-                  {client.supervisor_name && (
-                    <p className="text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                      <IconMapper name="User" size={14} className="text-blue-500" />
-                      Supervisor: {client.supervisor_name}
-                    </p>
-                  )}
-                  {!client.supervisor_name && <p className="text-gray-500 dark:text-gray-400">No personnel assigned</p>}
-                </div>
-              </div>
-              <div className="flex items-center justify-end">
-                <div className="text-right">
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Client ID</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">#{client.id}</p>
-                  <StatusBadge status={client.status} />
-                </div>
-              </div>
+            {/* Bank Details & Payment History */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* 5.4 - Bank Details */}
+              {bankDetails && (
+                <Card className="p-4 sm:p-6">
+                  <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 mb-4">
+                    <IconMapper name="Landmark" size={20} className="text-blue-600 dark:text-blue-400" />
+                    Bank Details
+                  </h3>
+                  <div className="space-y-3 text-sm">
+                    <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Bank Name</p>
+                      <p className="font-medium text-gray-900 dark:text-gray-100">{bankDetails.bank_name}</p>
+                    </div>
+                    <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Account Number</p>
+                      <p className="font-mono font-medium text-gray-900 dark:text-gray-100">
+                        {bankDetails.account_number}
+                      </p>
+                    </div>
+                    <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Branch</p>
+                      <p className="font-medium text-gray-900 dark:text-gray-100">{bankDetails.branch}</p>
+                    </div>
+                    {bankDetails.swift_code && (
+                      <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">SWIFT Code</p>
+                        <p className="font-mono font-medium text-gray-900 dark:text-gray-100">
+                          {bankDetails.swift_code}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                  <Link
+                    href={safeRoute('client.invoices')}
+                    className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors"
+                  >
+                    <IconMapper name="CreditCard" size={16} />
+                    Pay Now
+                  </Link>
+                </Card>
+              )}
+
+              {/* 5.4 - Recent Payment History */}
+              {recentPayments.length > 0 && (
+                <Card className="p-4 sm:p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                      <IconMapper name="Receipt" size={20} className="text-emerald-600 dark:text-emerald-400" />
+                      Payment History
+                    </h3>
+                  </div>
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {recentPayments.map((payment) => (
+                      <div
+                        key={payment.id}
+                        className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg flex items-center justify-between"
+                      >
+                        <div>
+                          <p className="font-medium text-sm text-gray-900 dark:text-gray-100">{payment.period}</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            {payment.paid_at
+                              ? new Date(payment.paid_at).toLocaleDateString('en-GB', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })
+                              : 'N/A'}
+                          </p>
+                        </div>
+                        <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                          {formatCurrencyMWK(payment.amount_paid)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                  <Link
+                    href={safeRoute('client.invoices')}
+                    className="mt-3 inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                  >
+                    View all invoices
+                    <IconMapper name="ChevronRight" size={12} />
+                  </Link>
+                </Card>
+              )}
             </div>
-          </Card>
+
+            {/* Client Info Footer */}
+            <Card className="p-4 sm:p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div>
+                  <h4 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Contact Information</h4>
+                  <div className="space-y-1 text-sm">
+                    <p className="text-gray-900 dark:text-gray-100">{client.contact_person || 'N/A'}</p>
+                    <p className="text-gray-500 dark:text-gray-400">{client.email || 'N/A'}</p>
+                    <p className="text-gray-500 dark:text-gray-400">{client.phone || 'N/A'}</p>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Billing</h4>
+                  <div className="space-y-1 text-sm">
+                    <p className="text-gray-500 dark:text-gray-400">
+                      Monthly Rate: {formatCurrencyMWK(client.monthly_rate)}
+                    </p>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Assigned Personnel</h4>
+                  <div className="space-y-1 text-sm">
+                    {client.supervisor_name && (
+                      <p className="text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                        <IconMapper name="User" size={14} className="text-blue-500" />
+                        Supervisor: {client.supervisor_name}
+                      </p>
+                    )}
+                    {!client.supervisor_name && (
+                      <p className="text-gray-500 dark:text-gray-400">No personnel assigned</p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center justify-end">
+                  <div className="text-right">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Client ID</p>
+                    <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">#{client.id}</p>
+                    <StatusBadge status={client.status} />
+                  </div>
+                </div>
+              </div>
+            </Card>
+          </div>
 
           {/* 1.1 - Loyalty redeem modal (replaces the removed /loyalty page) */}
           <LoyaltyRedeemModal

@@ -8,8 +8,9 @@ import { Button } from '@/Components/ui/button';
 import { Pagination } from '@/Components/ui/Pagination';
 import { StatCard } from '@/Components/ui/StatCard';
 import { normalizePagination } from '@/utils/pagination';
-import { PageContainer } from '@/Components/ui/page-container';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { safeRoute } from '@/utils/route';
 
 
 interface Guard {
@@ -34,6 +35,7 @@ interface Filters {
   search?: string;
   status?: string;
   per_page?: number | string;
+  view?: 'active' | 'inactive';
 }
 
 interface GuardsIndexProps {
@@ -46,6 +48,7 @@ interface GuardsIndexProps {
   stats: {
     total_guards: number;
     active_guards: number;
+    inactive_guards: number;
     on_duty_today: number;
     average_attendance: number;
     average_performance: number;
@@ -57,13 +60,14 @@ interface GuardsIndexProps {
 
 export default function GuardsIndex({ guards, filters, stats }: GuardsIndexProps) {
   const [search, setSearch] = React.useState(filters.search || '');
+  const view = filters.view || 'active';
   const [selectedGuardDetails, setSelectedGuardDetails] = useState<any | null>(null);
   const { meta } = normalizePagination(guards, Number(filters?.per_page ?? 20));
   const [perPage] = React.useState<number>(meta.per_page);
 
   const openDetails = async (guardId: number) => {
     try {
-      const res = await fetch(route('admin.guards.json', guardId), {
+      const res = await fetch(safeRoute('admin.guards.json', guardId), {
         headers: { Accept: 'application/json' },
         credentials: 'same-origin',
       });
@@ -77,7 +81,7 @@ export default function GuardsIndex({ guards, filters, stats }: GuardsIndexProps
     data: { fingerprint_registered?: boolean; uniform_issued?: boolean; equipment_issued?: string[] },
   ) => {
     try {
-      const res = await fetch(route('admin.guards.compliance', guardId), {
+      const res = await fetch(safeRoute('admin.guards.compliance', guardId), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -100,7 +104,15 @@ export default function GuardsIndex({ guards, filters, stats }: GuardsIndexProps
   };
 
   const handleSearch = () => {
-    router.get(route('admin.guards.index'), { search, per_page: perPage }, { preserveState: true });
+    router.get(safeRoute('admin.guards.index'), { search, per_page: perPage, view }, { preserveState: true });
+  };
+
+  const handleViewChange = (nextView: 'active' | 'inactive') => {
+    router.get(
+      safeRoute('admin.guards.index'),
+      { search, per_page: perPage, view: nextView },
+      { preserveState: true, preserveScroll: true },
+    );
   };
 
   // Stats cards
@@ -119,6 +131,13 @@ export default function GuardsIndex({ guards, filters, stats }: GuardsIndexProps
         value: stats.active_guards,
         subtitle: 'Currently active',
         color: 'green' as const,
+      },
+      {
+        icon: <IconMapper name="XCircle" size={24} />,
+        title: 'Inactive Guards',
+        value: stats.inactive_guards,
+        subtitle: 'Not currently active',
+        color: 'slate' as const,
       },
       {
         icon: <IconMapper name="MapPin" size={24} />,
@@ -158,44 +177,47 @@ export default function GuardsIndex({ guards, filters, stats }: GuardsIndexProps
     <AuthenticatedLayout header="Guards Directory">
       <Head title="Guards Directory" />
       <PageContainer>
-        <PageHeader title={"Guards Directory"} />
+        <PageHeader
+          title="Guards directory"
+          description="Review guard profiles, assignments, attendance, and performance."
+          actions={
+            <Link
+              href={safeRoute('admin.guards.export')}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+            >
+              <IconMapper name="Download" size={18} />
+              Export
+            </Link>
+          }
+        />
+        <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Guard status filters">
+          {(['active', 'inactive'] as const).map((nextView) => {
+            const selected = view === nextView;
+            const count = nextView === 'active' ? stats.active_guards : stats.inactive_guards;
 
-      <div className="min-h-screen bg-red-50 dark:bg-gray-900">
-        {/* Hero Header */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-red-800 via-red-700 to-rose-800 text-white">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20" />
-
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-white/10 rounded-xl backdrop-blur-sm">
-                  <IconMapper name="ShieldCheck" size={28} />
-                </div>
-                <div>
-                  <h1 className="text-2xl md:text-3xl font-bold">Guards Directory</h1>
-                  <p className="text-red-100 text-sm mt-1">View guard profiles and performance metrics</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Link
-                  href={route('admin.guards.export')}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg backdrop-blur-sm transition text-sm font-medium"
-                >
-                  <IconMapper name="Download" size={18} />
-                  <span className="hidden sm:inline">Export</span>
-                </Link>
-              </div>
-            </div>
-          </div>
+            return (
+              <button
+                key={nextView}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => handleViewChange(nextView)}
+                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                  selected
+                    ? 'bg-coin-700 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
+                }`}
+              >
+                {nextView === 'active' ? 'Active Guards' : 'Inactive Guards'} ({count})
+              </button>
+            );
+          })}
         </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           {/* Stats Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <StatGrid columns={6} className="mb-6">
             {statCards.map((stat, idx) => (
               <StatCard key={idx} {...stat} />
             ))}
-          </div>
+          </StatGrid>
 
           {/* Filters */}
           <Card className="p-4 md:p-5 mb-6">
@@ -210,11 +232,11 @@ export default function GuardsIndex({ guards, filters, stats }: GuardsIndexProps
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                   placeholder="Search by name, employee ID or phone..."
-                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-coin-500 focus:border-coin-500"
                 />
               </div>
               <div className="flex items-center gap-2">
-                <Button onClick={handleSearch} className="bg-red-600 hover:bg-red-700">
+                <Button onClick={handleSearch} className="bg-coin-700 hover:bg-coin-800 dark:bg-coin-600 dark:hover:bg-coin-500">
                   <IconMapper name="Search" size={18} className="mr-2" />
                   Search
                 </Button>
@@ -244,7 +266,7 @@ export default function GuardsIndex({ guards, filters, stats }: GuardsIndexProps
                 className="bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700"
               >
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center text-white font-bold text-lg">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-coin-600 to-coin-800 flex items-center justify-center text-white font-bold text-lg">
                     {guard.name?.charAt(0) || '?'}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -399,10 +421,9 @@ export default function GuardsIndex({ guards, filters, stats }: GuardsIndexProps
             perPage={meta.per_page}
             from={meta.from}
             to={meta.to}
-            baseUrl={route('admin.guards.index')}
-            filters={{ search, per_page: perPage }}
+            baseUrl={safeRoute('admin.guards.index')}
+            filters={{ search, per_page: perPage, view }}
           />
-        </div>
         {/* Guard Details Modal */}
         <GuardDetailsModal
           open={!!selectedGuardDetails}
@@ -411,8 +432,6 @@ export default function GuardsIndex({ guards, filters, stats }: GuardsIndexProps
           scope="admin"
           onComplianceUpdate={handleComplianceUpdate}
         />
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );

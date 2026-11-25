@@ -505,6 +505,7 @@ export default function RequisitionViewModal({ requisitionId, open, onClose, ini
                           value={resubmitForm.data.budget_id}
                           onChange={(value) => resubmitForm.setData('budget_id', value)}
                           error={resubmitForm.errors?.budget_id}
+                          required={false}
                         />
                         <div>
                           <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -638,6 +639,7 @@ export default function RequisitionViewModal({ requisitionId, open, onClose, ini
                           value={editForm.data.budget_id}
                           onChange={(value) => editForm.setData('budget_id', value)}
                           error={editForm.errors?.budget_id}
+                          required={false}
                         />
                         <div>
                           <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">

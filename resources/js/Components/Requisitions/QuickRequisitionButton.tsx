@@ -227,6 +227,7 @@ export default function QuickRequisitionButton({
               value={data.budget_id}
               onChange={(value) => setData('budget_id', value)}
               error={errors.budget_id}
+              required={false}
             />
 
             {/* Common Fields */}

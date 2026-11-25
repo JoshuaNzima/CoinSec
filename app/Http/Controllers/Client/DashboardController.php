@@ -12,8 +12,7 @@ use App\Models\Guards\Attendance;
 use App\Models\Incident;
 use App\Models\Invoice;
 use App\Models\LoyaltyReward;
-use App\Models\User;
-use App\Models\Zone;
+use App\Services\Client\ClientPortalContactsService;
 use App\Services\Client\ClientScopingService;
 use App\Services\LoyaltyPointsService;
 use Illuminate\Support\Facades\DB;
@@ -228,7 +227,7 @@ class DashboardController extends Controller
         $recentPayments = $this->getRecentPayments($client->id);
 
         // ── 5.3: Important contacts ─────────────────────────────────
-        $importantContacts = $this->getImportantContacts($client, $siteIds);
+        $importantContacts = app(ClientPortalContactsService::class)->getContacts($siteIds);
 
         // ── 5.2: Client contract data ──────────────────────────────
         $clientContract = $this->getClientContractData($client->id);
@@ -374,121 +373,6 @@ class DashboardController extends Controller
                 'period' => now()->month($payment->month)->format('F') . ' ' . $payment->year,
             ])
             ->toArray();
-    }
-
-    /**
-     * 5.3 — Get important contacts for the client dashboard.
-     */
-    private function getImportantContacts(Client $client, $siteIds): array
-    {
-        $contacts = [];
-
-        // 1. Hotline / Control Room (24/7 emergency)
-        $hotline = ControlRoomSetting::where('key', 'emergency_hotline')->value('value');
-        $hotline = is_string($hotline) ? json_decode($hotline) : $hotline;
-
-        $contacts[] = [
-            'name' => $hotline ?? '+265 999 000 000',
-            'role' => '24/7 Emergency Hotline',
-            'phone' => $hotline ?? '+265 999 000 000',
-            'email' => null,
-            'type' => 'hotline',
-            'icon' => 'PhoneCall',
-        ];
-
-        // 2. Zone Commander (via client's sites → zone)
-        $zoneIds = DB::table('client_sites')
-            ->whereIn('id', $siteIds)
-            ->whereNotNull('zone_id')
-            ->distinct()
-            ->pluck('zone_id');
-
-        if ($zoneIds->isNotEmpty()) {
-            $zoneCommander = User::whereHas('roles', fn($q) => $q->where('name', 'zone_commander'))
-                ->whereIn('zone_id', $zoneIds)
-                ->first();
-
-            if ($zoneCommander) {
-                $contacts[] = [
-                    'name' => $zoneCommander->name,
-                    'role' => 'Zone Commander',
-                    'phone' => $zoneCommander->phone,
-                    'email' => $zoneCommander->email,
-                    'type' => 'personnel',
-                    'icon' => 'UserCheck',
-                ];
-            } else {
-                $contacts[] = [
-                    'name' => 'Not Assigned',
-                    'role' => 'Zone Commander',
-                    'phone' => null,
-                    'email' => null,
-                    'type' => 'placeholder',
-                    'icon' => 'UserCheck',
-                ];
-            }
-        } else {
-            $contacts[] = [
-                'name' => 'Not Assigned',
-                'role' => 'Zone Commander',
-                'phone' => null,
-                'email' => null,
-                'type' => 'placeholder',
-                'icon' => 'UserCheck',
-            ];
-        }
-
-        // 3. Operations Manager
-        $opsManager = User::whereHas('roles', fn($q) => $q->where('name', 'operations_manager'))
-            ->where('status', 'active')
-            ->first();
-
-        if ($opsManager) {
-            $contacts[] = [
-                'name' => $opsManager->name,
-                'role' => 'Operations Manager',
-                'phone' => $opsManager->phone,
-                'email' => $opsManager->email,
-                'type' => 'personnel',
-                'icon' => 'Briefcase',
-            ];
-        } else {
-            $contacts[] = [
-                'name' => 'Not Assigned',
-                'role' => 'Operations Manager',
-                'phone' => null,
-                'email' => null,
-                'type' => 'placeholder',
-                'icon' => 'Briefcase',
-            ];
-        }
-
-        // 4. Commercial Director
-        $commercialDirector = User::whereHas('roles', fn($q) => $q->where('name', 'commercial_director'))
-            ->where('status', 'active')
-            ->first();
-
-        if ($commercialDirector) {
-            $contacts[] = [
-                'name' => $commercialDirector->name,
-                'role' => 'Commercial Director',
-                'phone' => $commercialDirector->phone,
-                'email' => $commercialDirector->email,
-                'type' => 'personnel',
-                'icon' => 'TrendingUp',
-            ];
-        } else {
-            $contacts[] = [
-                'name' => 'Not Assigned',
-                'role' => 'Commercial Director',
-                'phone' => null,
-                'email' => null,
-                'type' => 'placeholder',
-                'icon' => 'TrendingUp',
-            ];
-        }
-
-        return $contacts;
     }
 
     /**

@@ -493,10 +493,32 @@ class InvoiceController extends Controller
      */
     private function hasValidWhatsAppConfig(): bool
     {
-        $token = env('WHATSAPP_TOKEN');
-        $phoneId = env('WHATSAPP_PHONE_ID');
+        $token = config('services.whatsapp.meta.token');
+        $phoneId = config('services.whatsapp.meta.phone_number_id');
 
         return ! empty($token) && ! empty($phoneId);
+    }
+
+    private function normalizeWhatsAppPhone(string $phone): string
+    {
+        $digits = preg_replace('/[^0-9]/', '', $phone) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+
+        if (str_starts_with($phone, '+')) {
+            return '+' . $digits;
+        }
+
+        if (str_starts_with($digits, '265') && strlen($digits) >= 12) {
+            return '+' . $digits;
+        }
+
+        if (str_starts_with($digits, '0') && strlen($digits) >= 9) {
+            return '+265' . substr($digits, 1);
+        }
+
+        return '+' . $digits;
     }
 
     private function sendInvoiceWhatsApp(Invoice $invoice): bool
@@ -515,26 +537,41 @@ class InvoiceController extends Controller
             return false;
         }
 
-        $token = env('WHATSAPP_TOKEN');
-        $phoneId = env('WHATSAPP_PHONE_ID');
+        $toPhone = $this->normalizeWhatsAppPhone((string) $toPhone);
+        if ($toPhone === '') {
+            Log::info('Invoice WhatsApp not sent: invalid client phone', ['invoice_id' => $invoice->id]);
+            return false;
+        }
+
+        $token = config('services.whatsapp.meta.token');
+        $phoneId = config('services.whatsapp.meta.phone_number_id');
+        $apiVersion = config('services.whatsapp.meta.api_version', 'v18.0');
 
         $body = sprintf(
             "Invoice %s for %s is %s and due on %s. Total: MWK %s",
             $invoice->invoice_number,
             $invoice->client_name,
-            strtoupper($invoice->status),
+            $invoice->status === 'draft' ? 'SENT' : strtoupper($invoice->status),
             optional($invoice->due_date)->format('Y-m-d'),
             number_format((float) $invoice->total_amount, 2)
         );
 
-        // WhatsApp Cloud API simple text template
-        $url = sprintf('https://graph.facebook.com/v18.0/%s/messages', $phoneId);
-        Http::withToken($token)->post($url, [
+        $url = sprintf('https://graph.facebook.com/%s/%s/messages', $apiVersion, $phoneId);
+        $response = Http::withToken($token)->post($url, [
             'messaging_product' => 'whatsapp',
             'to' => $toPhone,
             'type' => 'text',
             'text' => ['body' => $body],
         ]);
+
+        if (! $response->successful()) {
+            Log::warning('Invoice WhatsApp API send failed', [
+                'invoice_id' => $invoice->id,
+                'status' => $response->status(),
+                'response' => $response->json(),
+            ]);
+            return false;
+        }
 
         return true;
     }

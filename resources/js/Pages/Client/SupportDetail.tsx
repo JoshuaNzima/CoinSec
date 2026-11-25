@@ -13,6 +13,7 @@ interface Reply {
   user_name: string;
   message: string;
   created_at: string;
+  payment_proof: { name: string; url: string } | null;
 }
 
 interface Ticket {
@@ -65,7 +66,7 @@ export default function ClientSupportDetail({ auth, ticket }: ClientSupportDetai
     <ClientLayout title={`Ticket ${ticket.ticket_number}`} user={auth?.user}>
       <Head title={`Ticket ${ticket.ticket_number}`} />
 
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
         <ClientPageHeader
           title={ticket.subject}
           subtitle={`${ticket.ticket_number} · ${ticket.category}`}
@@ -74,7 +75,7 @@ export default function ClientSupportDetail({ auth, ticket }: ClientSupportDetai
           backLink={
             <Link
               href={safeRoute('client.support')}
-              className="flex items-center gap-2 text-red-200 hover:text-white text-sm"
+              className="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-red-900 dark:text-gray-400 dark:hover:text-red-200"
             >
               <IconMapper name="ArrowLeft" size={16} />
               Back to Support
@@ -83,7 +84,13 @@ export default function ClientSupportDetail({ auth, ticket }: ClientSupportDetai
           actions={<StatusBadge status={ticket.status} />}
         />
 
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="mx-auto max-w-4xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
+          <div className="rounded-2xl bg-white p-4 dark:bg-gray-800 sm:hidden">
+            <h1 className="text-base font-bold text-red-950 dark:text-white">{ticket.subject}</h1>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {ticket.ticket_number} · {ticket.category}
+            </p>
+          </div>
           {/* Ticket Info */}
           <Card className="p-4 sm:p-6 dark:bg-gray-800 dark:border-gray-700">
             <div className="flex flex-wrap gap-3 mb-4">
@@ -118,6 +125,15 @@ export default function ClientSupportDetail({ auth, ticket }: ClientSupportDetai
                   </div>
                 </div>
                 <div className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{reply.message}</div>
+                {reply.payment_proof && (
+                  <a
+                    href={reply.payment_proof.url}
+                    className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-200 px-3 text-sm font-medium text-red-900 hover:bg-red-50 dark:border-gray-600 dark:text-red-200 dark:hover:bg-gray-700"
+                  >
+                    <IconMapper name="Paperclip" size={16} />
+                    Download proof: {reply.payment_proof.name}
+                  </a>
+                )}
               </Card>
             ))}
           </div>

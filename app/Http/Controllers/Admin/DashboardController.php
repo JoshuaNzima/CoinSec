@@ -13,14 +13,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
 use App\Services\OperationalAnalyticsService;
 use App\Services\KpiAggregationService;
+use App\Services\FinanceMetricsService;
 use App\Models\ScanTag;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
-    public function __construct(private readonly KpiAggregationService $kpis)
-    {
-    }
+    public function __construct(
+        private readonly KpiAggregationService $kpis,
+        private readonly FinanceMetricsService $financeMetrics,
+    ) {}
 
     public function index(): \Inertia\Response
     {
@@ -93,7 +96,7 @@ class DashboardController extends Controller
             'recentActivity' => $this->getRecentActivity(),
             'attendanceTrend' => $this->kpis->attendanceTrend(),
             'coverageSummary' => $this->coverageSummary($today),
-            'kpis' => $this->kpis->adminFinanceKpis($paymentMetrics, $recognizedRevenueYtd),
+            'kpis' => $this->kpis->adminFinanceKpis($recognizedRevenueYtd),
             'paymentsSummary' => $this->paymentsSummaryPayload($paymentMetrics),
             'recognizedRevenueYtd' => $recognizedRevenueYtd,
             'systemHealth' => $this->systemHealth(),
@@ -111,7 +114,6 @@ class DashboardController extends Controller
             'stats' => $stats,
             'ops_analytics' => $this->operationalAnalytics($today),
             'attendanceTrend' => $this->kpis->attendanceTrend(),
-            'zoneCoverage' => $this->getZoneCoverageSeries(),
             'coverageSummary' => $this->coverageSummary($today),
             'topGuards' => $this->getTopGuards(),
             'kpis' => $this->kpis->adminOperationsKpis($stats),
@@ -125,8 +127,10 @@ class DashboardController extends Controller
         $paymentMetrics = $this->kpis->paymentsSummary();
 
         return [
-            'kpis' => $this->kpis->adminFinanceKpis($paymentMetrics, $recognizedRevenueYtd),
+            'kpis' => $this->kpis->adminFinanceKpis($recognizedRevenueYtd),
             'paymentsSummary' => $this->paymentsSummaryPayload($paymentMetrics),
+            'invoicesSummary' => $this->financeMetrics->invoicesSummary(),
+            'expensesSummary' => $this->financeMetrics->expensesSummary(),
             'recognizedRevenueYtd' => $recognizedRevenueYtd,
             'auth' => $this->authData(),
         ];
@@ -162,7 +166,7 @@ class DashboardController extends Controller
         ];
     }
 
-    private function overviewStats($today): array
+    private function overviewStats(Carbon $today): array
     {
         return [
             'total_guards' => Guard::count(),
@@ -176,7 +180,7 @@ class DashboardController extends Controller
         ];
     }
 
-    private function operationsStats($today): array
+    private function operationsStats(Carbon $today): array
     {
         return [
             'total_guards' => Guard::count(),
@@ -186,7 +190,7 @@ class DashboardController extends Controller
         ];
     }
 
-    private function analyticsStats($today): array
+    private function analyticsStats(Carbon $today): array
     {
         return [
             'active_guards' => Guard::where('status', 'active')->count(),
@@ -196,7 +200,7 @@ class DashboardController extends Controller
         ];
     }
 
-    private function onDutyCount($today): int
+    private function onDutyCount(Carbon $today): int
     {
         return Attendance::whereDate('date', $today)
             ->whereNotNull('check_in_time')
@@ -204,7 +208,7 @@ class DashboardController extends Controller
             ->count();
     }
 
-    private function coverageSummary($today): array
+    private function coverageSummary(Carbon $today): array
     {
         $totalRequiredGuards = (int) \App\Models\Zone::sum('required_guard_count');
         $guardsDeployedToday = (int) Attendance::whereDate('date', $today)
@@ -232,13 +236,9 @@ class DashboardController extends Controller
 
     private function recognizedRevenueYtd(): float
     {
-        try {
-            return (float) ClientPayment::where('year', now()->year)
-                ->where('month', '<=', now()->month)
-                ->sum('amount_paid');
-        } catch (\Throwable $e) {
-            return 0.0;
-        }
+        return (float) ClientPayment::where('year', now()->year)
+            ->where('month', '<=', now()->month)
+            ->sum('amount_paid');
     }
 
     private function paymentsSummaryPayload(array $paymentMetrics): array
@@ -247,6 +247,7 @@ class DashboardController extends Controller
             'total_clients' => $paymentMetrics['total_clients'],
             'clients_with_outstanding' => $paymentMetrics['clients_with_outstanding'],
             'outstanding_value' => $paymentMetrics['outstanding_value'],
+            'collection_rate' => $paymentMetrics['collection_rate'],
         ];
     }
 
@@ -307,12 +308,14 @@ class DashboardController extends Controller
         ];
     }
 
-    private function calculateAttendanceRate($date): float
+    private function calculateAttendanceRate(Carbon $date): float
     {
-        $totalActive = Guard::where('status', 'active')->count();
-        if ($totalActive === 0) return 0;
-        
-        $present = Attendance::whereDate('date', $date)->count();
+        $totalActive = $this->kpis->activeGuardCount();
+        if ($totalActive === 0) {
+            return 0;
+        }
+
+        $present = $this->kpis->attendanceCount($date);
         return round(($present / $totalActive) * 100, 1);
     }
 
@@ -347,36 +350,20 @@ class DashboardController extends Controller
     private function getTopGuards(): array
     {
         return Guard::active()
-            ->withCount(['attendance' => function($q) {
-                $q->whereMonth('date', now()->month);
+            ->withCount(['attendance' => function ($q) {
+                $q->whereYear('date', now()->year)
+                    ->whereMonth('date', now()->month)
+                    ->whereNotNull('check_in_time');
             }])
             ->orderBy('attendance_count', 'desc')
             ->take(5)
             ->get()
-            ->map(fn($guard) => [
+            ->map(fn ($guard) => [
                 'name' => $guard->name,
                 'employee_id' => $guard->employee_id,
                 'attendance_count' => $guard->attendance_count,
-                'attendance_rate' => round(($guard->attendance_count / now()->day) * 100, 1),
             ])
             ->toArray();
-    }
-
-    private function getZoneCoverageSeries(): array
-    {
-        // Placeholder aggregate coverage; replace with real zone stats if available
-        $series = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $date = today()->subDays($i);
-            $present = \App\Models\Guards\Attendance::whereDate('date', $date)->count();
-            $active = \App\Models\Guards\Guard::active()->count();
-            $coverage = $active > 0 ? round(($present / $active) * 100, 1) : 0;
-            $series[] = [
-                'date' => $date->format('M d'),
-                'coverage' => $coverage,
-            ];
-        }
-        return $series;
     }
 
     /**
@@ -408,6 +395,7 @@ class DashboardController extends Controller
                 ->toArray();
         } catch (\Throwable $e) {
             Log::warning('Failed to load recent QR scans: ' . $e->getMessage());
+
             return [];
         }
     }

@@ -73,7 +73,7 @@ export function getAssetsSections(ctx: LayoutContext): NavSection[] {
               } satisfies NavItem,
             ]
           : []),
-        { name: 'Budgets', href: safeRoute('budgets.index'), icon: <IconMapper name="PieChart" size={20} /> },
+        { name: 'Budget Requests', href: safeRoute('budgets.index'), icon: <IconMapper name="PieChart" size={20} /> },
         { name: 'Settings', href: safeRoute('assets.settings'), icon: <IconMapper name="Settings" size={20} /> },
       ],
     },

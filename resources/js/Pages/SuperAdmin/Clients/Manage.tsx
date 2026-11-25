@@ -360,6 +360,7 @@ export default function Manage({ clients, filters, services = [], zones = [] }: 
               open={true}
               services={services}
               zones={zones}
+              canManageSites
               onClientUpdated={(c: any) => setViewingClient(c)}
               onClose={() => setViewingClient(null)}
             />

@@ -3,9 +3,11 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
+import { StatCard } from '@/Components/ui/StatCard';
 import IconMapper from '@/Components/IconMapper';
-import { PageContainer } from '@/Components/ui/page-container';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { safeRoute } from '@/utils/route';
 
 
 interface SiteItem {
@@ -37,12 +39,12 @@ export default function QRCodes() {
   const sitesWithoutQr = allSites.filter((s) => !s.qr_code);
 
   const printQr = (siteId: number) => {
-    const url = route('admin.clients.sites.qr-print', siteId);
+    const url = safeRoute('admin.clients.sites.qr-print', siteId);
     window.open(url, '_blank', 'width=600,height=800');
   };
 
   const printLandscapeQr = (siteId: number) => {
-    const url = route('admin.clients.sites.qr-print', siteId) + '?layout=landscape';
+    const url = safeRoute('admin.clients.sites.qr-print', siteId) + '?layout=landscape';
     window.open(url, '_blank', 'width=900,height=700');
   };
 
@@ -50,43 +52,27 @@ export default function QRCodes() {
     <AuthenticatedLayout header="QR Codes">
       <Head title="QR Codes" />
       <PageContainer>
-        <PageHeader title={"QR Codes"} />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">QR Code Management</h1>
-            <p className="text-gray-600 dark:text-gray-300 text-sm">
-              Generate and download QR codes for sites, zones, and checkpoints.
-            </p>
-          </div>
-          <Button asChild variant="outline" className="w-full sm:w-auto gap-2">
-            <a href={route('admin.qr-codes.download-bulk')}>
-              <IconMapper name="Download" size={16} /> Download All QR Codes
-            </a>
-          </Button>
-        </div>
+        <PageHeader
+          title="QR Code Management"
+          description="Generate, print, and download site QR codes."
+          actions={
+            <Button asChild variant="outline">
+              <a href={safeRoute('admin.qr-codes.download-bulk')}>
+                <IconMapper name="Download" size={16} className="mr-2" />
+                Download all
+              </a>
+            </Button>
+          }
+        />
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card className="p-4">
-            <div className="text-sm text-gray-500 dark:text-gray-400">Total Sites</div>
-            <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{allSites.length}</div>
-          </Card>
-          <Card className="p-4">
-            <div className="text-sm text-gray-500 dark:text-gray-400">With QR Code</div>
-            <div className="text-2xl font-bold text-green-600">{sitesWithQr.length}</div>
-          </Card>
-          <Card className="p-4">
-            <div className="text-sm text-gray-500 dark:text-gray-400">Need QR Code</div>
-            <div className="text-2xl font-bold text-orange-600">{sitesWithoutQr.length}</div>
-          </Card>
-          <Card className="p-4">
-            <div className="text-sm text-gray-500 dark:text-gray-400">Zones</div>
-            <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{zones.length}</div>
-          </Card>
-        </div>
+        <StatGrid columns={4}>
+          <StatCard icon={<IconMapper name="MapPin" size={20} />} title="Total Sites" value={allSites.length} subtitle="Across all zones" color="slate" />
+          <StatCard icon={<IconMapper name="QrCode" size={20} />} title="With QR Code" value={sitesWithQr.length} subtitle="Ready to print" color="green" />
+          <StatCard icon={<IconMapper name="CircleAlert" size={20} />} title="Need QR Code" value={sitesWithoutQr.length} subtitle="Awaiting generation" color="amber" />
+          <StatCard icon={<IconMapper name="Map" size={20} />} title="Zones" value={zones.length} subtitle="Configured zones" color="blue" />
+        </StatGrid>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {/* Sites with QR Codes */}
           <Card className="p-4 sm:p-6">
             <h2 className="text-lg font-semibold mb-4 text-gray-900 dark:text-gray-100">Sites with QR Codes</h2>
@@ -118,7 +104,7 @@ export default function QRCodes() {
                     </div>
                     <div className="flex items-center gap-2">
                       <a
-                        href={route('admin.clients.sites.qr', site.id)}
+                        href={safeRoute('admin.clients.sites.qr', site.id)}
                         target="_blank"
                         rel="noreferrer"
                         className="text-sm px-3 py-1.5 rounded-md border dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 whitespace-nowrap"
@@ -175,7 +161,7 @@ export default function QRCodes() {
                       </span>
                     </div>
                     <Link
-                      href={route('admin.clients.sites.qr', site.id)}
+                      href={safeRoute('admin.clients.sites.qr', site.id)}
                       className="text-sm px-3 py-1.5 rounded-md bg-coin-600 text-white hover:bg-coin-700 whitespace-nowrap"
                     >
                       Generate
@@ -187,7 +173,7 @@ export default function QRCodes() {
             {sitesWithoutQr.length > 0 && (
               <div className="mt-4 pt-4 border-t dark:border-gray-700">
                 <a
-                  href={route('admin.qr-codes.download-bulk')}
+                  href={safeRoute('admin.qr-codes.download-bulk')}
                   className="inline-flex items-center gap-2 text-sm text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
                 >
                   <IconMapper name="RefreshCw" size={14} />
@@ -208,7 +194,7 @@ export default function QRCodes() {
                   Download ZIP with all site, zone, and checkpoint QR codes
                 </div>
                 <a
-                  href={route('admin.qr-codes.download-bulk')}
+                  href={safeRoute('admin.qr-codes.download-bulk')}
                   className="mt-2 inline-block text-sm text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
                 >
                   Download ZIP
@@ -218,7 +204,7 @@ export default function QRCodes() {
                 <div className="font-medium text-gray-900 dark:text-gray-100">Download Saved</div>
                 <div className="text-xs text-gray-500 dark:text-gray-400">Download previously generated QR codes</div>
                 <a
-                  href={route('admin.qr-codes.download-saved')}
+                  href={safeRoute('admin.qr-codes.download-saved')}
                   className="mt-2 inline-block text-sm text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
                 >
                   Download Saved
@@ -247,8 +233,6 @@ export default function QRCodes() {
             </div>
           </Card>
         </div>
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );

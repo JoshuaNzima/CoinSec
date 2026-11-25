@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { Button } from '@/Components/ui/button';
 import DashboardSection, { type DashboardSectionProps } from '@/Components/Admin/DashboardSection';
 import { safeRoute } from '@/utils/route';
 
@@ -29,13 +30,19 @@ export default function DashboardSectionPage({ section, title, auth, ...data }: 
     <AuthenticatedLayout header={title} user={auth?.user}>
       <Head title={title} />
       <PageContainer>
-        <PageHeader title={title} />
-        <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-          <Link className="text-sm text-coin-700 hover:text-coin-800" href={safeRoute('admin.dashboard')}>
-            Back to Admin Dashboard
-          </Link>
-          <DashboardSection section={section} {...data} />
-        </div>
+        <PageHeader
+          title={title}
+          description="A focused view of current performance and operational activity."
+          actions={
+            <Link href={safeRoute('admin.dashboard')}>
+              <Button variant="outline">
+                <span className="mr-2">←</span>
+                Admin Dashboard
+              </Button>
+            </Link>
+          }
+        />
+        <DashboardSection section={section} {...data} />
       </PageContainer>
     </AuthenticatedLayout>
   );

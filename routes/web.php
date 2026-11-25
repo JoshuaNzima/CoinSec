@@ -184,6 +184,9 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('sup
     // User Management (SuperAdmin UI, uses Admin endpoints under the hood)
     Route::get('/users', function () {
         $users = \App\Models\User::with('roles', 'zone')
+            ->whereDoesntHave('roles', function ($query) {
+                $query->where('name', 'client');
+            })
             ->when(request('search'), function($q, $search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%");
@@ -195,7 +198,7 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('sup
                 $user->initials = $user->initials;
                 return $user;
             });
-        $roles = \Spatie\Permission\Models\Role::all();
+        $roles = \Spatie\Permission\Models\Role::where('name', '!=', 'client')->get();
         $zones = \App\Models\Zone::orderBy('name')->get(['id','name']);
         return Inertia::render('SuperAdmin/Users', [
             'users' => $users,

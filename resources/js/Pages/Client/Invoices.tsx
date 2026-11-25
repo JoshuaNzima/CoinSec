@@ -165,6 +165,7 @@ export default function ClientInvoices({
     amount: '',
     reference: '',
     notes: '',
+    proof_of_payment: null as File | null,
   });
 
   // ─── Load PayChangu Inline Checkout script (once per page; keep it in the DOM) ───
@@ -263,6 +264,7 @@ export default function ClientInvoices({
       amount: String(invoice.total_amount || ''),
       reference: '',
       notes: '',
+      proof_of_payment: null,
     });
     setIsDetailModalOpen(false);
     setIsPaymentModalOpen(true);
@@ -276,6 +278,7 @@ export default function ClientInvoices({
       amount: paymentSummary?.outstanding_amount ? String(paymentSummary.outstanding_amount) : '',
       reference: '',
       notes: '',
+      proof_of_payment: null,
     });
     setIsPaymentModalOpen(true);
   };
@@ -291,12 +294,33 @@ export default function ClientInvoices({
 
   const isPayable = (status: string) => !['paid', 'cancelled'].includes(status);
 
-  const filteredInvoices = filter === 'all' ? invoices : invoices.filter((i) => i.status === filter);
+  const filteredInvoices =
+    filter === 'all'
+      ? invoices
+      : filter === 'outstanding'
+        ? invoices.filter((invoice) => isPayable(invoice.status))
+        : invoices.filter((invoice) => invoice.status === filter);
+  const outstandingInvoices = invoices
+    .filter((invoice) => isPayable(invoice.status))
+    .sort((a, b) => {
+      if (!a.due_date) return 1;
+      if (!b.due_date) return -1;
+      return new Date(a.due_date).getTime() - new Date(b.due_date).getTime();
+    });
+  const featuredInvoice = invoices.find((invoice) => isPayable(invoice.status)) ?? invoices[0] ?? null;
+  const overdueInvoices = invoices.filter((invoice) => invoice.status === 'overdue');
+  const mobileFilter = filter === 'all' ? 'all' : filter === 'paid' ? 'paid' : 'outstanding';
+  const mobileFilteredInvoices =
+    mobileFilter === 'paid'
+      ? invoices.filter((invoice) => invoice.status === 'paid')
+      : mobileFilter === 'outstanding'
+        ? outstandingInvoices
+        : invoices;
 
   const stats = {
     total: invoices.length,
     paid: invoices.filter((i) => i.status === 'paid').length,
-    outstanding: invoices.filter((i) => i.status !== 'paid').length,
+    outstanding: outstandingInvoices.length,
     overdue: invoices.filter((i) => i.status === 'overdue').length,
   };
 
@@ -327,23 +351,23 @@ export default function ClientInvoices({
     <ClientLayout title="Invoices" user={auth?.user}>
       <Head title="Invoices" />
 
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
         <ClientPageHeader
           title="Invoices & Billing"
           subtitle="View your billing history and payment status"
           icon="FileText"
         />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          {/* Payment Summary */}
+        <div className="mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
+          {/* Desktop payment summary */}
           {paymentSummary && (
-            <Card className="p-4 sm:p-6 dark:bg-gray-800 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+            <Card className="hidden border-red-950 bg-red-950 p-4 text-white dark:border-gray-700 dark:bg-gray-800 sm:block sm:bg-white sm:text-gray-900 sm:dark:bg-gray-800">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h3 className="flex items-center gap-2 text-base font-semibold text-white dark:text-gray-100 sm:text-lg sm:text-gray-900">
                   <IconMapper name="Wallet" size={20} />
                   Payment Summary ({new Date().getFullYear()})
                 </h3>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                   <StatusBadge status={paymentSummary.is_overdue ? 'overdue' : 'paid'} />
                   <Button onClick={openGeneralPaymentModal} className="bg-amber-600 hover:bg-amber-700 text-white">
                     <IconMapper name="Landmark" size={16} className="mr-2" />
@@ -351,24 +375,24 @@ export default function ClientInvoices({
                   </Button>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3 sm:gap-4">
-                <div className="p-3 sm:p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
-                  <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Total Due</p>
-                  <p className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                <div className="rounded-lg bg-white/10 p-3 sm:bg-gray-50 sm:p-4 dark:sm:bg-gray-900">
+                  <p className="text-xs text-red-100 dark:text-gray-400 sm:text-sm sm:text-gray-500">Total Due</p>
+                  <p className="text-lg font-bold text-white dark:text-gray-100 sm:text-xl sm:text-gray-900">
                     {formatCurrencyMWK(paymentSummary.total_due)}
                   </p>
                 </div>
-                <div className="p-3 sm:p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
-                  <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Outstanding</p>
+                <div className="rounded-lg bg-white/10 p-3 sm:bg-gray-50 sm:p-4 dark:sm:bg-gray-900">
+                  <p className="text-xs text-red-100 dark:text-gray-400 sm:text-sm sm:text-gray-500">Outstanding</p>
                   <p
-                    className={`text-lg sm:text-xl font-bold ${paymentSummary.outstanding_amount > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100'}`}
+                    className={`text-lg font-bold sm:text-xl ${paymentSummary.outstanding_amount > 0 ? 'text-amber-300 dark:text-red-400 sm:text-red-600' : 'text-white dark:text-gray-100 sm:text-gray-900'}`}
                   >
                     {formatCurrencyMWK(paymentSummary.outstanding_amount)}
                   </p>
                 </div>
-                <div className="p-3 sm:p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
-                  <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Monthly Rate</p>
-                  <p className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
+                <div className="rounded-lg bg-white/10 p-3 sm:bg-gray-50 sm:p-4 dark:sm:bg-gray-900">
+                  <p className="text-xs text-red-100 dark:text-gray-400 sm:text-sm sm:text-gray-500">Monthly Rate</p>
+                  <p className="text-lg font-bold text-white dark:text-gray-100 sm:text-xl sm:text-gray-900">
                     {formatCurrencyMWK(client.monthly_rate)}
                   </p>
                 </div>
@@ -376,8 +400,8 @@ export default function ClientInvoices({
             </Card>
           )}
 
-          {/* Stats */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          {/* Desktop invoice stats */}
+          <div className="hidden grid-cols-2 gap-3 sm:grid sm:grid-cols-4 sm:gap-4">
             <Card className="p-3 sm:p-4 dark:bg-gray-800 dark:border-gray-700">
               <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Total Invoices</p>
               <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">{stats.total}</p>
@@ -396,14 +420,21 @@ export default function ClientInvoices({
             </Card>
           </div>
 
-          {/* Filter Tabs */}
-          <div className="flex flex-wrap gap-2">
+          {/* Desktop filter tabs */}
+          <div className="hidden flex-wrap gap-2 sm:flex">
             <Button
               variant={filter === 'all' ? 'default' : 'outline'}
               onClick={() => setFilter('all')}
               className={filter === 'all' ? 'bg-red-600' : 'dark:border-gray-600 dark:text-gray-300'}
             >
               All Invoices
+            </Button>
+            <Button
+              variant={filter === 'outstanding' ? 'default' : 'outline'}
+              onClick={() => setFilter('outstanding')}
+              className={filter === 'outstanding' ? 'bg-amber-600' : 'dark:border-gray-600 dark:text-gray-300'}
+            >
+              Outstanding
             </Button>
             <Button
               variant={filter === 'paid' ? 'default' : 'outline'}
@@ -426,6 +457,291 @@ export default function ClientInvoices({
             >
               Overdue
             </Button>
+          </div>
+
+          {/* Prototype-inspired mobile payments page */}
+          <div className="space-y-3.5 sm:hidden">
+            <section className="rounded-2xl bg-gradient-to-br from-red-950 via-red-900 to-rose-900 p-5 text-white shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                    {featuredInvoice
+                      ? isPayable(featuredInvoice.status)
+                        ? featuredInvoice.billing_period || 'Current invoice'
+                        : 'Most recent invoice'
+                      : 'Payment overview'}
+                  </p>
+                  <p className="mt-2 whitespace-nowrap font-display text-2xl font-bold leading-tight">
+                    {formatCurrencyMWK(
+                      featuredInvoice && isPayable(featuredInvoice.status)
+                        ? featuredInvoice.total_amount
+                        : (paymentSummary?.outstanding_amount ?? 0),
+                    )}
+                  </p>
+                </div>
+                {featuredInvoice && (
+                  <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold capitalize text-white">
+                    {featuredInvoice.status.replace('_', ' ')}
+                  </span>
+                )}
+              </div>
+              <p className="mt-2 text-sm text-red-100">
+                {featuredInvoice
+                  ? `${featuredInvoice.invoice_number}${
+                      featuredInvoice.due_date ? ` · Due ${formatDate(featuredInvoice.due_date)}` : ''
+                    }`
+                  : 'No invoices have been issued yet.'}
+              </p>
+              {featuredInvoice && isPayable(featuredInvoice.status) && (
+                <div className="mt-4 grid grid-cols-1 gap-2">
+                  {paychangu?.enabled && (
+                    <Button
+                      className="min-h-12 w-full bg-amber-500 font-semibold text-red-950 hover:bg-amber-400"
+                      disabled={processingInvoiceId === featuredInvoice.id}
+                      onClick={() => payWithPayChangu(featuredInvoice.id)}
+                    >
+                      <IconMapper name="CreditCard" size={17} className="mr-2" />
+                      {processingInvoiceId === featuredInvoice.id ? 'Starting secure payment…' : 'Pay online'}
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    className="min-h-12 w-full border-white/40 bg-white/10 font-semibold text-white hover:bg-white/20 hover:text-white"
+                    onClick={() => openPaymentModal(featuredInvoice)}
+                  >
+                    <IconMapper name="Landmark" size={17} className="mr-2" />
+                    Record a bank transfer
+                  </Button>
+                </div>
+              )}
+            </section>
+
+            <section
+              role="note"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium leading-5 text-red-900 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200"
+            >
+              For your security, do not hand cash to guards or staff. Use the payment options shown here.
+            </section>
+
+            <Card className="space-y-3 p-4 dark:border-gray-700 dark:bg-gray-800">
+              <div>
+                <h2 className="text-base font-bold text-red-950 dark:text-white">Your invoice details</h2>
+                <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                  Invoice figures and dates are shown as recorded in your account.
+                </p>
+              </div>
+              {featuredInvoice ? (
+                <div className="divide-y divide-gray-100 dark:divide-gray-700">
+                  <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <span className="text-gray-600 dark:text-gray-300">Invoice number</span>
+                    <span className="text-right font-semibold text-gray-900 dark:text-white">
+                      {featuredInvoice.invoice_number}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <span className="text-gray-600 dark:text-gray-300">Billing period</span>
+                    <span className="text-right font-semibold text-gray-900 dark:text-white">
+                      {featuredInvoice.billing_period || 'Not specified'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <span className="text-gray-600 dark:text-gray-300">Invoice amount</span>
+                    <span className="text-right font-bold text-red-800 dark:text-red-300">
+                      {formatCurrencyMWK(featuredInvoice.total_amount)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <span className="text-gray-600 dark:text-gray-300">Due date</span>
+                    <span className="text-right font-semibold text-gray-900 dark:text-white">
+                      {formatDate(featuredInvoice.due_date)}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-gray-600 dark:text-gray-300">There are no invoice details to display.</p>
+              )}
+            </Card>
+
+            <Card className="space-y-3 p-4 dark:border-gray-700 dark:bg-gray-800">
+              <div>
+                <h2 className="text-base font-bold text-red-950 dark:text-white">How to pay</h2>
+                <p className="mt-1 text-sm leading-5 text-gray-600 dark:text-gray-300">
+                  Choose an available payment method. Payment records and invoice status appear in the tracker below.
+                </p>
+              </div>
+              {paychangu?.enabled && (
+                <div className="rounded-xl border border-gray-200 p-3.5 dark:border-gray-700">
+                  <div className="flex items-center gap-2 font-semibold text-red-950 dark:text-white">
+                    <IconMapper name="CreditCard" size={18} />
+                    Mobile money or card
+                  </div>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                    Pay securely online with TNM Mpamba, Airtel Money, Visa, or Mastercard.
+                  </p>
+                </div>
+              )}
+              <div className="rounded-xl border border-gray-200 p-3.5 dark:border-gray-700">
+                <div className="flex items-center gap-2 font-semibold text-red-950 dark:text-white">
+                  <IconMapper name="Landmark" size={18} />
+                  Bank transfer
+                </div>
+                {bankDetails ? (
+                  <dl className="mt-2 space-y-1.5 text-sm">
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-600 dark:text-gray-400">Bank</dt>
+                      <dd className="text-right font-medium text-gray-900 dark:text-white">{bankDetails.bank_name}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-600 dark:text-gray-400">Account number</dt>
+                      <dd className="text-right font-mono font-medium text-gray-900 dark:text-white">
+                        {bankDetails.account_number}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-gray-600 dark:text-gray-400">Branch</dt>
+                      <dd className="text-right font-medium text-gray-900 dark:text-white">{bankDetails.branch}</dd>
+                    </div>
+                    {bankDetails.swift_code && (
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-gray-600 dark:text-gray-400">SWIFT</dt>
+                        <dd className="text-right font-mono font-medium text-gray-900 dark:text-white">
+                          {bankDetails.swift_code}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                ) : (
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                    Contact support for bank account details before making a transfer.
+                  </p>
+                )}
+                <Button
+                  variant="outline"
+                  className="mt-3 min-h-11 w-full dark:border-gray-600 dark:text-gray-200"
+                  onClick={() => (featuredInvoice ? openPaymentModal(featuredInvoice) : openGeneralPaymentModal())}
+                >
+                  Record a bank transfer
+                </Button>
+              </div>
+            </Card>
+
+            <Card className="space-y-2.5 p-4 dark:border-gray-700 dark:bg-gray-800">
+              <h2 className="text-base font-bold text-red-950 dark:text-white">Payment reminders</h2>
+              {outstandingInvoices.length > 0 ? (
+                <>
+                  <p className="text-sm leading-5 text-gray-600 dark:text-gray-300">
+                    You have {outstandingInvoices.length} unpaid invoice{outstandingInvoices.length === 1 ? '' : 's'}.
+                    {overdueInvoices.length > 0
+                      ? ` ${overdueInvoices.length} ${overdueInvoices.length === 1 ? 'is' : 'are'} marked overdue.`
+                      : ''}
+                    {paymentSummary?.is_overdue && overdueInvoices.length === 0
+                      ? ' Your account summary also indicates an overdue balance.'
+                      : ' Check the due dates and status in your payment tracker.'}
+                  </p>
+                  {outstandingInvoices[0].due_date && (
+                    <div className="flex items-center justify-between gap-3 rounded-lg bg-amber-50 px-3 py-2.5 text-sm dark:bg-amber-950/30">
+                      <span className="font-medium text-amber-950 dark:text-amber-100">
+                        {outstandingInvoices[0].invoice_number}
+                      </span>
+                      <span className="shrink-0 text-amber-900 dark:text-amber-200">
+                        Due {formatDate(outstandingInvoices[0].due_date)}
+                      </span>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm leading-5 text-gray-600 dark:text-gray-300">
+                  No unpaid invoices are currently recorded on your account.
+                </p>
+              )}
+            </Card>
+
+            <section className="space-y-3">
+              <div>
+                <h2 className="text-base font-bold text-red-950 dark:text-white">Payment tracker</h2>
+                <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                  View invoice status, due dates, and recorded payments.
+                </p>
+              </div>
+              <div className="grid grid-cols-3 gap-1 rounded-xl bg-gray-200 p-1 dark:bg-gray-800">
+                {[
+                  { value: 'all', label: `All (${invoices.length})` },
+                  { value: 'outstanding', label: `Unpaid (${stats.outstanding})` },
+                  { value: 'paid', label: `Paid (${stats.paid})` },
+                ].map((tab) => (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    aria-pressed={mobileFilter === tab.value}
+                    onClick={() => setFilter(tab.value)}
+                    className={`min-h-10 rounded-lg px-1.5 text-xs font-semibold transition-colors ${
+                      mobileFilter === tab.value
+                        ? 'bg-white text-red-900 shadow-sm dark:bg-gray-700 dark:text-white'
+                        : 'text-gray-600 hover:text-red-900 dark:text-gray-300 dark:hover:text-white'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {mobileFilteredInvoices.length === 0 ? (
+                <Card className="p-5 text-center dark:border-gray-700 dark:bg-gray-800">
+                  <IconMapper name="FileText" size={30} className="mx-auto mb-2 text-gray-400" />
+                  <p className="text-sm text-gray-600 dark:text-gray-300">No invoices in this category.</p>
+                </Card>
+              ) : (
+                <div className="space-y-2.5">
+                  {mobileFilteredInvoices.map((invoice) => (
+                    <Card key={invoice.id} className="overflow-hidden p-4 dark:border-gray-700 dark:bg-gray-800">
+                      <button
+                        type="button"
+                        className="block w-full text-left"
+                        onClick={() => handleViewInvoice(invoice)}
+                      >
+                        <span className="flex items-start justify-between gap-3">
+                          <span className="min-w-0">
+                            <span className="block truncate font-bold text-red-950 dark:text-white">
+                              {invoice.invoice_number}
+                            </span>
+                            <span className="mt-0.5 block text-xs text-gray-600 dark:text-gray-400">
+                              {invoice.billing_period ||
+                                (invoice.billing_month && invoice.billing_year
+                                  ? `${new Date(0, invoice.billing_month - 1).toLocaleString('default', { month: 'short' })} ${invoice.billing_year}`
+                                  : 'Invoice')}
+                            </span>
+                          </span>
+                          <StatusBadge status={invoice.status} />
+                        </span>
+                        <span className="mt-2.5 flex items-center justify-between gap-3">
+                          <span className="font-semibold text-gray-900 dark:text-white">
+                            {formatCurrencyMWK(invoice.total_amount)}
+                          </span>
+                          <span className="text-right text-xs text-gray-600 dark:text-gray-400">
+                            {invoice.due_date ? `Due ${formatDate(invoice.due_date)}` : 'No due date listed'}
+                          </span>
+                        </span>
+                      </button>
+                      {(invoice.payments?.length ?? 0) > 0 && (
+                        <p className="mt-2 border-t border-gray-100 pt-2 text-xs text-gray-600 dark:border-gray-700 dark:text-gray-400">
+                          {invoice.payments?.length} recorded payment{invoice.payments?.length === 1 ? '' : 's'}
+                        </p>
+                      )}
+                      {isPayable(invoice.status) && paychangu?.enabled && (
+                        <Button
+                          className="mt-3 min-h-11 w-full bg-emerald-600 font-semibold text-white hover:bg-emerald-700"
+                          disabled={processingInvoiceId === invoice.id}
+                          onClick={() => payWithPayChangu(invoice.id)}
+                        >
+                          <IconMapper name="CreditCard" size={16} className="mr-2" />
+                          {processingInvoiceId === invoice.id ? 'Starting secure payment…' : 'Pay online'}
+                        </Button>
+                      )}
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
 
           {/* Invoices Table - Desktop */}
@@ -538,79 +854,9 @@ export default function ClientInvoices({
             )}
           </Card>
 
-          {/* Invoices List - Mobile */}
-          <div className="sm:hidden space-y-3">
-            {filteredInvoices.length === 0 ? (
-              <Card className="p-6 text-center dark:bg-gray-800 dark:border-gray-700">
-                <IconMapper name="FileText" size={32} className="mx-auto text-gray-300 dark:text-gray-600 mb-2" />
-                <p className="text-sm text-gray-500 dark:text-gray-400">No invoices found</p>
-              </Card>
-            ) : (
-              filteredInvoices.map((invoice) => (
-                <Card key={invoice.id} className="p-4 dark:bg-gray-800 dark:border-gray-700">
-                  <div className="cursor-pointer" onClick={() => handleViewInvoice(invoice)}>
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <p className="font-medium text-gray-900 dark:text-gray-100">{invoice.invoice_number}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{invoice.billing_period || 'N/A'}</p>
-                      </div>
-                      <StatusBadge status={invoice.status} />
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium text-gray-900 dark:text-gray-100">
-                        {formatCurrencyMWK(invoice.total_amount)}
-                      </span>
-                      <span className="text-xs text-gray-500 dark:text-gray-400">
-                        Due: {formatDate(invoice.due_date)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Mobile Pay Now button */}
-                  {isPayable(invoice.status) && paychangu?.enabled && (
-                    <Button
-                      className="w-full mt-3 bg-green-600 hover:bg-green-700 text-white font-semibold"
-                      disabled={processingInvoiceId === invoice.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        payWithPayChangu(invoice.id);
-                      }}
-                    >
-                      {processingInvoiceId === invoice.id ? (
-                        <span className="flex items-center justify-center gap-2">
-                          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                            <circle
-                              className="opacity-25"
-                              cx="12"
-                              cy="12"
-                              r="10"
-                              stroke="currentColor"
-                              strokeWidth="4"
-                            />
-                            <path
-                              className="opacity-75"
-                              fill="currentColor"
-                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                            />
-                          </svg>
-                          Processing…
-                        </span>
-                      ) : (
-                        <span className="flex items-center justify-center gap-2">
-                          <IconMapper name="CreditCard" size={16} />
-                          Pay with Mobile Money / Card
-                        </span>
-                      )}
-                    </Button>
-                  )}
-                </Card>
-              ))
-            )}
-          </div>
-
           {/* Supported Payment Methods Footer */}
           {paychangu?.enabled && (
-            <div className="flex flex-wrap items-center justify-center gap-4 py-2 text-xs text-gray-400 dark:text-gray-500">
+            <div className="hidden flex-wrap items-center justify-center gap-4 py-2 text-xs text-gray-400 dark:text-gray-500 sm:flex">
               <span>Supported payments:</span>
               <span className="font-medium text-gray-600 dark:text-gray-300">TNM Mpamba</span>
               <span className="text-gray-300 dark:text-gray-600">•</span>
@@ -890,6 +1136,26 @@ export default function ClientInvoices({
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm resize-none"
                 />
                 {paymentForm.errors.notes && <p className="text-red-500 text-xs mt-1">{paymentForm.errors.notes}</p>}
+              </div>
+
+              <div>
+                <label htmlFor="proof-of-payment" className="mb-1 block text-sm text-gray-500 dark:text-gray-400">
+                  Proof of payment <span className="text-gray-300 dark:text-gray-600">(optional)</span>
+                </label>
+                <input
+                  id="proof-of-payment"
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                  onChange={(event) => paymentForm.setData('proof_of_payment', event.target.files?.[0] ?? null)}
+                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-red-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-red-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:file:bg-gray-600 dark:file:text-white"
+                />
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  PDF or image, up to 10 MB.
+                  {paymentForm.data.proof_of_payment && ` Selected: ${paymentForm.data.proof_of_payment.name}`}
+                </p>
+                {paymentForm.errors.proof_of_payment && (
+                  <p className="mt-1 text-xs text-red-500">{paymentForm.errors.proof_of_payment}</p>
+                )}
               </div>
 
               <p className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-900/50 rounded-lg p-3">

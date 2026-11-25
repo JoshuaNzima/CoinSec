@@ -27,6 +27,8 @@ class GuardController extends Controller
 {
     public function dashboard(): \Inertia\Response
     {
+        $this->authorize('viewAny', Guard::class);
+
         $base = Guard::query()->where('employee_role', 'guard');
         $total = (clone $base)->count();
         $active = (clone $base)->where('status', 'active')->count();
@@ -51,7 +53,13 @@ class GuardController extends Controller
     }
     public function index(): \Inertia\Response
     {
+        $this->authorize('viewAny', Guard::class);
+
         $perPage = request('per_page', 20);
+        $view = request('view') === 'inactive' ? 'inactive' : 'active';
+        $activeStatuses = ['active', 'on_leave', 'training'];
+        $inactiveStatuses = ['inactive', 'suspended', 'dismissed', 'absconded', 'resigned', 'retired'];
+        $viewStatuses = $view === 'inactive' ? $inactiveStatuses : $activeStatuses;
         
         // Base unfiltered query — used for stat cards (system-wide totals)
         $baseQuery = Guard::with(['supervisor', 'assignments.site'])
@@ -59,6 +67,7 @@ class GuardController extends Controller
         
         // Build filtered query — used for paginated results and context line
         $guardQuery = (clone $baseQuery)
+            ->whereIn('status', $viewStatuses)
             ->when(request('search'), function($q, $search) {
                 $q->where(function($sq) use ($search) {
                     $sq->where('name', 'like', "%{$search}%")
@@ -126,21 +135,24 @@ class GuardController extends Controller
         });
 
         // ---- STAT CARDS: computed from UNFILTERED base query ----
-        $unfilteredGuardIds = (clone $baseQuery)->pluck('id');
+        $allGuardIds = (clone $baseQuery)->pluck('id');
+        $activeGuardIds = (clone $baseQuery)->whereIn('status', $activeStatuses)->pluck('id');
+        $viewGuardCount = (clone $baseQuery)->whereIn('status', $viewStatuses)->count();
 
-        $totalGuards = $unfilteredGuardIds->count();
-        $activeGuards = (clone $baseQuery)->where('status', 'active')->count();
+        $totalGuards = $allGuardIds->count();
+        $activeGuards = $activeGuardIds->count();
+        $inactiveGuards = (clone $baseQuery)->whereIn('status', $inactiveStatuses)->count();
         
         // On duty today (unfiltered)
         $onDutyToday = Attendance::whereDate('date', today())
             ->whereNotNull('check_in_time')
-            ->whereIn('guard_id', $unfilteredGuardIds)
+            ->whereIn('guard_id', $activeGuardIds)
             ->distinct('guard_id')
             ->count('guard_id');
         
         // Average attendance rate (unfiltered)
         $allAttendances = Attendance::whereBetween('date', [$monthStart, $monthEnd])
-            ->whereIn('guard_id', $unfilteredGuardIds)
+            ->whereIn('guard_id', $activeGuardIds)
             ->selectRaw('guard_id, COUNT(*) as total, SUM(CASE WHEN status = "present" THEN 1 ELSE 0 END) as present')
             ->groupBy('guard_id')
             ->get();
@@ -151,20 +163,21 @@ class GuardController extends Controller
         $avgPerformance = $avgAttendance > 0 ? min(100, round($avgAttendance * 0.9) + 5) : 0;
 
         // ---- CONTEXT LINE: filtered count matching the search results ----
-        $filteredGuardIds = (clone $guardQuery)->pluck('id');
+        $filteredGuardCount = (clone $guardQuery)->count();
 
         return Inertia::render('Admin/Guards/Index', [
             'guards' => $guards,
-            'filters' => request()->only(['search', 'status', 'per_page']),
+            'filters' => array_merge(request()->only(['search', 'status', 'per_page']), ['view' => $view]),
             'stats' => [
                 'total_guards' => $totalGuards,
                 'active_guards' => $activeGuards,
+                'inactive_guards' => $inactiveGuards,
                 'on_duty_today' => $onDutyToday,
                 'average_attendance' => $avgAttendance,
                 'average_performance' => $avgPerformance,
                 'total_incidents' => 0,
-                'filtered_total' => $filteredGuardIds->count(),
-                'unfiltered_total' => $unfilteredGuardIds->count(),
+                'filtered_total' => $filteredGuardCount,
+                'unfiltered_total' => $viewGuardCount,
             ],
         ]);
     }
@@ -418,6 +431,8 @@ class GuardController extends Controller
 
     public function suspend(Request $request, Guard $guard): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('update', $guard);
+
         $request->validate(['reason' => ['nullable','string','max:500']]);
         $guard->update([
             'status' => 'suspended',
@@ -428,12 +443,16 @@ class GuardController extends Controller
 
     public function reinstate(Request $request, Guard $guard): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('update', $guard);
+
         $guard->update(['status' => 'active']);
         return redirect()->back()->withSuccess('Guard reinstated.');
     }
 
     public function dismiss(Request $request, Guard $guard): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('update', $guard);
+
         $request->validate(['reason' => ['nullable','string','max:500']]);
         $guard->update([
             'status' => 'dismissed',
@@ -448,6 +467,8 @@ class GuardController extends Controller
 
     public function abscond(Request $request, Guard $guard): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('update', $guard);
+
         $request->validate(['reason' => ['nullable','string','max:500']]);
         $guard->update([
             'status' => 'absconded',
@@ -458,6 +479,8 @@ class GuardController extends Controller
 
     public function resign(Request $request, Guard $guard): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('update', $guard);
+
         $request->validate([
             'reason' => ['nullable','string','max:500'],
             'status' => ['nullable','in:inactive,retired'],
@@ -472,6 +495,8 @@ class GuardController extends Controller
 
     public function apiShow(Guard $guard): \Illuminate\Http\JsonResponse
     {
+        $this->authorize('view', $guard);
+
         $guard->load([
             'supervisor',
             'zone',
@@ -631,6 +656,8 @@ class GuardController extends Controller
 
     public function bulkImportTemplate(): \Symfony\Component\HttpFoundation\BinaryFileResponse
     {
+        $this->authorize('create', Guard::class);
+
         $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
 
@@ -676,6 +703,8 @@ class GuardController extends Controller
 
     public function bulkImport(Request $request): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('create', Guard::class);
+
         $request->validate([
             'file' => 'required|file|mimes:xlsx,xls,csv',
         ]);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { formatCurrencyMWK, formatDateMW, formatDistanceToNow } from '@/Components/format';
 import RequisitionsLayout from '@/Layouts/RequisitionsLayout';
@@ -11,14 +11,24 @@ import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import EmptyState from '@/Components/ui/empty-state';
 import IconMapper from '@/Components/IconMapper';
-import { PageContainer } from '@/Components/ui/page-container';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { StatCard } from '@/Components/ui/StatCard';
 import { safeRoute } from '@/utils/route';
 import type { BudgetPaginator, BudgetRequestRecord } from '@/types/budgets';
 
 type BudgetsIndexProps = PageProps<{
   budgets: BudgetPaginator;
-  mode?: 'release' | 'mine' | string;
+  mode?: 'all' | 'mine' | string;
+  categories: string[];
+  summary: {
+    pending_approval_count: number;
+    pending_approval_amount: number;
+    needs_revision_count: number;
+    approved_count: number;
+    approved_amount: number;
+    tracking_count: number;
+  };
 }>;
 
 const statusConfig: Record<string, { color: string; icon: string; label: string }> = {
@@ -35,25 +45,31 @@ const statusConfig: Record<string, { color: string; icon: string; label: string 
   },
   pending_release: {
     color:
-      'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-200 dark:border-indigo-500/40',
-    icon: 'Wallet',
-    label: 'Pending Release',
+      'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-500/40',
+    icon: 'Clock',
+    label: 'Admin activation required',
   },
   released: {
     color:
       'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-200 dark:border-emerald-500/40',
     icon: 'CheckCircle',
-    label: 'Released',
+    label: 'Legacy released',
+  },
+  approved: {
+    color:
+      'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-200 dark:border-emerald-500/40',
+    icon: 'CheckCircle',
+    label: 'Approved & active',
   },
 };
 
-export default function BudgetsIndex({ budgets, auth, mode: initialMode }: BudgetsIndexProps) {
+export default function BudgetsIndex({ budgets, auth, mode: initialMode, categories, summary }: BudgetsIndexProps) {
   const roles = auth.user.roles ?? [];
   const isAdmin = roles.includes('admin') || roles.includes('super_admin');
   const isFinance = roles.some((r) => ['finance_officer', 'accountant', 'finance', 'accounting'].includes(r));
   const [open, setOpen] = React.useState(false);
   const [selectedId, setSelectedId] = React.useState<number | null>(null);
-  const mode: 'release' | 'mine' = initialMode === 'mine' ? 'mine' : 'release';
+  const mode: 'all' | 'mine' = initialMode === 'mine' ? 'mine' : 'all';
 
   const getRequestedByLabel = (request: BudgetRequestRecord) => {
     const requester = typeof request.requested_by === 'number' ? request.requestedBy : request.requested_by;
@@ -64,17 +80,17 @@ export default function BudgetsIndex({ budgets, auth, mode: initialMode }: Budge
   };
 
   return (
-    <RequisitionsLayout title="Budgets">
-      <Head title="Budgets" />
+    <RequisitionsLayout title="Budget Requests">
+      <Head title="Budget Requests" />
       <PageContainer>
         <PageHeader
-          title="Budgets"
+          title="Budget Requests"
           description={
             isAdmin
-              ? 'Review and route budget requests for approval or revision.'
+              ? 'Approve requests to create active budgets, or return them for revision.'
               : isFinance
-                ? mode === 'release'
-                  ? 'Budget requests pending release.'
+                ? mode === 'all'
+                  ? 'Read-only view of budget requests and their Finance tracking.'
                   : 'Your submitted budget requests.'
                 : 'Track your submitted budget requests and their status.'
           }
@@ -83,16 +99,16 @@ export default function BudgetsIndex({ budgets, auth, mode: initialMode }: Budge
               {isFinance && (
                 <div className="inline-flex rounded-full bg-gray-100 p-1 dark:bg-gray-800">
                   <Link
-                    href={safeRoute('budgets.index', { mode: 'release' })}
+                    href={safeRoute('budgets.index', { mode: 'all' })}
                     className={`rounded-full px-3 py-1.5 text-xs font-medium sm:text-sm ${
-                      mode === 'release'
+                      mode === 'all'
                         ? 'bg-coin-700 text-white dark:bg-coin-600'
                         : 'text-gray-600 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-700'
                     }`}
                     preserveScroll
                     preserveState
                   >
-                    Needs Release
+                    All requests
                   </Link>
                   <Link
                     href={safeRoute('budgets.index', { mode: 'mine' })}
@@ -108,21 +124,60 @@ export default function BudgetsIndex({ budgets, auth, mode: initialMode }: Budge
                   </Link>
                 </div>
               )}
-              <QuickBudgetButton />
+              {(isFinance || isAdmin) && (
+                <Link
+                  href={safeRoute('finance.budgets.index')}
+                  className="inline-flex items-center rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                >
+                  Finance budgets
+                </Link>
+              )}
+              <QuickBudgetButton categories={categories} />
             </>
           }
         />
 
-        <div className="bg-gray-900/70 border border-gray-700/70 rounded-xl shadow-sm overflow-hidden">
-          <div className="p-3 sm:p-4 flex items-center justify-between border-b border-gray-800/80">
-            <h2 className="text-sm font-medium text-gray-200">All budgets</h2>
-            <span className="text-xs text-gray-500">
+        <StatGrid columns={4}>
+          <StatCard
+            icon={<IconMapper name="Clock" size={20} />}
+            title="Awaiting admin approval"
+            value={summary.pending_approval_count}
+            subtitle={`${formatCurrencyMWK(summary.pending_approval_amount)} requested`}
+            color="amber"
+          />
+          <StatCard
+            icon={<IconMapper name="CheckCircle" size={20} />}
+            title="Approved"
+            value={summary.approved_count}
+            subtitle={`${formatCurrencyMWK(summary.approved_amount)} approved`}
+            color="green"
+          />
+          <StatCard
+            icon={<IconMapper name="ChartNoAxesColumnIncreasing" size={20} />}
+            title="Finance tracked"
+            value={summary.tracking_count}
+            subtitle="Approved requests linked to Finance budgets"
+            color="blue"
+          />
+          <StatCard
+            icon={<IconMapper name="AlertCircle" size={20} />}
+            title="Needs revision"
+            value={summary.needs_revision_count}
+            subtitle="Returned to requesters"
+            color="red"
+          />
+        </StatGrid>
+
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
+          <div className="flex items-center justify-between border-b border-gray-200 p-3 dark:border-gray-800 sm:p-4">
+            <h2 className="text-sm font-medium text-gray-900 dark:text-gray-100">Budget requests</h2>
+            <span className="text-xs text-gray-500 dark:text-gray-400">
               {budgets.data.length} record{budgets.data.length === 1 ? '' : 's'}
             </span>
           </div>
 
           {budgets.data.length === 0 ? (
-            <EmptyState title="No budgets found" description="Budget requests will appear here when available." />
+            <EmptyState title="No requests found" description="Budget requests will appear here when available." />
           ) : (
             <div className="space-y-3 p-4">
               {budgets.data.map((b) => {
@@ -140,12 +195,12 @@ export default function BudgetsIndex({ budgets, auth, mode: initialMode }: Budge
                       {/* Left accent bar based on status */}
                       <div
                         className={`w-full sm:w-1.5 ${
-                          b.status === 'released'
+                          b.status === 'approved' || b.status === 'released'
                             ? 'bg-emerald-500'
                             : b.status === 'needs_revision'
                               ? 'bg-red-500'
                               : b.status === 'pending_release'
-                                ? 'bg-indigo-500'
+                                ? 'bg-amber-500'
                                 : 'bg-yellow-500'
                         }`}
                       />
@@ -160,9 +215,14 @@ export default function BudgetsIndex({ budgets, auth, mode: initialMode }: Budge
                                 <IconMapper name={status.icon} size={12} className="mr-1 inline" />
                                 {status.label}
                               </Badge>
-                              {b.category && b.category !== 'general' && (
-                                <span className="inline-flex items-center rounded-full bg-red-100 text-red-800 dark:bg-red-500/10 dark:text-red-200 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide">
-                                  {b.category.replace('_', ' ')}
+                              {b.category && (
+                                <span className="inline-flex items-center rounded-full bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide">
+                                  {b.category.replace(/_/g, ' ')}
+                                </span>
+                              )}
+                              {b.finance_budget && (
+                                <span className="text-xs text-emerald-700 dark:text-emerald-300">
+                                  Finance budget #{b.finance_budget.id}
                                 </span>
                               )}
                             </div>
@@ -235,7 +295,7 @@ export default function BudgetsIndex({ budgets, auth, mode: initialMode }: Budge
           baseUrl={safeRoute('budgets.index')}
           filters={{ mode }}
         />
-        <BudgetViewModal open={open} budgetId={selectedId} onClose={() => setOpen(false)} />
+        <BudgetViewModal open={open} budgetId={selectedId} onClose={() => setOpen(false)} categories={categories} />
       </PageContainer>
     </RequisitionsLayout>
   );

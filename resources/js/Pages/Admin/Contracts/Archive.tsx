@@ -4,8 +4,10 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { Card } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
-import { PageContainer } from '@/Components/ui/page-container';
+import { StatCard } from '@/Components/ui/StatCard';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { safeRoute } from '@/utils/route';
 
 
 interface ContractArchiveItem {
@@ -73,12 +75,12 @@ export default function ContractArchive({ contracts, filters }: ArchiveProps) {
 
   const applyFilters = (nextStatus: string, nextSearch: string) => {
     router.get(
-      route('admin.contracts.archive'),
+      safeRoute('admin.contracts.archive'),
       {
         status: nextStatus || undefined,
         search: nextSearch || undefined,
       },
-      { preserveState: true },
+      { preserveState: true, preserveScroll: true },
     );
   };
 
@@ -101,45 +103,20 @@ export default function ContractArchive({ contracts, filters }: ArchiveProps) {
 
   const hasRecords = contracts.data.length > 0;
 
-  const renderSummaryTile = (icon: string, label: string, value: number, color: string) => (
-    <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
-      <div className="flex items-center gap-2 mb-1">
-        <IconMapper name={icon} size={16} className={color} />
-        <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{label}</p>
-      </div>
-      <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{value}</p>
-    </div>
-  );
-
   return (
     <AuthenticatedLayout header="Contract Archive">
       <Head title="Contract Archive" />
       <PageContainer>
-        <PageHeader title={"Contract Archive"} />
-
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="bg-gradient-to-br from-red-900 via-red-800 to-red-900 text-white rounded-2xl p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-white/10 rounded-xl backdrop-blur-sm">
-                <IconMapper name="Archive" size={26} />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold">Contract Archive</h1>
-                <p className="text-red-100 text-sm mt-0.5">Digitally signed & hard-copy confirmed client contracts</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Summary */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {renderSummaryTile('FileStack', 'Total Records', summary.total, 'text-red-600 dark:text-red-400')}
-          {renderSummaryTile('PenTool', 'Digitally Signed', summary.digital, 'text-emerald-600 dark:text-emerald-400')}
-          {renderSummaryTile('FileText', 'Hard Copy', summary.hardCopy, 'text-blue-600 dark:text-blue-400')}
-          {renderSummaryTile('Clock', 'Awaiting Decision', summary.awaiting, 'text-amber-600 dark:text-amber-400')}
-        </div>
+        <PageHeader
+          title="Contract Archive"
+          description="Browse digitally signed and hard-copy confirmed client contracts."
+        />
+        <StatGrid columns={4}>
+          <StatCard icon={<IconMapper name="FileStack" size={20} />} title="Total Records" value={summary.total} subtitle="Contracts in this result set" color="slate" />
+          <StatCard icon={<IconMapper name="PenTool" size={20} />} title="Digitally Signed" value={summary.digital} subtitle="Digital sign-off" color="green" />
+          <StatCard icon={<IconMapper name="FileText" size={20} />} title="Hard Copy" value={summary.hardCopy} subtitle="Confirmed hard copies" color="blue" />
+          <StatCard icon={<IconMapper name="Clock" size={20} />} title="Awaiting Decision" value={summary.awaiting} subtitle="Awaiting completion" color="amber" />
+        </StatGrid>
 
         {/* Filters */}
         <Card className="p-4 sm:p-5">
@@ -152,10 +129,10 @@ export default function ContractArchive({ contracts, filters }: ArchiveProps) {
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && applyFilters(status, search)}
                 placeholder="Search by client name or contract title..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-4 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
               />
             </div>
-            <Button onClick={() => applyFilters(status, search)} className="bg-red-600 hover:bg-red-700">
+            <Button onClick={() => applyFilters(status, search)}>
               <IconMapper name="Search" size={16} className="mr-2" />
               Search
             </Button>
@@ -171,7 +148,7 @@ export default function ContractArchive({ contracts, filters }: ArchiveProps) {
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   status === chip.key
-                    ? 'bg-red-600 text-white'
+                    ? 'bg-coin-700 text-white hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500'
                     : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                 }`}
               >
@@ -272,7 +249,7 @@ export default function ContractArchive({ contracts, filters }: ArchiveProps) {
                         <div className="inline-flex items-center gap-1.5">
                           {c.has_signed_pdf && (
                             <a
-                              href={route('admin.contracts.download', c.id)}
+                              href={safeRoute('admin.contracts.download', c.id)}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg transition-colors"
                               title="Download signed PDF"
                             >
@@ -282,7 +259,7 @@ export default function ContractArchive({ contracts, filters }: ArchiveProps) {
                           )}
                           {c.has_contract_file && !c.has_signed_pdf && (
                             <a
-                              href={route('admin.contracts.view', c.id)}
+                              href={safeRoute('admin.contracts.view', c.id)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-medium rounded-lg transition-colors"
@@ -315,9 +292,9 @@ export default function ContractArchive({ contracts, filters }: ArchiveProps) {
                 disabled={contracts.current_page <= 1}
                 onClick={() =>
                   router.get(
-                    route('admin.contracts.archive'),
+                    safeRoute('admin.contracts.archive'),
                     { ...filters, page: contracts.current_page - 1 },
-                    { preserveState: true },
+                    { preserveState: true, preserveScroll: true },
                   )
                 }
               >
@@ -341,9 +318,12 @@ export default function ContractArchive({ contracts, filters }: ArchiveProps) {
                       variant={p === contracts.current_page ? 'default' : 'outline'}
                       size="sm"
                       onClick={() =>
-                        router.get(route('admin.contracts.archive'), { ...filters, page: p }, { preserveState: true })
+                        router.get(
+                          safeRoute('admin.contracts.archive'),
+                          { ...filters, page: p },
+                          { preserveState: true, preserveScroll: true },
+                        )
                       }
-                      className={p === contracts.current_page ? 'bg-red-600 hover:bg-red-700' : ''}
                     >
                       {p}
                     </Button>
@@ -355,9 +335,9 @@ export default function ContractArchive({ contracts, filters }: ArchiveProps) {
                 disabled={contracts.current_page >= contracts.last_page}
                 onClick={() =>
                   router.get(
-                    route('admin.contracts.archive'),
+                    safeRoute('admin.contracts.archive'),
                     { ...filters, page: contracts.current_page + 1 },
-                    { preserveState: true },
+                    { preserveState: true, preserveScroll: true },
                   )
                 }
               >
@@ -370,8 +350,6 @@ export default function ContractArchive({ contracts, filters }: ArchiveProps) {
         <p className="text-xs text-gray-400 dark:text-gray-500 text-center">
           Digitally signed PDFs include the captured signature, signer name, timestamp and IP address.
         </p>
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );

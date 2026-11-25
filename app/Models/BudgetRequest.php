@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BudgetRequest extends Model
 {
@@ -16,17 +16,20 @@ class BudgetRequest extends Model
         'description',
         'category',
         'amount',
+        'requested_amount',
         'needed_by',
         'status',
         'requested_by',
         'approved_by',
         'released_by',
+        'budget_id',
         'notes_admin',
         'notes_release',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'requested_amount' => 'decimal:2',
         'needed_by' => 'date',
     ];
 
@@ -43,5 +46,15 @@ class BudgetRequest extends Model
     public function releasedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'released_by');
+    }
+
+    public function financeBudget(): BelongsTo
+    {
+        return $this->belongsTo(Budget::class, 'budget_id');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(BudgetRequestItem::class);
     }
 }

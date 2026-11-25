@@ -23,6 +23,7 @@ use App\Policies\ApprovalPolicy;
 use App\Policies\DocumentPolicy;
 use App\Policies\DocumentCommentPolicy;
 use App\Policies\ClientLoyaltyPointsPolicy;
+use App\Policies\ClientPolicy;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -42,6 +43,7 @@ class AuthServiceProvider extends ServiceProvider
         DocumentComment::class => DocumentCommentPolicy::class,
         ClientLoyaltyPoints::class => ClientLoyaltyPointsPolicy::class,
         GuardsClient::class => ClientLoyaltyPointsPolicy::class,
+        \App\Models\Client::class => ClientPolicy::class,
     ];
 
     /**

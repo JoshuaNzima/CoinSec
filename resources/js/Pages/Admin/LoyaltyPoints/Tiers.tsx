@@ -7,6 +7,7 @@ import IconMapper from '@/Components/IconMapper';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { safeRoute } from '@/utils/route';
 
 
 interface LoyaltyTier {
@@ -31,23 +32,18 @@ export default function Tiers({ tiers }: Props) {
     <AuthenticatedLayout header="Loyalty Tiers">
       <Head title="Loyalty Tiers" />
       <PageContainer>
-        <PageHeader title={"Loyalty Tiers"} />
-
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-6 flex items-center justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Loyalty Tiers</h1>
-            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-              Define progression levels and rewards multipliers for clients.
-            </p>
-          </div>
-          <Button asChild variant="outline">
-            <Link href={route('admin.loyalty.dashboard')}>
-              <IconMapper name="ArrowLeft" size={16} className="mr-2" />
-              Back
-            </Link>
-          </Button>
-        </div>
+        <PageHeader
+          title="Loyalty Tiers"
+          description="Define progression levels and reward multipliers for clients."
+          actions={
+            <Button asChild variant="outline">
+              <Link href={safeRoute('admin.loyalty.dashboard')}>
+                <IconMapper name="ArrowLeft" size={16} className="mr-2" />
+                Dashboard
+              </Link>
+            </Button>
+          }
+        />
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {tiers.length ? (
@@ -120,8 +116,6 @@ export default function Tiers({ tiers }: Props) {
             </Card>
           )}
         </div>
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );

@@ -8,8 +8,9 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { useForm } from '@inertiajs/react';
-import { PageContainer } from '@/Components/ui/page-container';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { StatCard } from '@/Components/ui/StatCard';
 import { safeRoute } from '@/utils/route';
 
 interface Task {
@@ -97,9 +98,9 @@ const PRIORITY_COLORS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  pending: 'text-yellow-400',
-  in_progress: 'text-blue-400',
-  completed: 'text-green-400',
+  pending: 'text-amber-700 dark:text-amber-300',
+  in_progress: 'text-blue-700 dark:text-blue-300',
+  completed: 'text-emerald-700 dark:text-emerald-300',
 };
 
 const MODULE_ICONS: Record<string, string> = {
@@ -127,7 +128,10 @@ export default function AssistantDashboard({
   isAssistant,
 }: Props) {
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [selectedDay, setSelectedDay] = useState<string | null>(() => {
+    const weekday = new Date().getDay();
+    return DAYS[weekday === 0 ? 6 : weekday - 1];
+  });
 
   const { data, setData, post, processing, reset } = useForm({
     title: '',
@@ -204,53 +208,49 @@ export default function AssistantDashboard({
     <AuthenticatedLayout header="Assistant Dashboard">
       <Head title="Assistant Dashboard" />
       <PageContainer>
-        <PageHeader title={'Assistant Dashboard'} />
-
-        <div className="min-h-screen bg-red-50 dark:bg-gray-900">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <h1 className="text-2xl font-bold text-red-900 dark:text-red-100">Assistant Dashboard</h1>
-              <div className="flex gap-2">
-                <Button
-                  onClick={() => setCreateModalOpen(true)}
-                  className="bg-red-800 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600 text-white"
-                >
-                  <IconMapper name="plus" className="h-4 w-4 mr-2" />
-                  New Task
-                </Button>
+        <PageHeader
+          title="Front desk"
+          description="Daily service overview, team tasks and guest activity."
+          actions={
+            <>
+              <Button type="button" onClick={() => setCreateModalOpen(true)}>
+                <IconMapper name="plus" size={16} className="mr-2" />
+                New task
+              </Button>
+              <Button type="button" variant="outline" asChild>
                 <Link href={safeRoute('tasks.dashboard')}>
-                  <Button
-                    variant="outline"
-                    className="border-red-300 dark:border-red-700 text-red-800 dark:text-red-200"
-                  >
-                    <IconMapper name="external-link" className="h-4 w-4 mr-2" />
-                    Full Task View
-                  </Button>
+                  <IconMapper name="external-link" size={16} className="mr-2" />
+                  Full task view
                 </Link>
-              </div>
-            </div>
+              </Button>
+            </>
+          }
+        />
 
-            {/* Stats Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              {statsCards.map((card) => (
-                <div key={card.label} className={`${card.color} rounded-lg p-4 flex items-center justify-between`}>
-                  <div>
-                    <p className={`text-sm ${card.textColor} opacity-80`}>{card.label}</p>
-                    <p className={`text-2xl font-bold ${card.textColor}`}>{card.value}</p>
-                  </div>
-                  <IconMapper name={card.icon} className={`h-8 w-8 ${card.textColor} opacity-60`} />
-                </div>
+            {/* Priority and service workload */}
+            <StatGrid columns={4}>
+              {statsCards.map((card, index) => (
+                <StatCard
+                  key={card.label}
+                  icon={<IconMapper name={card.icon} size={20} />}
+                  title={card.label}
+                  value={card.value}
+                  subtitle={['Tasks due today', 'Across the current week', 'Need attention', 'Closed today'][index]}
+                  color={['red', 'blue', 'amber', 'green'][index] as 'red' | 'blue' | 'amber' | 'green'}
+                />
               ))}
-            </div>
+            </StatGrid>
 
-            {/* Weekly Task Tracker */}
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-red-100 dark:border-gray-700 overflow-hidden">
-              <div className="px-4 py-3 bg-red-900 dark:bg-gray-950 border-b border-red-800 dark:border-gray-800">
-                <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                  <IconMapper name="calendar" className="h-5 w-5" />
-                  Weekly Task Tracker
+            {/* Weekly task tracker */}
+            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+              <div className="border-b border-gray-200 px-4 py-4 dark:border-gray-800">
+                <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+                  <IconMapper name="calendar" className="h-5 w-5 text-coin-500" />
+                  Weekly task tracker
                 </h2>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  Review assignments by day; today is highlighted for quick triage.
+                </p>
               </div>
               <div className="p-4">
                 {/* Desktop */}
@@ -322,6 +322,8 @@ export default function AssistantDashboard({
                         } bg-red-50 dark:bg-gray-900`}
                       >
                         <button
+                          type="button"
+                          aria-expanded={selectedDay === day}
                           onClick={() => setSelectedDay(selectedDay === day ? null : day)}
                           className={`w-full px-4 py-3 flex items-center justify-between ${
                             isToday
@@ -341,12 +343,16 @@ export default function AssistantDashboard({
                             />
                           </div>
                         </button>
-                        {selectedDay === day && tasks.length > 0 && (
-                          <div className="p-3 space-y-2">
-                            {tasks.map((task) => (
+                        {selectedDay === day && (
+                          <div className="space-y-2 p-3">
+                            {tasks.length === 0 ? (
+                              <p className="py-2 text-center text-sm text-gray-500 dark:text-gray-400">
+                                No tasks scheduled for this day.
+                              </p>
+                            ) : tasks.map((task) => (
                               <div
                                 key={task.id}
-                                className="bg-white dark:bg-gray-800 rounded p-3 text-sm shadow-sm border border-red-100 dark:border-gray-700"
+                                className="rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-800"
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <span className="font-medium text-gray-800 dark:text-gray-200">{task.title}</span>
@@ -492,25 +498,32 @@ export default function AssistantDashboard({
               </div>
             </div>
 
-            {/* Recent Visitors */}
-            {recentVisitors.length > 0 && (
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-red-100 dark:border-gray-700">
-                <div className="px-4 py-3 bg-red-900 dark:bg-gray-950 border-b border-red-800 dark:border-gray-800">
-                  <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                    <IconMapper name="users" className="h-5 w-5" />
-                    Recent Visitors
+            {/* Recent visitors */}
+            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <div className="border-b border-gray-200 px-4 py-4 dark:border-gray-800">
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+                    <IconMapper name="users" className="h-5 w-5 text-coin-500" />
+                    Recent visitors
                   </h2>
+                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    Latest activity from the visitor register.
+                  </p>
                 </div>
                 <div className="p-4">
-                  <div className="space-y-2">
+                  {recentVisitors.length === 0 ? (
+                    <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                      No visitor activity to show yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
                     {recentVisitors.map((visitor) => (
                       <div
                         key={visitor.id}
-                        className="flex items-center justify-between p-3 bg-red-50 dark:bg-gray-900 rounded-lg border border-red-100 dark:border-gray-700"
+                        className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <div>
+                        <div className="min-w-0">
                           <p className="font-medium text-gray-800 dark:text-gray-200">{visitor.name}</p>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">
+                          <p className="truncate text-sm text-gray-500 dark:text-gray-400">
                             {visitor.company} • {visitor.purpose}
                           </p>
                         </div>
@@ -519,12 +532,10 @@ export default function AssistantDashboard({
                         </span>
                       </div>
                     ))}
-                  </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
-          </div>
-        </div>
+            </div>
 
         {/* Create Task Modal */}
         <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>

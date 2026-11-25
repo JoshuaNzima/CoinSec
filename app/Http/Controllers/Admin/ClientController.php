@@ -70,6 +70,8 @@ class ClientController extends Controller
     }
     public function index(Request $request): \Inertia\Response
     {
+        $this->authorize('viewAny', Client::class);
+
         $perPage = (int) ($request->input('per_page') ?: 20);
 
         $clients = Client::withCount(['sites', 'services'])
@@ -143,6 +145,8 @@ class ClientController extends Controller
 
     public function store(Request $request): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('create', Client::class);
+
         // Convert empty strings to null for numeric/integer fields before validation
         $input = $request->all();
         foreach (['site.zone_id', 'site.latitude', 'site.longitude', 'site.required_guards'] as $key) {
@@ -483,6 +487,8 @@ class ClientController extends Controller
     // Update just the services/pivot for a client (custom prices)
     public function updateServices(Request $request, Client $client): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('update', $client);
+
         $validated = $request->validate([
             'services' => 'nullable|array',
             'services.*.id' => 'required_with:services|integer|exists:services,id',
@@ -505,6 +511,8 @@ class ClientController extends Controller
 
     public function destroy(Client $client): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('delete', $client);
+
         $client->delete();
 
         return redirect()->route('admin.clients.index')

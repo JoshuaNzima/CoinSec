@@ -125,10 +125,10 @@ export default function ClientSettings({ auth, client, settings }: ClientSetting
     <ClientLayout title="Settings" user={auth?.user}>
       <Head title="Settings" />
 
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
         <ClientPageHeader title="Settings" subtitle="Manage your preferences" icon="Settings" />
 
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="mx-auto max-w-4xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
           {/* Error Display */}
           {errors.general && (
             <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">

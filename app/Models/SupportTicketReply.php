@@ -12,10 +12,15 @@ class SupportTicketReply extends Model
         'user_id',
         'message',
         'is_internal',
+        'payment_proof_path',
+        'payment_proof_name',
+        'payment_proof_mime_type',
+        'payment_proof_size',
     ];
 
     protected $casts = [
         'is_internal' => 'boolean',
+        'payment_proof_size' => 'integer',
     ];
 
     public function ticket(): BelongsTo

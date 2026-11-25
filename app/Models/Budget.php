@@ -5,10 +5,23 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 class Budget extends Model
 {
+    public const CATEGORIES = [
+        'general',
+        'office_supplies',
+        'travel',
+        'meals',
+        'utilities',
+        'maintenance',
+        'marketing',
+        'equipment',
+        'other',
+    ];
+
     protected $fillable = [
         'name',
         'category',
@@ -42,6 +55,11 @@ class Budget extends Model
     public function requisitions(): HasMany
     {
         return $this->hasMany(Requisition::class);
+    }
+
+    public function budgetRequest(): HasOne
+    {
+        return $this->hasOne(BudgetRequest::class);
     }
 
     /**

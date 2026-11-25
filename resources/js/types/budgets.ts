@@ -1,4 +1,17 @@
-export type BudgetRequestStatus = 'pending_admin' | 'needs_revision' | 'pending_release' | 'released';
+export type BudgetRequestStatus = 'pending_admin' | 'needs_revision' | 'pending_release' | 'approved' | 'released';
+
+export interface LinkedFinanceBudget {
+  id: number;
+  name: string;
+  category: string;
+  budgeted_amount: number | string;
+  fiscal_year: number;
+  fiscal_month: number | null;
+  status: string;
+  spent?: number;
+  committed?: number;
+  remaining?: number;
+}
 
 export interface BudgetUser {
   id: number;
@@ -15,6 +28,8 @@ export interface BudgetRequestRecord {
   status: BudgetRequestStatus;
   needed_by?: string | null;
   amount?: number | string | null;
+  requested_amount?: number | string | null;
+  items?: BudgetRequestItemRecord[];
   created_at: string;
   updated_at: string;
   requested_by: BudgetRequester;
@@ -23,8 +38,19 @@ export interface BudgetRequestRecord {
   approved_by?: BudgetUser | null;
   releasedBy?: BudgetUser | null;
   released_by?: BudgetUser | null;
+  budget_id?: number | null;
+  finance_budget?: LinkedFinanceBudget | null;
   notes_admin?: string | null;
   notes_release?: string | null;
+}
+
+export interface BudgetRequestItemRecord {
+  id: number;
+  description: string;
+  estimated_cost: number | string;
+  priority: 'low' | 'med' | 'high';
+  admin_priority?: 'low' | 'med' | 'high' | null;
+  accepted?: boolean | null;
 }
 
 export interface BudgetPaginator {
@@ -39,15 +65,18 @@ export interface BudgetPaginator {
 
 export interface BudgetAdminForm {
   notes_admin: string;
-}
-
-export interface BudgetReleaseForm {
-  notes_release: string;
+  items: Array<{ id: number; accepted: boolean; priority: 'low' | 'med' | 'high' }>;
 }
 
 export interface BudgetResubmitForm {
   title: string;
+  category: string;
   description: string;
   needed_by: string;
-  amount: string;
+  items: Array<{
+    key: string;
+    description: string;
+    estimated_cost: string;
+    priority: 'low' | 'med' | 'high';
+  }>;
 }

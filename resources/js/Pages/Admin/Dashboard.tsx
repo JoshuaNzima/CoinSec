@@ -8,7 +8,9 @@ import StatCard from '@/Components/ui/StatCard';
 import ScannerModal from '@/Components/Scanner/ScannerModal';
 import useCounters from '@/Hooks/useCounters';
 import { PageContainer } from '@/Components/ui/page-container';
+import { StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { Button } from '@/Components/ui/button';
 import { safeRoute } from '@/utils/route';
 
 type Stats = {
@@ -24,7 +26,7 @@ type Stats = {
 
 interface DashboardProps {
   stats?: Stats;
-  attendanceTrend?: Array<{ date: string; present: number; absent?: number }>;
+  attendanceTrend?: Array<{ date: string; attendance: number; coverage: number }>;
   recentActivity?: Array<{ id: string | number; message: string; time: string; type: string }>;
   ops_analytics?: {
     date?: string;
@@ -55,6 +57,7 @@ interface DashboardProps {
     clients_with_outstanding?: number;
     outstanding_value?: number;
     total_clients?: number;
+    collection_rate?: number;
   };
   modules?: Array<{ name: string; display_name?: string; is_active?: boolean; color?: string; icon?: string }>;
   systemHealth?: { database?: string; cache?: string; queue?: string; storage?: number | null };
@@ -104,31 +107,19 @@ export default function Dashboard({
     <AuthenticatedLayout header="Admin Dashboard" user={auth.user}>
       <Head title="Admin Dashboard" />
       <PageContainer>
-        <PageHeader title="Admin Dashboard" />
+        <PageHeader
+          title="Admin Command Center"
+          description="System administration and operations overview."
+          actions={
+            <Button onClick={() => setScannerOpen(true)}>
+              <IconMapper name="ScanLine" size={16} className="mr-2" />
+              Scan QR
+            </Button>
+          }
+        />
         <ScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} />
 
-        <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-          <section className="flex flex-col gap-5 rounded-2xl bg-gradient-to-br from-red-700 via-red-600 to-rose-600 p-6 text-white shadow-xl sm:flex-row sm:items-center sm:justify-between sm:p-8">
-            <div className="flex items-center gap-4">
-              <span className="rounded-xl bg-white/10 p-4">
-                <IconMapper name="LayoutDashboard" size={30} />
-              </span>
-              <div>
-                <h1 className="text-2xl font-bold sm:text-3xl">Admin Command Center</h1>
-                <p className="mt-1 text-red-100">System administration and operations overview</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setScannerOpen(true)}
-              className="inline-flex items-center gap-2 self-start rounded-lg bg-white/15 px-4 py-2 transition hover:bg-white/25 sm:self-auto"
-            >
-              <IconMapper name="ScanLine" size={18} />
-              Scan QR
-            </button>
-          </section>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatGrid columns={4}>
             <StatCard
               icon={<IconMapper name="ShieldCheck" size={20} />}
               title="Total Guards"
@@ -158,9 +149,9 @@ export default function Dashboard({
               color="emerald"
               isCurrency
             />
-          </div>
+          </StatGrid>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <Card className="p-6 lg:col-span-2">
               <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -169,44 +160,44 @@ export default function Dashboard({
                     {ops_analytics.date ?? new Date().toLocaleDateString()}
                   </p>
                 </div>
-                <Link className="text-sm text-coin-700 hover:text-coin-800" href={safeRoute('admin.dashboard.operations')}>
+                <Link className="text-sm text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200" href={safeRoute('admin.dashboard.operations')}>
                   Operations details
                 </Link>
               </div>
               <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                 <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
-                  <div className="text-sm text-gray-500">On duty</div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">On duty</div>
                   <div className="mt-1 text-2xl font-semibold">{stats.on_duty_today ?? 0}</div>
                 </div>
                 <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
-                  <div className="text-sm text-gray-500">Open downs</div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">Open downs</div>
                   <div className="mt-1 text-2xl font-semibold">{counters?.downs_open ?? ops_analytics.downs_open ?? 0}</div>
                 </div>
                 <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
-                  <div className="text-sm text-gray-500">Escalated</div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">Escalated</div>
                   <div className="mt-1 text-2xl font-semibold">{counters?.downs_escalated ?? ops_analytics.downs_escalated ?? 0}</div>
                 </div>
                 <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
-                  <div className="text-sm text-gray-500">Deployments</div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">Deployments</div>
                   <div className="mt-1 text-2xl font-semibold">{counters?.deployments_today ?? ops_analytics.deployments_today ?? 0}</div>
                 </div>
               </div>
               <div className="mt-6 space-y-3">
                 {attendanceTrend.slice(-5).map((point) => (
                   <div key={point.date} className="flex items-center gap-3 text-sm">
-                    <span className="w-16 shrink-0 text-gray-500">{point.date}</span>
+                    <span className="w-16 shrink-0 text-gray-500 dark:text-gray-400">{point.date}</span>
                     <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
                       <div
-                        className="h-full rounded-full bg-emerald-500"
+                        className="h-full rounded-full bg-emerald-500 dark:bg-emerald-400"
                         style={{
                           width: `${Math.min(
                             100,
-                            stats.active_guards ? (point.present / stats.active_guards) * 100 : 0,
+                            stats.active_guards ? (point.attendance / stats.active_guards) * 100 : 0,
                           )}%`,
                         }}
                       />
                     </div>
-                    <span className="w-16 text-right">{point.present} present</span>
+                    <span className="w-16 text-right">{point.attendance} checked in</span>
                   </div>
                 ))}
               </div>
@@ -215,39 +206,39 @@ export default function Dashboard({
             <Card className="p-6">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="font-semibold">Client Snapshot</h2>
-                <Link className="text-sm text-coin-700" href={safeRoute('admin.clients.index')}>View all</Link>
+                <Link className="text-sm text-coin-700 dark:text-coin-300" href={safeRoute('admin.clients.index')}>View all</Link>
               </div>
               <div className="space-y-4">
                 <div className="flex justify-between">
-                  <span className="text-sm text-gray-500">Active Clients</span><strong>{stats.active_clients ?? 0}</strong>
+                  <span className="text-sm text-gray-500 dark:text-gray-400">Active Clients</span><strong>{stats.active_clients ?? 0}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-sm text-gray-500">Outstanding</span>
+                  <span className="text-sm text-gray-500 dark:text-gray-400">Outstanding</span>
                   <strong>{formatCurrencyMWK(paymentsSummary.outstanding_value ?? 0)}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-sm text-gray-500">Clients Overdue</span>
+                  <span className="text-sm text-gray-500 dark:text-gray-400">Clients Overdue</span>
                   <strong>{paymentsSummary.clients_with_outstanding ?? 0}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-sm text-gray-500">Collection Rate</span>
-                  <strong>{kpis.finance?.collection_rate ?? 0}%</strong>
+                  <span className="text-sm text-gray-500 dark:text-gray-400">Collection Rate</span>
+                  <strong>{paymentsSummary.collection_rate ?? 0}%</strong>
                 </div>
               </div>
             </Card>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <Card className="p-6 lg:col-span-2">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="font-semibold">Coverage Snapshot</h2>
-                <Link className="text-sm text-coin-700" href={safeRoute('admin.dashboard.operations')}>Full metrics</Link>
+                <Link className="text-sm text-coin-700 dark:text-coin-300" href={safeRoute('admin.dashboard.operations')}>Full metrics</Link>
               </div>
               <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                <div><div className="text-sm text-gray-500">Guards deployed</div><div className="mt-1 text-xl font-semibold">{coverageSummary.guards_deployed_today ?? 0}</div></div>
-                <div><div className="text-sm text-gray-500">Guards required</div><div className="mt-1 text-xl font-semibold">{coverageSummary.guards_required_total ?? 0}</div></div>
-                <div><div className="text-sm text-gray-500">Sites covered</div><div className="mt-1 text-xl font-semibold">{coverageSummary.sites_covered_today ?? 0}</div></div>
-                <div><div className="text-sm text-gray-500">Site coverage</div><div className="mt-1 text-xl font-semibold">{coverageSummary.sites_coverage_pct ?? 0}%</div></div>
+                <div><div className="text-sm text-gray-500 dark:text-gray-400">Guards deployed</div><div className="mt-1 text-xl font-semibold">{coverageSummary.guards_deployed_today ?? 0}</div></div>
+                <div><div className="text-sm text-gray-500 dark:text-gray-400">Guards required</div><div className="mt-1 text-xl font-semibold">{coverageSummary.guards_required_total ?? 0}</div></div>
+                <div><div className="text-sm text-gray-500 dark:text-gray-400">Sites covered</div><div className="mt-1 text-xl font-semibold">{coverageSummary.sites_covered_today ?? 0}</div></div>
+                <div><div className="text-sm text-gray-500 dark:text-gray-400">Site coverage</div><div className="mt-1 text-xl font-semibold">{coverageSummary.sites_coverage_pct ?? 0}%</div></div>
               </div>
             </Card>
             <Card className="p-6">
@@ -275,7 +266,7 @@ export default function Dashboard({
                   </span>
                   <span>
                     <span className="block font-medium">{item.title}</span>
-                    <span className="mt-1 block text-sm text-gray-500">{item.description}</span>
+                    <span className="mt-1 block text-sm text-gray-500 dark:text-gray-400">{item.description}</span>
                   </span>
                 </Link>
               ))}
@@ -289,21 +280,21 @@ export default function Dashboard({
                 <Link
                   key={action.route}
                   href={safeRoute(action.route)}
-                  className="rounded-lg border border-gray-200 bg-white p-4 transition hover:border-coin-500 dark:border-gray-800 dark:bg-gray-900"
+                  className="rounded-lg border border-gray-200 bg-white p-4 transition hover:border-coin-500 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-coin-400"
                 >
-                  <IconMapper name={action.icon} size={20} className="mb-3 text-coin-700" />
+                  <IconMapper name={action.icon} size={20} className="mb-3 text-coin-700 dark:text-coin-300" />
                   <span className="block font-medium">{action.title}</span>
-                  <span className="mt-1 block text-xs text-gray-500">{action.description}</span>
+                  <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">{action.description}</span>
                 </Link>
               ))}
             </div>
           </section>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Card className="p-6">
               <h2 className="mb-4 font-semibold">Recent Activity</h2>
               {recentActivity.length === 0 ? (
-                <p className="text-sm text-gray-500">No recent activity to display.</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">No recent activity to display.</p>
               ) : (
                 <div className="space-y-3">
                   {recentActivity.slice(0, 8).map((activity) => (
@@ -312,7 +303,7 @@ export default function Dashboard({
                         <IconMapper name={activity.type === 'check_in' ? 'LogIn' : 'Activity'} size={16} />
                         <span className="text-sm">{activity.message}</span>
                       </div>
-                      <time className="shrink-0 text-xs text-gray-500">{activity.time}</time>
+                      <time className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{activity.time}</time>
                     </div>
                   ))}
                 </div>
@@ -321,7 +312,7 @@ export default function Dashboard({
             <Card className="p-6">
               <h2 className="mb-4 font-semibold">Active Modules</h2>
               {modules.length === 0 ? (
-                <p className="text-sm text-gray-500">No module status available.</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">No module status available.</p>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
                   {modules.filter((module) => module.is_active).map((module) => (
@@ -334,7 +325,6 @@ export default function Dashboard({
               )}
             </Card>
           </div>
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

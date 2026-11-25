@@ -221,7 +221,7 @@ class FinanceMetricsService
     /**
      * All-time invoice totals used by the dashboard overview.
      *
-     * @return array{total: float, paid: float, unpaid: float, overdue_count: int, overdue_amount: float}
+     * @return array{total: float, paid: float, unpaid: float, unpaid_count: int, overdue_count: int, overdue_amount: float}
      */
     public function invoicesSummary(): array
     {
@@ -229,6 +229,7 @@ class FinanceMetricsService
             'total' => (float) Invoice::sum('total_amount'),
             'paid' => (float) Invoice::paid()->sum('total_amount'),
             'unpaid' => (float) Invoice::unpaid()->sum('total_amount'),
+            'unpaid_count' => (int) Invoice::unpaid()->count(),
             'overdue_count' => (int) Invoice::overdue()->count(),
             'overdue_amount' => (float) Invoice::overdue()->sum('total_amount'),
         ];

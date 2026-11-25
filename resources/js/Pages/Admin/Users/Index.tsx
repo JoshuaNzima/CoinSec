@@ -5,9 +5,10 @@ import IconMapper from '@/Components/IconMapper';
 import useNotification from '@/Providers/useNotifications';
 import { Card } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
+import { StatCard } from '@/Components/ui/StatCard';
 import { Badge } from '@/Components/ui/badge';
 import EmptyState from '@/Components/ui/empty-state';
-import { PageContainer } from '@/Components/ui/page-container';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { Pagination } from '@/Components/ui/Pagination';
 import { safeRoute } from '@/utils/route';
@@ -224,84 +225,24 @@ export default function UsersIndex({ users, filters, roles, zones, clients }: Us
     <AuthenticatedLayout header="Users Management">
       <Head title="Users" />
       <PageContainer>
-        <PageHeader title={"Users Management"} />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Hero Header */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-coin-700 via-coin-600 to-coin-500 text-white shadow-2xl">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20" />
-          <div className="relative p-6 sm:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="p-4 bg-white/10 rounded-xl backdrop-blur-sm">
-                  <IconMapper name="Users" size={32} />
-                </div>
-                <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold">Users Management</h1>
-                  <p className="text-coin-100 mt-1">Manage system users and permissions</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={openCreate}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-white text-coin-700 hover:bg-coin-50 rounded-lg font-bold shadow-lg transition-all transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-coin-600"
-              >
-                <IconMapper name="Plus" size={20} />
-                Add User
-              </button>
-            </div>
-          </div>
-        </div>
+        <PageHeader
+          title="Users Management"
+          description="Manage system users, roles, and access."
+          actions={
+            <Button onClick={openCreate}>
+              <IconMapper name="Plus" size={16} className="mr-2" />
+              Add user
+            </Button>
+          }
+        />
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg text-blue-600">
-                <IconMapper name="Users" size={20} />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{users.total ?? users.data.length}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Total Users</p>
-              </div>
-            </div>
-          </div>
-          <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-green-100 dark:bg-green-900/20 rounded-lg text-green-600">
-                <IconMapper name="UserCheck" size={20} />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                  {users.data.filter((u: User) => u.status === 'active').length}
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Active</p>
-              </div>
-            </div>
-          </div>
-          <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-purple-100 dark:bg-purple-900/20 rounded-lg text-purple-600">
-                <IconMapper name="Shield" size={20} />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{roles.length}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Roles</p>
-              </div>
-            </div>
-          </div>
-          <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-amber-100 dark:bg-amber-900/20 rounded-lg text-amber-600">
-                <IconMapper name="MapPin" size={20} />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{zones.length}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Zones</p>
-              </div>
-            </div>
-          </div>
-        </div>
+        <StatGrid columns={4}>
+          <StatCard icon={<IconMapper name="Users" size={20} />} title="Total Users" value={users.total ?? users.data.length} subtitle="Matching current filters" color="blue" />
+          <StatCard icon={<IconMapper name="UserCheck" size={20} />} title="Active" value={users.data.filter((user) => user.status === 'active').length} subtitle="On this page" color="green" />
+          <StatCard icon={<IconMapper name="Shield" size={20} />} title="Roles" value={roles.length} subtitle="Available roles" color="purple" />
+          <StatCard icon={<IconMapper name="MapPin" size={20} />} title="Zones" value={zones.length} subtitle="Available zones" color="amber" />
+        </StatGrid>
 
         {/* Search */}
         <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm shadow-black/5 dark:shadow-none p-6">
@@ -350,7 +291,6 @@ export default function UsersIndex({ users, filters, roles, zones, clients }: Us
               className="px-3 py-1.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-coin-500"
             >
               <option value="!client">Employees (excl. clients)</option>
-              <option value="client">Client Users Only</option>
               {roles.map((r) => (
                 <option key={r.id} value={r.name}>
                   {r.name.replace('_', ' ')}
@@ -499,8 +439,6 @@ export default function UsersIndex({ users, filters, roles, zones, clients }: Us
             direction: filters.direction ?? 'asc',
           }}
         />
-      </div>
-
       <CreateUserModal
         show={showCreate}
         onClose={handleCreateClose}

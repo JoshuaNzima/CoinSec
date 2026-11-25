@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card } from '@/Components/ui/card';
+import { EmptyState } from '@/Components/ui/empty-state';
 import Modal from '@/Components/Modal';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
@@ -68,83 +69,84 @@ export default function AssetDispatches({
     <AuthenticatedLayout header="Vehicle Dispatches" user={auth.user}>
       <Head title="Vehicle Dispatches" />
       <PageContainer>
-        <PageHeader title={'Vehicle Dispatches'} />
-        <div className="py-6">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <h1 className="text-2xl md:text-3xl font-bold text-red-900 dark:text-gray-100">Vehicle Dispatches</h1>
-                <p className="text-sm text-red-800/80 dark:text-gray-400 mt-1">
-                  Create, track and close vehicle dispatches.
-                </p>
-              </div>
-              <button
-                onClick={() => setCreateOpen(true)}
-                className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-              >
-                New Dispatch
-              </button>
-            </div>
+        <PageHeader
+          title="Vehicle Dispatches"
+          description="Create, track and close vehicle dispatches."
+          actions={
+            <button
+              onClick={() => setCreateOpen(true)}
+              className="inline-flex items-center justify-center rounded-lg bg-coin-700 px-4 py-2 text-sm font-semibold text-white hover:bg-coin-800 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:bg-coin-600 dark:hover:bg-coin-500 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-950"
+            >
+              New Dispatch
+            </button>
+          }
+        />
 
-            <Card className="p-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">Open Dispatches</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {openDispatches.length ? (
-                  openDispatches.map((d) => (
-                    <div key={d.id} className="p-3 rounded-lg border bg-white dark:bg-gray-800 dark:border-gray-700">
-                      <div className="flex items-center justify-between">
-                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{d.vehicle?.tag}</div>
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-200">
-                          Dispatched
-                        </span>
-                      </div>
-                      <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                        Driver: {d.driver?.name || '—'}
-                      </div>
-                      <div className="text-xs text-gray-600 dark:text-gray-400">Out: {d.dispatched_at || '—'}</div>
-                      <div className="mt-3 flex justify-end">
-                        <button
-                          onClick={() => setReturnOpen({ open: true, id: d.id })}
-                          className="px-3 py-1.5 text-xs rounded-md bg-green-600 text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-                        >
-                          Record Return
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-sm text-gray-500 dark:text-gray-400">No open dispatches</div>
-                )}
-              </div>
-            </Card>
-
-            <Card className="p-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">Recent</h2>
-              <div className="space-y-2">
-                {recentDispatches.length ? (
-                  recentDispatches.map((d) => (
-                    <div
-                      key={d.id}
-                      className="p-3 rounded-lg border bg-white dark:bg-gray-800 dark:border-gray-700 flex items-center justify-between"
+        <Card className="p-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">Open Dispatches</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {openDispatches.length ? (
+              openDispatches.map((d) => (
+                <div key={d.id} className="p-3 rounded-lg border bg-white dark:bg-gray-800 dark:border-gray-700">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{d.vehicle?.tag}</div>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-200">
+                      Dispatched
+                    </span>
+                  </div>
+                  <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">Driver: {d.driver?.name || '—'}</div>
+                  <div className="text-xs text-gray-600 dark:text-gray-400">Out: {d.dispatched_at || '—'}</div>
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      onClick={() => setReturnOpen({ open: true, id: d.id })}
+                      className="px-3 py-1.5 text-xs rounded-md bg-green-600 text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
                     >
-                      <div>
-                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{d.vehicle?.tag}</div>
-                        <div className="text-xs text-gray-600 dark:text-gray-400">Driver: {d.driver?.name || '—'}</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-xs text-gray-600 dark:text-gray-400">Out: {d.dispatched_at || '—'}</div>
-                        <div className="text-xs text-gray-600 dark:text-gray-400">In: {d.returned_at || '—'}</div>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-sm text-gray-500 dark:text-gray-400">No recent activity</div>
-                )}
-              </div>
-            </Card>
+                      Record Return
+                    </button>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <EmptyState
+                title="No open dispatches"
+                description="Active vehicle dispatches will appear here."
+                icon={<span aria-hidden="true">↗</span>}
+                size="sm"
+                className="md:col-span-2 lg:col-span-3"
+              />
+            )}
           </div>
-        </div>
+        </Card>
 
+        <Card className="p-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">Recent</h2>
+          <div className="space-y-2">
+            {recentDispatches.length ? (
+              recentDispatches.map((d) => (
+                <div
+                  key={d.id}
+                  className="p-3 rounded-lg border bg-white dark:bg-gray-800 dark:border-gray-700 flex items-center justify-between"
+                >
+                  <div>
+                    <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{d.vehicle?.tag}</div>
+                    <div className="text-xs text-gray-600 dark:text-gray-400">Driver: {d.driver?.name || '—'}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xs text-gray-600 dark:text-gray-400">Out: {d.dispatched_at || '—'}</div>
+                    <div className="text-xs text-gray-600 dark:text-gray-400">In: {d.returned_at || '—'}</div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <EmptyState
+                title="No recent dispatches"
+                description="Completed dispatch activity will appear here."
+                icon={<span aria-hidden="true">◷</span>}
+                size="sm"
+              />
+            )}
+          </div>
+        </Card>
         <CreateDispatchModal
           open={createOpen}
           onClose={() => setCreateOpen(false)}

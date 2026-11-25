@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import Modal from '@/Components/Modal';
+import IconMapper from '@/Components/IconMapper';
+import ConfirmDialog from '@/Components/ui/ConfirmDialog';
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
+import { EmptyState } from '@/Components/ui/empty-state';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/Components/ui/select';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
@@ -50,6 +59,8 @@ export default function FrontDeskTickets({ tickets, filters = {}, options }: Pro
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [selected, setSelected] = useState<Ticket | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Ticket | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const [status, setStatus] = useState(filters.status || '');
   const [priority, setPriority] = useState(filters.priority || '');
@@ -58,196 +69,195 @@ export default function FrontDeskTickets({ tickets, filters = {}, options }: Pro
   const applyFilters = () =>
     router.get(safeRoute('admin.front-desk.tickets.index'), { status, priority, search }, { preserveState: true });
 
+  const resetFilters = () => {
+    setStatus('');
+    setPriority('');
+    setSearch('');
+    router.get(safeRoute('admin.front-desk.tickets.index'), {}, { preserveState: true, preserveScroll: true });
+  };
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+
+    setDeleteBusy(true);
+    router.delete(safeRoute('admin.front-desk.tickets.destroy', pendingDelete.id), {
+      preserveScroll: true,
+      onFinish: () => {
+        setDeleteBusy(false);
+        setPendingDelete(null);
+      },
+    });
+  };
+
+  const hasFilters = Boolean(filters.search || filters.status || filters.priority);
+
   return (
     <AuthenticatedLayout header="Tickets">
       <Head title="Tickets" />
       <PageContainer>
-        <PageHeader title={'Tickets'} />
-        <div className="py-6">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div>
-                <h1 className="text-2xl md:text-3xl font-bold text-red-900 dark:text-gray-100">Tickets</h1>
-                <p className="text-sm text-red-800/80 dark:text-gray-400 mt-1">
-                  Manage front-desk tickets and assignments.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setCreateOpen(true)}
-                  className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-                >
-                  New Ticket
-                </button>
-                <Link
-                  href={safeRoute('admin.front-desk')}
-                  className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-white dark:bg-gray-800 text-red-800 dark:text-gray-100 border border-red-200 dark:border-gray-700 hover:bg-red-50 dark:hover:bg-gray-700"
-                >
-                  Front Desk
-                </Link>
-              </div>
-            </div>
+        <PageHeader
+          title="Tickets"
+          description="Manage service requests, priorities and ownership from one queue."
+          actions={
+            <>
+              <Button type="button" onClick={() => setCreateOpen(true)}>
+                <IconMapper name="Plus" size={16} className="mr-2" />
+                New ticket
+              </Button>
+              <Button type="button" variant="outline" asChild>
+                <Link href={safeRoute('admin.front-desk')}>Front desk</Link>
+              </Button>
+            </>
+          }
+        />
 
-            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-                <input
+        <Card>
+          <CardContent className="p-4 sm:p-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5 xl:items-end">
+              <div className="space-y-1.5 xl:col-span-2">
+                <Label htmlFor="ticket-search">Search tickets</Label>
+                <Input
+                  id="ticket-search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search title or number"
-                  className={frontDeskFieldClassName}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') applyFilters();
+                  }}
+                  placeholder="Title or ticket number"
                 />
-                <select value={status} onChange={(e) => setStatus(e.target.value)} className={frontDeskFieldClassName}>
-                  <option value="">All Status</option>
-                  {(options?.statuses || []).map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={priority}
-                  onChange={(e) => setPriority(e.target.value)}
-                  className={frontDeskFieldClassName}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ticket-status">Status</Label>
+                <Select value={status || '__all__'} onValueChange={(value) => setStatus(value === '__all__' ? '' : value)}>
+                  <SelectTrigger id="ticket-status" />
+                  <SelectContent>
+                    <SelectItem value="__all__">All statuses</SelectItem>
+                    {(options?.statuses || []).map((item) => (
+                      <SelectItem key={item} value={item}>{item}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ticket-priority">Priority</Label>
+                <Select
+                  value={priority || '__all__'}
+                  onValueChange={(value) => setPriority(value === '__all__' ? '' : value)}
                 >
-                  <option value="">All Priority</option>
-                  {(options?.priorities || []).map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
-                <div className="md:col-span-2 flex flex-col sm:flex-row gap-2">
-                  <button
-                    onClick={applyFilters}
-                    className="w-full sm:w-auto px-4 py-2 bg-red-600 text-white rounded focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-                  >
-                    Apply
-                  </button>
-                  <button
-                    onClick={() => {
-                      setStatus('');
-                      setPriority('');
-                      setSearch('');
-                      router.get(safeRoute('admin.front-desk.tickets.index'));
-                    }}
-                    className="w-full sm:w-auto px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded hover:bg-gray-300 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-                  >
-                    Reset
-                  </button>
-                </div>
+                  <SelectTrigger id="ticket-priority" />
+                  <SelectContent>
+                    <SelectItem value="__all__">All priorities</SelectItem>
+                    {(options?.priorities || []).map((item) => (
+                      <SelectItem key={item} value={item}>{item}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row xl:justify-end">
+                <Button type="button" onClick={applyFilters}>Apply filters</Button>
+                <Button type="button" variant="outline" onClick={resetFilters} disabled={!hasFilters}>Reset</Button>
               </div>
             </div>
+          </CardContent>
+        </Card>
 
-            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <IconMapper name="Ticket" size={20} className="text-coin-500" />
+              Ticket queue
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            {!tickets?.data?.length ? (
+              <EmptyState
+                className="m-4"
+                title={hasFilters ? 'No tickets match these filters' : 'No tickets yet'}
+                description={
+                  hasFilters
+                    ? 'Adjust or reset the filters to see more tickets.'
+                    : 'New service requests will appear here for triage and assignment.'
+                }
+                icon={<IconMapper name="Ticket" size={28} />}
+                action={
+                  hasFilters ? (
+                    <Button type="button" variant="outline" onClick={resetFilters}>Reset filters</Button>
+                  ) : (
+                    <Button type="button" onClick={() => setCreateOpen(true)}>New ticket</Button>
+                  )
+                }
+              />
+            ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-[980px] w-full text-sm">
-                  <thead className="bg-gray-50 dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800">
+                <table className="min-w-[760px] w-full text-sm">
+                  <thead className="border-y border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
                     <tr>
-                      <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                        #
-                      </th>
-                      <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                        Title
-                      </th>
-                      <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                        Category
-                      </th>
-                      <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                        Priority
-                      </th>
-                      <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                        Status
-                      </th>
-                      <th className="px-3 sm:px-4 py-2 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                        Actions
-                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">#</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">Ticket</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">Category</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">Priority</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">Status</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                    {tickets?.data?.length ? (
-                      tickets.data.map((t) => (
-                        <tr key={t.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                          <td className="px-4 py-2 text-gray-900 dark:text-gray-100">{t.ticket_number || t.id}</td>
-                          <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{t.title}</td>
-                          <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{t.category}</td>
-                          <td className="px-4 py-2">
-                            <span className={`px-2 py-1 rounded text-xs ${ticketPriorityBadgeClassName(t.priority)}`}>
-                              {t.priority}
-                            </span>
-                          </td>
-                          <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{t.status}</td>
-                          <td className="px-4 py-2 text-right">
-                            <div className="inline-flex gap-2">
-                              <button
-                                onClick={() => {
-                                  setSelected(t);
-                                  setEditOpen(true);
-                                }}
-                                className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                onClick={() => {
-                                  if (confirm('Delete ticket?'))
-                                    router.delete(safeRoute('admin.front-desk.tickets.destroy', t.id));
-                                }}
-                                className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1"
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={6} className="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
-                          No tickets yet.
+                    {tickets.data.map((t) => (
+                      <tr key={t.id} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{t.ticket_number || t.id}</td>
+                        <td className="px-4 py-3">
+                          <span className="block max-w-sm truncate font-medium text-gray-900 dark:text-gray-100">{t.title}</span>
+                          {t.description ? <span className="block max-w-sm truncate text-xs text-gray-500 dark:text-gray-400">{t.description}</span> : null}
+                        </td>
+                        <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{t.category}</td>
+                        <td className="px-4 py-3">
+                          <Badge variant="outline" className={ticketPriorityBadgeClassName(t.priority)}>{t.priority}</Badge>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant="secondary">{t.status}</Badge>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex gap-1">
+                            <Button type="button" variant="ghost" size="sm" onClick={() => { setSelected(t); setEditOpen(true); }}>Edit</Button>
+                            <Button type="button" variant="ghost" size="sm" className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300" onClick={() => setPendingDelete(t)}>Delete</Button>
+                          </div>
                         </td>
                       </tr>
-                    )}
+                    ))}
                   </tbody>
                 </table>
               </div>
+            )}
+          </CardContent>
+          <CardContent className="border-t border-gray-200 bg-gray-50 py-3 dark:border-gray-800 dark:bg-gray-950">
               {(tickets?.last_page ?? 1) > 1 && (
-                <div className="bg-gray-50 dark:bg-gray-950 px-4 py-3 flex flex-wrap justify-center gap-2 border-t border-gray-200 dark:border-gray-800">
+                <div className="flex flex-wrap justify-center gap-2">
                   {(tickets?.links ?? []).map((link, idx) => (
                     <Link
                       key={idx}
                       href={link.url || '#'}
-                      className={`px-3 py-1 rounded text-xs ${link.active ? 'bg-red-600 text-white' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
+                      className={`rounded-md px-3 py-1.5 text-xs ${link.active ? 'bg-coin-700 text-white dark:bg-coin-600' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'}`}
                       dangerouslySetInnerHTML={{ __html: link.label }}
                     />
                   ))}
                 </div>
               )}
-            </div>
+          </CardContent>
+        </Card>
 
-            <TicketModal
-              open={createOpen}
-              onClose={() => setCreateOpen(false)}
-              categories={options?.categories || []}
-              priorities={options?.priorities || []}
-              statuses={options?.statuses || []}
-              users={options?.users || []}
-            />
-            {selected && (
-              <TicketModal
-                open={editOpen}
-                onClose={() => {
-                  setEditOpen(false);
-                  setSelected(null);
-                }}
-                categories={options?.categories || []}
-                priorities={options?.priorities || []}
-                statuses={options?.statuses || []}
-                users={options?.users || []}
-                ticket={selected}
-              />
-            )}
-          </div>
-        </div>
+        <TicketModal open={createOpen} onClose={() => setCreateOpen(false)} categories={options?.categories || []} priorities={options?.priorities || []} statuses={options?.statuses || []} users={options?.users || []} />
+        {selected ? (
+          <TicketModal open={editOpen} onClose={() => { setEditOpen(false); setSelected(null); }} categories={options?.categories || []} priorities={options?.priorities || []} statuses={options?.statuses || []} users={options?.users || []} ticket={selected} />
+        ) : null}
+
+        <ConfirmDialog
+          open={pendingDelete !== null}
+          onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+          title={`Delete ticket ${pendingDelete?.ticket_number || pendingDelete?.id || ''}?`}
+          description="This removes the ticket from the front-desk queue. This action cannot be undone."
+          confirmLabel="Delete ticket"
+          processing={deleteBusy}
+          onConfirm={confirmDelete}
+        />
       </PageContainer>
     </AuthenticatedLayout>
   );
@@ -310,17 +320,13 @@ function TicketModal({
   };
 
   return (
-    <Modal show={open} onClose={handleClose} maxWidth="2xl">
-      <div className="px-6 py-4 border-b flex items-center justify-between bg-white dark:bg-gray-900">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-          {ticket ? 'Edit Ticket' : 'New Ticket'}
-        </h2>
-        <button onClick={handleClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
-          ✕
-        </button>
-      </div>
-      <div className="px-6 py-4 bg-white dark:bg-gray-900">
-        <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) handleClose(); }}>
+      <DialogContent size="2xl">
+        <DialogHeader>
+          <DialogTitle>{ticket ? 'Edit ticket' : 'New ticket'}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={submit}>
+          <DialogBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Title</label>
             <input
@@ -396,25 +402,13 @@ function TicketModal({
               onChange={(e) => setData('description', e.target.value)}
             />
           </div>
-          <div className="sm:col-span-2 flex flex-col sm:flex-row justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="w-full sm:w-auto px-4 py-2 text-sm rounded-md bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600"
-              disabled={processing}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={processing}
-              className="w-full sm:w-auto px-4 py-2 text-sm rounded-md bg-red-600 text-white hover:bg-red-700 disabled:bg-gray-400 dark:disabled:bg-gray-700"
-            >
-              Save
-            </button>
-          </div>
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={handleClose} disabled={processing}>Cancel</Button>
+            <Button type="submit" disabled={processing}>{processing ? 'Saving…' : ticket ? 'Save changes' : 'Create ticket'}</Button>
+          </DialogFooter>
         </form>
-      </div>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -85,10 +85,10 @@ export default function ClientProfile({ auth, client }: ClientProfileProps) {
     <ClientLayout title="Profile" user={auth?.user}>
       <Head title="Profile" />
 
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
         <ClientPageHeader title="Profile & Settings" subtitle="Manage your account settings" icon="User" />
 
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="mx-auto max-w-4xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
           {/* User Profile Form */}
           <Card className="p-4 sm:p-6 dark:bg-gray-800 dark:border-gray-700">
             <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">

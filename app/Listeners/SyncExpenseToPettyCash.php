@@ -24,6 +24,10 @@ class SyncExpenseToPettyCash
                 return;
             }
 
+            if ($expense->petty_cash_entry_id) {
+                return;
+            }
+
             $categoryMap = [
                 'office_supplies' => 'office_supplies',
                 'travel' => 'transport',

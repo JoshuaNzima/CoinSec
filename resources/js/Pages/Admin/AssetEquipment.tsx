@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Modal from '@/Components/Modal';
+import { EmptyState } from '@/Components/ui/empty-state';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import type { PageProps } from '@/types';
@@ -67,195 +69,214 @@ export default function AssetEquipment({ auth, equipment, options, openHandovers
     <AuthenticatedLayout header="Equipment" user={auth.user}>
       <Head title="Equipment" />
       <PageContainer>
-        <PageHeader title="Equipment" />
-        <div className="py-6">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div>
-                <h1 className="text-2xl md:text-3xl font-bold text-red-900 dark:text-gray-100">Equipment</h1>
-                <p className="text-sm text-red-800/80 dark:text-gray-400 mt-1">Manage equipment and assignments.</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setCreateOpen(true)}
-                  className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-                >
-                  New Equipment
-                </button>
-                <Link
-                  href={safeRoute('assets.index')}
-                  className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-white dark:bg-gray-800 text-red-800 dark:text-gray-100 border border-red-200 dark:border-gray-700 hover:bg-red-50 dark:hover:bg-gray-700"
-                >
-                  Assets
-                </Link>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
+        <PageHeader
+          title="Equipment"
+          description="Track equipment inventory, status and assigned custodians."
+          actions={
+            <>
               <Link
-                href={safeRoute('assets.equipment.index')}
-                className={`px-3 py-1.5 rounded-full text-xs border ${!filters?.category ? 'bg-red-600 text-white border-red-600' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-700'}`}
+                href={safeRoute('assets.index')}
+                className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-950"
               >
-                All
+                Assets
               </Link>
-              <Link
-                href={safeRoute('assets.equipment.index', { category: 'uniform' })}
-                className={`px-3 py-1.5 rounded-full text-xs border ${filters?.category === 'uniform' ? 'bg-red-600 text-white border-red-600' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-700'}`}
+              <button
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex items-center justify-center rounded-lg bg-coin-700 px-4 py-2 text-sm font-semibold text-white hover:bg-coin-800 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:bg-coin-600 dark:hover:bg-coin-500 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-950"
               >
-                Uniforms
-              </Link>
-              <Link
-                href={safeRoute('assets.equipment.index', { category: 'weapon' })}
-                className={`px-3 py-1.5 rounded-full text-xs border ${filters?.category === 'weapon' ? 'bg-red-600 text-white border-red-600' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-700'}`}
-              >
-                Weapons
-              </Link>
-            </div>
+                New Equipment
+              </button>
+            </>
+          }
+        />
 
-            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="min-w-[860px] w-full text-sm">
-                  <thead className="bg-gray-50 dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800">
-                    <tr>
-                      <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                        Tag
-                      </th>
-                      <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                        Name
-                      </th>
-                      <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                        Category
-                      </th>
-                      <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                        Status
-                      </th>
-                      <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                        Handover
-                      </th>
-                      <th className="px-3 sm:px-4 py-2 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                    {equipment?.data?.length ? (
-                      equipment.data.map((item) => (
-                        <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                          <td className="px-4 py-2 text-gray-900 dark:text-gray-100">{item.tag}</td>
-                          <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{item.name}</td>
-                          <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{item.category || '—'}</td>
-                          <td className="px-4 py-2">
-                            <span className={`px-2 py-1 rounded text-xs ${equipmentStatusBadgeClassName(item.status)}`}>
-                              {item.status}
-                            </span>
-                          </td>
-                          <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">
-                            {openHandovers[item.id] ? (
-                              <div className="flex flex-col gap-1">
-                                <span className="inline-flex items-center gap-2 text-amber-500">
-                                  <span className="h-2 w-2 rounded-full bg-amber-500" />
-                                  Out with {openHandovers[item.id].handed_to_user?.name || 'Officer'}
-                                </span>
-                                <button
-                                  onClick={() => setReturnTarget({ asset: item, handover: openHandovers[item.id] })}
-                                  className="text-xs inline-flex items-center gap-1 text-amber-600 hover:text-amber-700 dark:text-amber-300 dark:hover:text-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1 -ml-2"
-                                >
-                                  Record return
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                onClick={() => setHandoverTarget(item)}
-                                className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-                              >
-                                Handover
-                              </button>
-                            )}
-                          </td>
-                          <td className="px-4 py-2 text-right">
-                            <div className="inline-flex gap-2">
-                              <button
-                                onClick={() => {
-                                  setSelected(item);
-                                  setEditOpen(true);
-                                }}
-                                className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                onClick={() => {
-                                  if (confirm('Delete equipment?'))
-                                    router.delete(safeRoute('assets.equipment.destroy', item.id));
-                                }}
-                                className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1"
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={6} className="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
-                          No equipment yet.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              {(equipment?.meta?.last_page ?? 1) > 1 && (
-                <div className="bg-gray-50 dark:bg-gray-950 px-4 py-3 flex flex-wrap justify-center gap-2 border-t border-gray-200 dark:border-gray-800">
-                  {(equipment?.links ?? []).map((link: AssetPaginationLink, idx: number) => (
-                    <Link
-                      key={idx}
-                      href={link.url || '#'}
-                      className={`px-3 py-1 rounded text-xs ${link.active ? 'bg-red-600 text-white' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
-                      dangerouslySetInnerHTML={{ __html: link.label }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <EquipmentModal
-              open={createOpen}
-              onClose={() => setCreateOpen(false)}
-              statuses={options?.statuses || []}
-              users={options?.users || []}
-            />
-            {selected && (
-              <EquipmentModal
-                open={editOpen}
-                onClose={() => {
-                  setEditOpen(false);
-                  setSelected(null);
-                }}
-                statuses={options?.statuses || []}
-                users={options?.users || []}
-                equipment={selected}
-              />
-            )}
-            {handoverTarget && (
-              <HandoverModal
-                open={!!handoverTarget}
-                onClose={() => setHandoverTarget(null)}
-                asset={handoverTarget}
-                users={options?.users || []}
-              />
-            )}
-            {returnTarget && (
-              <ReturnModal
-                open={!!returnTarget}
-                onClose={() => setReturnTarget(null)}
-                asset={returnTarget.asset}
-                handover={returnTarget.handover}
-              />
-            )}
-          </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={safeRoute('assets.equipment.index')}
+            className={`px-3 py-1.5 rounded-full text-xs border ${!filters?.category ? 'bg-red-600 text-white border-red-600' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-700'}`}
+          >
+            All
+          </Link>
+          <Link
+            href={safeRoute('assets.equipment.index', { category: 'uniform' })}
+            className={`px-3 py-1.5 rounded-full text-xs border ${filters?.category === 'uniform' ? 'bg-red-600 text-white border-red-600' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-700'}`}
+          >
+            Uniforms
+          </Link>
+          <Link
+            href={safeRoute('assets.equipment.index', { category: 'weapon' })}
+            className={`px-3 py-1.5 rounded-full text-xs border ${filters?.category === 'weapon' ? 'bg-red-600 text-white border-red-600' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-700'}`}
+          >
+            Weapons
+          </Link>
         </div>
+
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <>
+            {equipment?.data?.length ? (
+              <Table className="min-w-[860px] w-full text-sm">
+                <TableHeader className="bg-gray-50 dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800">
+                  <TableRow>
+                    <TableHead className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                      Tag
+                    </TableHead>
+                    <TableHead className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                      Name
+                    </TableHead>
+                    <TableHead className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                      Category
+                    </TableHead>
+                    <TableHead className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                      Status
+                    </TableHead>
+                    <TableHead className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                      Handover
+                    </TableHead>
+                    <TableHead className="px-3 sm:px-4 py-2 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">
+                  {equipment.data.map((item) => (
+                    <TableRow key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                      <TableCell className="px-4 py-2 text-gray-900 dark:text-gray-100">{item.tag}</TableCell>
+                      <TableCell className="px-4 py-2 text-gray-700 dark:text-gray-300">{item.name}</TableCell>
+                      <TableCell className="px-4 py-2 text-gray-700 dark:text-gray-300">
+                        {item.category || '—'}
+                      </TableCell>
+                      <TableCell className="px-4 py-2">
+                        <span className={`px-2 py-1 rounded text-xs ${equipmentStatusBadgeClassName(item.status)}`}>
+                          {item.status}
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">
+                        {openHandovers[item.id] ? (
+                          <div className="flex flex-col gap-1">
+                            <span className="inline-flex items-center gap-2 text-amber-500">
+                              <span className="h-2 w-2 rounded-full bg-amber-500" />
+                              Out with {openHandovers[item.id].handed_to_user?.name || 'Officer'}
+                            </span>
+                            <button
+                              onClick={() => setReturnTarget({ asset: item, handover: openHandovers[item.id] })}
+                              className="text-xs inline-flex items-center gap-1 text-amber-600 hover:text-amber-700 dark:text-amber-300 dark:hover:text-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1 -ml-2"
+                            >
+                              Record return
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setHandoverTarget(item)}
+                            className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
+                          >
+                            Handover
+                          </button>
+                        )}
+                      </TableCell>
+                      <TableCell className="px-4 py-2 text-right">
+                        <div className="inline-flex gap-2">
+                          <button
+                            onClick={() => {
+                              setSelected(item);
+                              setEditOpen(true);
+                            }}
+                            className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (confirm('Delete equipment?'))
+                                router.delete(safeRoute('assets.equipment.destroy', item.id));
+                            }}
+                            className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <EmptyState
+                title={filters?.category ? 'No equipment matches this category' : 'No equipment yet'}
+                description={
+                  filters?.category
+                    ? 'Try another category or return to the full equipment list.'
+                    : 'Add equipment to build a searchable inventory and track assignments.'
+                }
+                icon={<span aria-hidden="true">▱</span>}
+                action={
+                  filters?.category ? (
+                    <Link
+                      href={safeRoute('assets.equipment.index')}
+                      className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-900"
+                    >
+                      Clear category
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setCreateOpen(true)}
+                      className="inline-flex items-center justify-center rounded-lg bg-coin-700 px-4 py-2 text-sm font-semibold text-white hover:bg-coin-800 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:bg-coin-600 dark:hover:bg-coin-500 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-900"
+                    >
+                      New Equipment
+                    </button>
+                  )
+                }
+              />
+            )}
+          </>
+          {(equipment?.meta?.last_page ?? 1) > 1 && (
+            <div className="bg-gray-50 dark:bg-gray-950 px-4 py-3 flex flex-wrap justify-center gap-2 border-t border-gray-200 dark:border-gray-800">
+              {(equipment?.links ?? []).map((link: AssetPaginationLink, idx: number) => (
+                <Link
+                  key={idx}
+                  href={link.url || '#'}
+                  className={`px-3 py-1 rounded text-xs ${link.active ? 'bg-red-600 text-white' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
+                  dangerouslySetInnerHTML={{ __html: link.label }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <EquipmentModal
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          statuses={options?.statuses || []}
+          users={options?.users || []}
+        />
+        {selected && (
+          <EquipmentModal
+            open={editOpen}
+            onClose={() => {
+              setEditOpen(false);
+              setSelected(null);
+            }}
+            statuses={options?.statuses || []}
+            users={options?.users || []}
+            equipment={selected}
+          />
+        )}
+        {handoverTarget && (
+          <HandoverModal
+            open={!!handoverTarget}
+            onClose={() => setHandoverTarget(null)}
+            asset={handoverTarget}
+            users={options?.users || []}
+          />
+        )}
+        {returnTarget && (
+          <ReturnModal
+            open={!!returnTarget}
+            onClose={() => setReturnTarget(null)}
+            asset={returnTarget.asset}
+            handover={returnTarget.handover}
+          />
+        )}
       </PageContainer>
     </AuthenticatedLayout>
   );

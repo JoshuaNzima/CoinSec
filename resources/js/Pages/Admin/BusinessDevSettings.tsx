@@ -2,6 +2,8 @@ import React, { useRef, useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PushNotificationSettings from '@/Components/Common/PushNotificationSettings';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import type { PageProps } from '@/types';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
@@ -84,16 +86,20 @@ export default function BusinessDevSettings() {
   return (
     <AuthenticatedLayout header="Business Dev Settings" user={auth.user}>
       <Head title="Business Dev Settings" />
-      <PageContainer>
-        <PageHeader title={"Business Dev Settings"} />
-      <div className="py-6">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          {/* Push Notifications */}
-          <PushNotificationSettings />
+      <PageContainer className="mx-auto max-w-4xl">
+        <PageHeader
+          title="Business development settings"
+          description="Manage event defaults and the authorised contract signatory."
+        />
+        <PushNotificationSettings />
 
           <form onSubmit={onSubmit} className="space-y-6">
-            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Defaults</h2>
+            <Card>
+              <CardHeader>
+                <CardTitle>Event and invoice defaults</CardTitle>
+                <CardDescription>Applied to new client events and generated invoices.</CardDescription>
+              </CardHeader>
+              <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -111,7 +117,7 @@ export default function BusinessDevSettings() {
                     ))}
                   </select>
                   {errors.default_event_status && (
-                    <p className="text-sm text-red-600 mt-1">{errors.default_event_status}</p>
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.default_event_status}</p>
                   )}
                 </div>
                 <div>
@@ -130,7 +136,7 @@ export default function BusinessDevSettings() {
                     ))}
                   </select>
                   {errors.default_billing_type && (
-                    <p className="text-sm text-red-600 mt-1">{errors.default_billing_type}</p>
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.default_billing_type}</p>
                   )}
                 </div>
                 <div>
@@ -144,7 +150,9 @@ export default function BusinessDevSettings() {
                     value={data.k9_default_units}
                     onChange={(e) => setData('k9_default_units', Number(e.target.value) || 0)}
                   />
-                  {errors.k9_default_units && <p className="text-sm text-red-600 mt-1">{errors.k9_default_units}</p>}
+                  {errors.k9_default_units && (
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.k9_default_units}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -160,7 +168,7 @@ export default function BusinessDevSettings() {
                     onChange={(e) => setData('invoice_tax_percentage', Number(e.target.value) || 0)}
                   />
                   {errors.invoice_tax_percentage && (
-                    <p className="text-sm text-red-600 mt-1">{errors.invoice_tax_percentage}</p>
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.invoice_tax_percentage}</p>
                   )}
                 </div>
                 <div>
@@ -175,31 +183,32 @@ export default function BusinessDevSettings() {
                     value={data.invoice_due_days}
                     onChange={(e) => setData('invoice_due_days', Number(e.target.value) || 30)}
                   />
-                  {errors.invoice_due_days && <p className="text-sm text-red-600 mt-1">{errors.invoice_due_days}</p>}
+                  {errors.invoice_due_days && (
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.invoice_due_days}</p>
+                  )}
                 </div>
               </div>
-            </div>
-
-            <div className="flex justify-end gap-3">
-              <button
-                type="submit"
-                disabled={processing}
-                className="px-4 py-2 rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
-              >
-                Save Settings
-              </button>
+            </CardContent>
+          </Card>
+            <div className="flex justify-end">
+            <Button type="submit" disabled={processing}>
+              {processing ? 'Saving…' : 'Save settings'}
+            </Button>
             </div>
           </form>
 
           {/* CoinSec Contract Signatory */}
           <form onSubmit={onSubmitSignatory} className="space-y-6">
-            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">Contract Signatory</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                The Coin Security Services representative who signs client contracts. This name, title and signature
-                appear on the “For, Coin Security Services.” line of every contract, dated with the day the client was
-                created.
-              </p>
+          <Card>
+            <CardHeader>
+              <CardTitle>Contract signatory</CardTitle>
+              <CardDescription>
+              The Coin Security Services representative who signs client contracts. This name, title and signature
+              appear on the “For, Coin Security Services.” line of every contract, dated with the day the client was
+              created.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -214,7 +223,7 @@ export default function BusinessDevSettings() {
                     placeholder="e.g. Jane Msiska"
                   />
                   {signatoryForm.errors.name && (
-                    <p className="text-sm text-red-600 mt-1">{signatoryForm.errors.name}</p>
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400">{signatoryForm.errors.name}</p>
                   )}
                 </div>
                 <div>
@@ -227,7 +236,7 @@ export default function BusinessDevSettings() {
                     placeholder="e.g. Managing Director"
                   />
                   {signatoryForm.errors.designation && (
-                    <p className="text-sm text-red-600 mt-1">{signatoryForm.errors.designation}</p>
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400">{signatoryForm.errors.designation}</p>
                   )}
                 </div>
               </div>
@@ -256,7 +265,7 @@ export default function BusinessDevSettings() {
 
                 {(signaturePreview || signatory.signature_path) && (
                   <div className="flex items-start gap-4">
-                    <div className="bg-white border border-gray-200 dark:border-gray-700 rounded-md p-2">
+                    <div className="rounded-md border border-gray-200 bg-white p-2 dark:border-gray-700 dark:bg-gray-900">
                       {signaturePreview ? (
                         <img src={signaturePreview} alt="New signatory signature" className="h-16 w-auto" />
                       ) : (
@@ -275,7 +284,7 @@ export default function BusinessDevSettings() {
                       <button
                         type="button"
                         onClick={() => signatureInputRef.current?.click()}
-                        className="text-sm text-red-600 hover:text-red-700"
+                        className="text-sm text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
                       >
                         {signaturePreview ? 'Choose different image' : 'Replace image'}
                       </button>
@@ -286,7 +295,7 @@ export default function BusinessDevSettings() {
                             setSignaturePreview('');
                             signatoryForm.setData('signature_data', '');
                           }}
-                          className="text-sm text-gray-500 hover:text-gray-700"
+                          className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                         >
                           Cancel
                         </button>
@@ -295,28 +304,22 @@ export default function BusinessDevSettings() {
                   </div>
                 )}
                 {signatoryForm.errors.signature_data && (
-                  <p className="text-sm text-red-600 mt-1">{signatoryForm.errors.signature_data}</p>
+                  <p className="mt-1 text-sm text-red-600 dark:text-red-400">{signatoryForm.errors.signature_data}</p>
                 )}
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   PNG, JPG or WebP. A transparent/white background works best — the image is placed directly on the
                   contract’s sign line.
                 </p>
               </div>
-            </div>
+              </CardContent>
+            </Card>
 
-            <div className="flex justify-end gap-3">
-              <button
-                type="submit"
-                disabled={signatoryForm.processing}
-                className="px-4 py-2 rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
-              >
-                Save Signatory
-              </button>
+            <div className="flex justify-end">
+              <Button type="submit" disabled={signatoryForm.processing}>
+                {signatoryForm.processing ? 'Saving…' : 'Save signatory'}
+              </Button>
             </div>
           </form>
-        </div>
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );

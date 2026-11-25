@@ -1,8 +1,9 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import React, { useMemo } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
+import type { PageProps } from '@/types';
 import { Card } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
@@ -14,7 +15,7 @@ import EmptyState from '@/Components/ui/empty-state';
 import { formatCurrencyMWK, formatDistanceToNow } from '@/Components/format';
 import { StatCard } from '@/Components/ui/StatCard';
 import { ActionTile } from '@/Components/ui/ActionTile';
-import { PageContainer } from '@/Components/ui/page-container';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
 
@@ -27,7 +28,9 @@ const ClientCard: React.FC<{
   onToggleStatus: (client: Client) => void;
   onDelete: (client: Client) => void;
   loadingId: number | null;
-}> = ({ client, onView, onEdit, onToggleStatus, onDelete, loadingId }) => {
+  canUpdate: boolean;
+  canDelete: boolean;
+}> = ({ client, onView, onEdit, onToggleStatus, onDelete, loadingId, canUpdate, canDelete }) => {
   const status = statusConfig[client.status || 'active'] || statusConfig.active;
   const balance = client.outstanding_amount || 0;
   const isLoading = loadingId === client.id;
@@ -192,7 +195,8 @@ const ClientCard: React.FC<{
               View Details
             </Button>
 
-            <div className="flex items-center gap-1">
+            {(canUpdate || canDelete) && <div className="flex items-center gap-1">
+              {canUpdate && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -224,6 +228,8 @@ const ClientCard: React.FC<{
                   <IconMapper name="Pencil" size={16} />
                 )}
               </Button>
+              )}
+              {canUpdate && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -240,6 +246,8 @@ const ClientCard: React.FC<{
               >
                 <IconMapper name={client.status === 'active' ? 'PauseCircle' : 'PlayCircle'} size={16} />
               </Button>
+              )}
+              {canDelete && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -251,7 +259,8 @@ const ClientCard: React.FC<{
               >
                 <IconMapper name="Trash" size={16} />
               </Button>
-            </div>
+              )}
+            </div>}
           </div>
         </div>
       </div>
@@ -350,6 +359,20 @@ export default function ClientsIndex({
   supervisors = [],
   sergeants = [],
 }: ClientsIndexProps) {
+  const user = usePage<PageProps>().props.auth.user;
+  const roles = user.roles ?? [];
+  const permissions = user.permissions ?? [];
+  const canCreateClients =
+    roles.some((role) => ['admin', 'super_admin', 'business_dev', 'business_development', 'bdo'].includes(role)) ||
+    permissions.includes('clients.create');
+  const canUpdateClients =
+    roles.some((role) => ['admin', 'super_admin', 'business_dev', 'business_development', 'bdo'].includes(role)) ||
+    permissions.includes('clients.edit');
+  const canDeleteClients =
+    roles.some((role) => ['admin', 'super_admin'].includes(role)) || permissions.includes('clients.delete');
+  const canManageClientSites =
+    roles.some((role) => ['admin', 'super_admin', 'business_dev', 'business_development', 'bdo'].includes(role)) ||
+    permissions.includes('clients.sites.manage');
   const [search, setSearch] = React.useState(filters.search || '');
   const initialPerPage = Number(filters?.per_page ?? clients.per_page ?? clients.meta?.per_page ?? 20);
   const [perPage, setPerPage] = React.useState<number>(initialPerPage);
@@ -361,10 +384,10 @@ export default function ClientsIndex({
   const [showAddClient, setShowAddClient] = React.useState(false);
   React.useEffect(() => {
     // Open Add Client modal if server requested it (redirect from create route)
-    if (filters?.show_add) {
+    if (filters?.show_add && canCreateClients) {
       setShowAddClient(true);
     }
-  }, [filters?.show_add]);
+  }, [filters?.show_add, canCreateClients]);
 
   const handleSearch = () => {
     router.get(
@@ -469,12 +492,6 @@ export default function ClientsIndex({
     [clients, currentPage, pageSize, total],
   );
 
-  const [currentTime, setCurrentTime] = useState(new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 60000);
-    return () => clearInterval(timer);
-  }, []);
-
   const totalSites = clients.data.reduce((sum, client) => sum + (client.sites_count || 0), 0);
   const totalServices = clients.data.reduce((sum, client) => sum + (client.services_count || 0), 0);
 
@@ -513,20 +530,20 @@ export default function ClientsIndex({
   );
 
   const quickActions = [
-    {
+    ...(canCreateClients ? [{
       icon: <IconMapper name="Plus" size={18} />,
       title: 'Add Client',
       description: 'Register new client',
       color: 'bg-red-600',
       onClick: () => setShowAddClient(true),
-    },
-    {
+    }] : []),
+    ...(canCreateClients ? [{
       icon: <IconMapper name="FileUp" size={18} />,
       title: 'Bulk Import',
       description: 'Import clients CSV',
       color: 'bg-blue-600',
       onClick: () => setShowBulkImport(true),
-    },
+    }] : []),
     {
       icon: <IconMapper name="RefreshCw" size={18} />,
       title: 'Refresh',
@@ -557,55 +574,32 @@ export default function ClientsIndex({
     <AuthenticatedLayout header="Clients Management">
       <Head title="Clients" />
       <PageContainer>
-        <PageHeader title={"Clients Management"} />
-
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-        {/* Hero Header */}
-        <div className="bg-gradient-to-br from-red-900 via-red-800 to-red-900 text-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-white/10 rounded-lg backdrop-blur-sm">
-                    <IconMapper name="Users" size={24} className="text-white" />
-                  </div>
-                  <div>
-                    <h1 className="text-2xl md:text-3xl font-bold">Clients Management</h1>
-                    <p className="text-red-100 text-sm mt-0.5">Manage clients, sites, and services</p>
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Button variant="outline" asChild className="bg-white/10 border-white/20 text-white hover:bg-white/20">
-                  <Link href={safeRoute('admin.payments.index')}>
-                    <IconMapper name="DollarSign" size={18} className="mr-2" />
-                    View Payments
-                  </Link>
+        <PageHeader
+          title="Clients Management"
+          description="Manage client accounts, sites, and services."
+          actions={
+            <>
+              <Button variant="outline" asChild>
+                <Link href={safeRoute('admin.payments.index')}>
+                  <IconMapper name="DollarSign" size={16} className="mr-2" />
+                  View payments
+                </Link>
+              </Button>
+              {canCreateClients && (
+                <Button onClick={() => setShowAddClient(true)}>
+                  <IconMapper name="Plus" size={16} className="mr-2" />
+                  Add client
                 </Button>
-                <Button onClick={() => setShowAddClient(true)} className="bg-white text-red-700 hover:bg-red-50">
-                  <IconMapper name="Plus" size={18} className="mr-2" />
-                  Add Client
-                </Button>
-                <div className="text-right hidden sm:block">
-                  <p className="text-2xl font-mono font-semibold">
-                    {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                  <p className="text-red-200 text-xs">
-                    {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+              )}
+            </>
+          }
+        />
           {/* Stats Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
+          <StatGrid columns={4} className="mb-6">
             {statCards.map((stat, idx) => (
               <StatCard key={idx} {...stat} />
             ))}
-          </div>
+          </StatGrid>
 
           {/* Quick Actions */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
@@ -747,6 +741,8 @@ export default function ClientsIndex({
                   onToggleStatus={toggleClientStatus}
                   onDelete={deleteClient}
                   loadingId={loadingClientId}
+                  canUpdate={canUpdateClients}
+                  canDelete={canDeleteClients}
                 />
               ))}
             </div>
@@ -838,7 +834,7 @@ export default function ClientsIndex({
               </div>
             </div>
           )}
-          {editingClient && (
+          {editingClient && canUpdateClients && (
             <EditClientModal
               client={editingClient}
               open={true}
@@ -854,6 +850,7 @@ export default function ClientsIndex({
               zones={zones}
               supervisors={supervisors}
               sergeants={sergeants}
+              canManageSites={canManageClientSites}
               onClientUpdated={(value: unknown) => {
                 if (isClientRecord(value)) setViewingClient(value);
                 router.reload({ only: ['clients'] });
@@ -861,16 +858,13 @@ export default function ClientsIndex({
               onClose={() => setViewingClient(null)}
             />
           )}
-          <BulkImportClientsModal open={showBulkImport} onClose={() => setShowBulkImport(false)} />
-          <AddClientModal
+          {canCreateClients && <BulkImportClientsModal open={showBulkImport} onClose={() => setShowBulkImport(false)} />}
+          {canCreateClients && <AddClientModal
             open={showAddClient}
             onClose={() => setShowAddClient(false)}
             services={services}
             zones={zones}
-          />
-        </div>
-      </div>
-    
+          />}
       </PageContainer>
     </AuthenticatedLayout>
   );

@@ -28,7 +28,7 @@ class BudgetPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasAnyPermission(['finance.budgets.create', 'finance.*']);
+        return $user->hasAnyRole(['admin', 'super_admin']);
     }
 
     /**
@@ -36,7 +36,7 @@ class BudgetPolicy
      */
     public function update(User $user, Budget $budget): bool
     {
-        return $user->hasAnyPermission(['finance.budgets.edit', 'finance.*']);
+        return $user->hasAnyRole(['admin', 'super_admin']);
     }
 
     /**
@@ -44,6 +44,6 @@ class BudgetPolicy
      */
     public function delete(User $user, Budget $budget): bool
     {
-        return $user->hasAnyPermission(['finance.budgets.delete', 'finance.*']);
+        return $user->hasAnyRole(['admin', 'super_admin']);
     }
 }

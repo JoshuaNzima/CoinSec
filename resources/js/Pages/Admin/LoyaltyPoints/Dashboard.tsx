@@ -5,8 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import IconMapper from '@/Components/IconMapper';
-import { PageContainer } from '@/Components/ui/page-container';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { StatCard } from '@/Components/ui/StatCard';
+import { safeRoute } from '@/utils/route';
 
 
 interface LoyaltyRule {
@@ -105,7 +107,7 @@ export default function Dashboard({ clients, rules, tiers, rewards, stats }: Pro
     if (!awardClientId || !awardPoints || !awardReason) return;
 
     router.post(
-      route('admin.loyalty.award-points', Number(awardClientId)),
+      safeRoute('admin.loyalty.award-points', Number(awardClientId)),
       {
         points: Number(awardPoints),
         reason: awardReason,
@@ -126,7 +128,7 @@ export default function Dashboard({ clients, rules, tiers, rewards, stats }: Pro
     if (!redeemClientId || !redeemRewardId) return;
 
     router.post(
-      route('admin.loyalty.redeem', Number(redeemClientId)),
+      safeRoute('admin.loyalty.redeem', Number(redeemClientId)),
       {
         reward_id: Number(redeemRewardId),
       },
@@ -140,87 +142,75 @@ export default function Dashboard({ clients, rules, tiers, rewards, stats }: Pro
     <AuthenticatedLayout header="Loyalty Management">
       <Head title="Loyalty Management" />
       <PageContainer>
-        <PageHeader title={"Loyalty Management"} />
-
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <div className="flex items-center gap-3">
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
-                  <IconMapper name="Gift" size={26} />
-                </span>
-                <div>
-                  <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Loyalty Management</h1>
-                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                    Manage points, tiers, rules, rewards, and client redemptions.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
+        <PageHeader
+          title="Loyalty Management"
+          description="Manage points, tiers, rewards, and client redemptions."
+          actions={
+            <>
               <Button asChild variant="outline">
-                <Link href={route('admin.loyalty.rules')}>
+                <Link href={safeRoute('admin.loyalty.rules')}>
                   <IconMapper name="Settings2" size={16} className="mr-2" />
                   Rules
                 </Link>
               </Button>
               <Button asChild variant="outline">
-                <Link href={route('admin.loyalty.tiers')}>
+                <Link href={safeRoute('admin.loyalty.tiers')}>
                   <IconMapper name="Award" size={16} className="mr-2" />
                   Tiers
                 </Link>
               </Button>
               <Button asChild variant="outline">
-                <Link href={route('admin.loyalty.rewards')}>
+                <Link href={safeRoute('admin.loyalty.rewards')}>
                   <IconMapper name="Ticket" size={16} className="mr-2" />
                   Rewards
                 </Link>
               </Button>
-              <Button asChild>
-                <Link href={route('admin.loyalty.export')}>
-                  <IconMapper name="Download" size={16} className="mr-2" />
-                  Export Report
+              <Button asChild variant="outline">
+                <Link href={safeRoute('admin.loyalty.settings')}>
+                  <IconMapper name="Settings" size={16} className="mr-2" />
+                  Settings
                 </Link>
               </Button>
-            </div>
-          </div>
-        </div>
+              <Button asChild>
+                <Link href={safeRoute('admin.loyalty.export')}>
+                  <IconMapper name="Download" size={16} className="mr-2" />
+                  Export report
+                </Link>
+              </Button>
+            </>
+          }
+        />
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-gray-600 dark:text-gray-400">Total Clients</p>
-              <p className="mt-2 text-3xl font-bold text-blue-600 dark:text-blue-400">{stats.total_clients}</p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-gray-600 dark:text-gray-400">Points Distributed</p>
-              <p className="mt-2 text-3xl font-bold text-emerald-600 dark:text-emerald-400">
-                {Math.floor(stats.total_points_distributed).toLocaleString()}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-gray-600 dark:text-gray-400">Points Redeemed</p>
-              <p className="mt-2 text-3xl font-bold text-amber-600 dark:text-amber-400">
-                {Math.floor(stats.total_points_redeemed).toLocaleString()}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-gray-600 dark:text-gray-400">Pending Redemptions</p>
-              <p className="mt-2 text-3xl font-bold text-red-600 dark:text-red-400">{stats.pending_redemptions}</p>
-            </CardContent>
-          </Card>
-        </div>
+        <StatGrid>
+          <StatCard
+            icon={<IconMapper name="Users" size={20} />}
+            title="Total clients"
+            value={stats.total_clients}
+            subtitle="Enrolled in the program"
+            color="blue"
+          />
+          <StatCard
+            icon={<IconMapper name="Gift" size={20} />}
+            title="Points distributed"
+            value={Math.floor(stats.total_points_distributed).toLocaleString()}
+            subtitle="Lifetime awards"
+            color="emerald"
+          />
+          <StatCard
+            icon={<IconMapper name="TicketCheck" size={20} />}
+            title="Points redeemed"
+            value={Math.floor(stats.total_points_redeemed).toLocaleString()}
+            subtitle="Lifetime redemptions"
+            color="amber"
+          />
+          <StatCard
+            icon={<IconMapper name="Clock" size={20} />}
+            title="Pending redemptions"
+            value={stats.pending_redemptions}
+            subtitle="Awaiting review"
+            color="red"
+          />
+        </StatGrid>
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <Card>
@@ -387,7 +377,7 @@ export default function Dashboard({ clients, rules, tiers, rewards, stats }: Pro
                           </td>
                           <td className="px-4 py-3 text-center">
                             <Button asChild size="sm" variant="outline">
-                              <Link href={route('finance.loyalty.client', client.id)}>View</Link>
+                              <Link href={safeRoute('finance.loyalty.client', client.id)}>View</Link>
                             </Button>
                           </td>
                         </tr>
@@ -416,25 +406,9 @@ export default function Dashboard({ clients, rules, tiers, rewards, stats }: Pro
                 <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Rewards</p>
                 <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{rewards.length}</p>
               </div>
-              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-950">
-                <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Quick Links</p>
-                <div className="mt-3 space-y-2">
-                  <Button asChild className="w-full justify-start" variant="outline">
-                    <Link href={route('admin.loyalty.rules')}>Manage Rules</Link>
-                  </Button>
-                  <Button asChild className="w-full justify-start" variant="outline">
-                    <Link href={route('admin.loyalty.tiers')}>Manage Tiers</Link>
-                  </Button>
-                  <Button asChild className="w-full justify-start" variant="outline">
-                    <Link href={route('admin.loyalty.rewards')}>Manage Rewards</Link>
-                  </Button>
-                </div>
-              </div>
             </CardContent>
           </Card>
         </div>
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );

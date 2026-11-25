@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use App\Mail\WelcomeEmail;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -43,6 +44,9 @@ class UserController extends Controller
         }
 
         $users = User::with('roles', 'zone', 'clients:id')
+            ->whereDoesntHave('roles', function ($query) {
+                $query->where('name', 'client');
+            })
             ->when(request('search'), function($q, $search) {
                 $q->where(function($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
@@ -61,11 +65,6 @@ class UserController extends Controller
                         $query->where('name', $role);
                     });
                 }
-            }, function($q) {
-                // Default: exclude client role users from the main Users list
-                $q->whereDoesntHave('roles', function($query) {
-                    $query->where('name', 'client');
-                });
             })
             ->when(request('status'), function($q, $status) {
                 $q->where('status', $status);
@@ -85,7 +84,7 @@ class UserController extends Controller
             return $user;
         });
 
-        $roles = Role::all();
+        $roles = Role::where('name', '!=', 'client')->get();
         $zones = Zone::orderBy('name')->get(['id','name']);
         $clients = Client::orderBy('name')->get(['id', 'name']);
 
@@ -100,7 +99,7 @@ class UserController extends Controller
 
     public function create(): \Inertia\Response
     {
-        $roles = Role::all();
+        $roles = Role::where('name', '!=', 'client')->get();
         $zones = Zone::orderBy('name')->get();
         
         return Inertia::render('Admin/Users/Create', [
@@ -111,7 +110,9 @@ class UserController extends Controller
 
     public function edit(User $user): \Inertia\Response
     {
-        $roles = Role::all();
+        abort_if($user->hasRole('client'), 404);
+
+        $roles = Role::where('name', '!=', 'client')->get();
         $zones = Zone::orderBy('name')->get();
 
         return Inertia::render('Admin/Users/Edit', [
@@ -128,7 +129,7 @@ class UserController extends Controller
             'email' => 'required|email|unique:users',
             'phone' => 'nullable|string',
             'employee_id' => 'nullable|string|unique:users',
-            'role' => 'required|exists:roles,name',
+            'role' => ['required', 'exists:roles,name', Rule::notIn(['client'])],
             'zone_id' => 'nullable|exists:zones,id',
             'status' => 'nullable|in:active,inactive',
             'client_id' => 'nullable|exists:clients,id',
@@ -186,13 +187,15 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): \Illuminate\Http\RedirectResponse
     {
+        abort_if($user->hasRole('client'), 404);
+
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'email' => 'sometimes|required|email|unique:users,email,' . $user->id,
             'password' => 'nullable|string|min:8|confirmed',
             'phone' => 'nullable|string',
             'employee_id' => 'nullable|string|unique:users,employee_id,' . $user->id,
-            'role' => 'nullable|exists:roles,name',
+            'role' => ['nullable', 'exists:roles,name', Rule::notIn(['client'])],
             'status' => 'nullable|in:active,inactive',
             'zone_id' => 'nullable|exists:zones,id',
             'client_id' => 'nullable|exists:clients,id',
@@ -246,6 +249,8 @@ class UserController extends Controller
 
     public function destroy(User $user): \Illuminate\Http\RedirectResponse
     {
+        abort_if($user->hasRole('client'), 404);
+
         $user->delete();
 
         return $this->redirectAfterWrite(request())

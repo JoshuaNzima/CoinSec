@@ -143,17 +143,7 @@ class ExpenseController extends Controller
      */
     public function create(): InertiaResponse
     {
-        $categories = [
-            'general',
-            'office_supplies',
-            'travel',
-            'meals',
-            'utilities',
-            'maintenance',
-            'marketing',
-            'equipment',
-            'other',
-        ];
+        $categories = Budget::CATEGORIES;
 
         $paymentMethods = ['cash', 'card', 'transfer', 'check'];
 
@@ -174,7 +164,7 @@ class ExpenseController extends Controller
             'amount' => 'required|numeric|min:0.01',
             'budget_id' => ['required', 'integer', Rule::exists('budgets', 'id')->where('status', 'active')],
             'requisition_id' => ['nullable', 'integer', 'exists:requisitions,id'],
-            'category' => 'required|string',
+            'category' => ['required', Rule::in(Budget::CATEGORIES)],
             'description' => 'nullable|string|max:255',
             'expense_date' => 'required|date',
             'account_id' => 'nullable',
@@ -237,17 +227,7 @@ class ExpenseController extends Controller
     {
         $this->authorize('update', $expense);
 
-        $categories = [
-            'general',
-            'office_supplies',
-            'travel',
-            'meals',
-            'utilities',
-            'maintenance',
-            'marketing',
-            'equipment',
-            'other',
-        ];
+        $categories = Budget::CATEGORIES;
 
         $paymentMethods = ['cash', 'card', 'transfer', 'check'];
 
@@ -271,7 +251,7 @@ class ExpenseController extends Controller
             'amount' => 'required|numeric|min:0.01',
             'budget_id' => ['required', 'integer', 'exists:budgets,id'],
             'requisition_id' => ['nullable', 'integer', 'exists:requisitions,id'],
-            'category' => 'required|string',
+            'category' => ['required', Rule::in(Budget::CATEGORIES)],
             'description' => 'nullable|string|max:255',
             'expense_date' => 'required|date',
             'account_id' => 'nullable',

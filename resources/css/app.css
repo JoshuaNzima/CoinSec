@@ -80,6 +80,311 @@
   --ring: 5 72% 56%;
 }
 
+/* Authenticated workspaces share a quiet, high-contrast desktop frame. */
+@media (min-width: 1024px) {
+  .admin-workspace .rounded-xl.border,
+  .admin-workspace .rounded-2xl.border {
+    border-color: #e2e8f0;
+    box-shadow:
+      0 1px 2px rgb(15 23 42 / 0.035),
+      0 8px 24px rgb(15 23 42 / 0.035);
+  }
+
+  .admin-workspace .rounded-xl.border {
+    border-radius: 1rem;
+  }
+
+  .admin-workspace .rounded-2xl.border {
+    border-radius: 1.25rem;
+  }
+
+  .dark .admin-workspace .rounded-xl.border,
+  .dark .admin-workspace .rounded-2xl.border {
+    border-color: #1f2937;
+  }
+
+  .admin-workspace h1,
+  .admin-workspace h2,
+  .admin-workspace h3 {
+    letter-spacing: -0.015em;
+  }
+
+  .admin-workspace h1.text-red-900,
+  .admin-workspace h2.text-red-900,
+  .admin-workspace h3.text-red-900 {
+    color: #0f172a;
+  }
+
+  .dark .admin-workspace h1.text-red-900,
+  .dark .admin-workspace h2.text-red-900,
+  .dark .admin-workspace h3.text-red-900 {
+    color: #f8fafc;
+  }
+
+  .admin-workspace input:not([type='checkbox']):not([type='radio']),
+  .admin-workspace select,
+  .admin-workspace textarea {
+    border-radius: 0.625rem;
+    border-color: #d7dee8;
+    background-color: #fff;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .dark .admin-workspace input:not([type='checkbox']):not([type='radio']),
+  .dark .admin-workspace select,
+  .dark .admin-workspace textarea {
+    border-color: #374151;
+    background-color: #111827;
+  }
+
+  .admin-workspace input:not([type='checkbox']):not([type='radio']):focus,
+  .admin-workspace select:focus,
+  .admin-workspace textarea:focus {
+    border-color: #b92f2a;
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(185 47 42 / 0.12);
+  }
+
+  .admin-workspace table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .admin-workspace thead th {
+    background-color: #f8fafc;
+    color: #64748b;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .dark .admin-workspace thead th {
+    background-color: #111827;
+    color: #9ca3af;
+  }
+
+  .admin-workspace tbody tr {
+    transition: background-color 120ms ease;
+  }
+
+  .admin-workspace tbody td {
+    vertical-align: middle;
+  }
+
+  .finance-workspace .rounded-xl.border {
+    border-radius: 1rem;
+    border-color: #e2e8f0;
+    box-shadow:
+      0 1px 2px rgb(15 23 42 / 0.035),
+      0 8px 24px rgb(15 23 42 / 0.035);
+  }
+
+  .finance-workspace .rounded-2xl.border {
+    border-radius: 1.25rem;
+    border-color: #e2e8f0;
+    box-shadow:
+      0 1px 2px rgb(15 23 42 / 0.035),
+      0 8px 24px rgb(15 23 42 / 0.035);
+  }
+
+  .dark .finance-workspace .rounded-xl.border,
+  .dark .finance-workspace .rounded-2xl.border {
+    border-color: #1f2937;
+  }
+
+  .finance-workspace h1,
+  .finance-workspace h2,
+  .finance-workspace h3 {
+    letter-spacing: -0.015em;
+  }
+
+  .finance-workspace h1.text-red-900,
+  .finance-workspace h2.text-red-900,
+  .finance-workspace h3.text-red-900 {
+    color: #0f172a;
+  }
+
+  .dark .finance-workspace h1.text-red-900,
+  .dark .finance-workspace h2.text-red-900,
+  .dark .finance-workspace h3.text-red-900 {
+    color: #f8fafc;
+  }
+
+  .finance-workspace input:not([type='checkbox']):not([type='radio']),
+  .finance-workspace select,
+  .finance-workspace textarea {
+    border-radius: 0.625rem;
+    border-color: #d7dee8;
+    background-color: #fff;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .dark .finance-workspace input:not([type='checkbox']):not([type='radio']),
+  .dark .finance-workspace select,
+  .dark .finance-workspace textarea {
+    border-color: #374151;
+    background-color: #111827;
+  }
+
+  .finance-workspace input:not([type='checkbox']):not([type='radio']):focus,
+  .finance-workspace select:focus,
+  .finance-workspace textarea:focus {
+    border-color: #b92f2a;
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(185 47 42 / 0.12);
+  }
+
+  .finance-workspace table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .finance-workspace thead th {
+    background-color: #f8fafc;
+    color: #64748b;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .dark .finance-workspace thead th {
+    background-color: #111827;
+    color: #9ca3af;
+  }
+
+  .finance-workspace tbody tr {
+    transition: background-color 120ms ease;
+  }
+
+  .finance-workspace tbody td {
+    vertical-align: middle;
+  }
+
+  .control-room-workspace div.rounded-xl.border {
+    border-radius: 1rem;
+    box-shadow:
+      0 1px 2px rgb(15 23 42 / 0.035),
+      0 8px 24px rgb(15 23 42 / 0.035);
+  }
+
+  .control-room-workspace div.rounded-2xl.border {
+    border-radius: 1.25rem;
+    box-shadow:
+      0 1px 2px rgb(15 23 42 / 0.035),
+      0 8px 24px rgb(15 23 42 / 0.035);
+  }
+
+  .control-room-workspace h1.text-red-900,
+  .control-room-workspace h2.text-red-900,
+  .control-room-workspace h3.text-red-900 {
+    color: #0f172a;
+  }
+
+  .dark .control-room-workspace h1.text-red-900,
+  .dark .control-room-workspace h2.text-red-900,
+  .dark .control-room-workspace h3.text-red-900 {
+    color: #f8fafc;
+  }
+
+  .hr-workspace .rounded-xl.border,
+  .hr-workspace .rounded-2xl.border {
+    border-color: #e2e8f0;
+    box-shadow:
+      0 1px 2px rgb(15 23 42 / 0.035),
+      0 8px 24px rgb(15 23 42 / 0.035);
+  }
+
+  .hr-workspace .rounded-xl.border {
+    border-radius: 1rem;
+  }
+
+  .hr-workspace .rounded-2xl.border {
+    border-radius: 1.25rem;
+  }
+
+  .dark .hr-workspace .rounded-xl.border,
+  .dark .hr-workspace .rounded-2xl.border {
+    border-color: #1f2937;
+  }
+
+  .hr-workspace h1,
+  .hr-workspace h2,
+  .hr-workspace h3 {
+    letter-spacing: -0.015em;
+  }
+
+  .hr-workspace h1.text-red-900,
+  .hr-workspace h2.text-red-900,
+  .hr-workspace h3.text-red-900 {
+    color: #0f172a;
+  }
+
+  .dark .hr-workspace h1.text-red-900,
+  .dark .hr-workspace h2.text-red-900,
+  .dark .hr-workspace h3.text-red-900 {
+    color: #f8fafc;
+  }
+
+  .hr-workspace input:not([type='checkbox']):not([type='radio']),
+  .hr-workspace select,
+  .hr-workspace textarea {
+    border-radius: 0.625rem;
+    border-color: #d7dee8;
+    background-color: #fff;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .dark .hr-workspace input:not([type='checkbox']):not([type='radio']),
+  .dark .hr-workspace select,
+  .dark .hr-workspace textarea {
+    border-color: #374151;
+    background-color: #111827;
+  }
+
+  .hr-workspace input:not([type='checkbox']):not([type='radio']):focus,
+  .hr-workspace select:focus,
+  .hr-workspace textarea:focus {
+    border-color: #d97706;
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(217 119 6 / 0.14);
+  }
+
+  .hr-workspace table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .hr-workspace thead th {
+    background-color: #f8fafc;
+    color: #64748b;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .dark .hr-workspace thead th {
+    background-color: #111827;
+    color: #9ca3af;
+  }
+
+  .hr-workspace tbody tr {
+    transition: background-color 120ms ease;
+  }
+
+  .hr-workspace tbody td {
+    vertical-align: middle;
+  }
+}
+
 /* ── Smooth scrolling ── */
 html {
   scroll-behavior: smooth;

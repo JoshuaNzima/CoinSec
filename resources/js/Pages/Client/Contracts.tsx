@@ -54,14 +54,14 @@ export default function ClientContracts({ auth, contracts }: ClientContractsProp
     <ClientLayout title="My Contract" user={auth?.user}>
       <Head title="My Contract" />
 
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
         <ClientPageHeader
           title="My Contract"
           subtitle="View, download and sign your security services agreement"
           icon="FileCheck"
         />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
           {contracts.length === 0 ? (
             <Card className="p-8 text-center dark:bg-gray-800 dark:border-gray-700">
               <div className="flex flex-col items-center gap-4">

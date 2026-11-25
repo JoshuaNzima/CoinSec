@@ -1,13 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { EmptyState } from '@/Components/ui/empty-state';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
 import type { AssetLogPageProps, AssetMaintenanceLog, AssetPaginationLink, AssetVehicleOption } from './assets.types';
 
 const assetFieldClassName =
-  'w-full rounded-md border border-gray-300 dark:border-gray-700 px-3 py-2 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:border-red-500 focus:ring-1 focus:ring-red-500';
+  'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-coin-600 focus:ring-1 focus:ring-coin-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-coin-400 dark:focus:ring-coin-400';
 
 export default function AssetMaintenance() {
   const { auth, logs, vehicles, filters } = usePage<AssetLogPageProps<AssetMaintenanceLog>>().props;
@@ -21,7 +23,7 @@ export default function AssetMaintenance() {
     router.get(
       safeRoute('assets.maintenance.index'),
       { vehicle_id: vehicleId, perPage },
-      { preserveState: true, replace: true },
+      { preserveState: true, preserveScroll: true, replace: true },
     );
   const reset = () => {
     setVehicleId(0);
@@ -33,130 +35,161 @@ export default function AssetMaintenance() {
     <AuthenticatedLayout header="Maintenance" user={auth.user}>
       <Head title="Maintenance" />
       <PageContainer>
-        <PageHeader title="Maintenance" />
-        <div className="py-6">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div>
-                <h1 className="text-2xl md:text-3xl font-bold text-red-900 dark:text-gray-100">Vehicle Maintenance</h1>
-                <p className="text-sm text-red-800/80 dark:text-gray-400 mt-1">
-                  Record maintenance events and downtime.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <a
-                  href={safeRoute('assets.maintenance.export', { vehicle_id: vehicleId })}
-                  className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-white dark:bg-gray-800 text-red-800 dark:text-gray-100 border border-red-200 dark:border-gray-700 hover:bg-red-50 dark:hover:bg-gray-700"
-                >
-                  Export CSV
-                </a>
-                <button
-                  onClick={() => setOpenCreate(true)}
-                  className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-                >
-                  New Log
-                </button>
-              </div>
-            </div>
+        <PageHeader
+          title="Vehicle Maintenance"
+          description="Record maintenance events, costs and vehicle downtime."
+          actions={
+            <>
+              <a
+                href={safeRoute('assets.maintenance.export', { vehicle_id: vehicleId })}
+                className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-950"
+              >
+                Export CSV
+              </a>
+              <button
+                onClick={() => setOpenCreate(true)}
+                className="inline-flex items-center justify-center rounded-lg bg-coin-700 px-4 py-2 text-sm font-semibold text-white hover:bg-coin-800 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:bg-coin-600 dark:hover:bg-coin-500 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-950"
+              >
+                New Log
+              </button>
+            </>
+          }
+        />
 
-            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 md:p-6">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <select
-                  value={vehicleId}
-                  onChange={(e) => setVehicleId(parseInt(e.target.value))}
-                  className={assetFieldClassName}
-                >
-                  <option value={0}>All Vehicles</option>
-                  {(vehicles || []).map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.tag} {v.make || ''} {v.model || ''}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={perPage}
-                  onChange={(e) => setPerPage(parseInt(e.target.value))}
-                  className={assetFieldClassName}
-                >
-                  {[15, 25, 50].map((n) => (
-                    <option key={n} value={n}>
-                      {n}/page
-                    </option>
-                  ))}
-                </select>
-                <div className="flex gap-3">
-                  <button
-                    onClick={doFilter}
-                    className="px-4 py-2 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-                  >
-                    Filter
-                  </button>
-                  <button
-                    onClick={reset}
-                    className="px-4 py-2 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-                  >
-                    Reset
-                  </button>
-                </div>
-              </div>
+        <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 sm:p-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="space-y-1 text-sm font-medium text-gray-700 dark:text-gray-300">
+              Vehicle
+              <select
+                value={vehicleId}
+                onChange={(e) => setVehicleId(parseInt(e.target.value))}
+                className={assetFieldClassName}
+              >
+                <option value={0}>All Vehicles</option>
+                {(vehicles || []).map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.tag} {v.make || ''} {v.model || ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1 text-sm font-medium text-gray-700 dark:text-gray-300">
+              Rows per page
+              <select
+                value={perPage}
+                onChange={(e) => setPerPage(parseInt(e.target.value))}
+                className={assetFieldClassName}
+              >
+                {[15, 25, 50].map((n) => (
+                  <option key={n} value={n}>
+                    {n} per page
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end lg:col-span-2">
+              <button
+                onClick={doFilter}
+                className="inline-flex items-center justify-center rounded-lg bg-coin-700 px-4 py-2 text-sm font-semibold text-white hover:bg-coin-800 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:bg-coin-600 dark:hover:bg-coin-500 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-900"
+              >
+                Filter
+              </button>
+              <button
+                onClick={reset}
+                className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-900"
+              >
+                Reset
+              </button>
             </div>
-
-            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-x-auto">
-              <table className="min-w-[980px] w-full text-sm">
-                <thead className="bg-gray-50 dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800">
-                  <tr>
-                    <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Date
-                    </th>
-                    <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Vehicle
-                    </th>
-                    <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Type
-                    </th>
-                    <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Vendor
-                    </th>
-                    <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Cost
-                    </th>
-                    <th className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Down Time (hrs)
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                  {rows.map((r) => (
-                    <tr key={r.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                      <td className="px-4 py-2 text-gray-900 dark:text-gray-100">{r.date}</td>
-                      <td className="px-4 py-2 text-gray-700 dark:text-gray-300">
-                        {r.vehicle?.tag || '-'} {r.vehicle?.name ? `• ${r.vehicle.name}` : ''}
-                      </td>
-                      <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{r.type || '-'}</td>
-                      <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{r.vendor || '-'}</td>
-                      <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{r.cost ?? '-'}</td>
-                      <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{r.down_time_hours ?? '-'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!Array.isArray(logs) && (logs?.meta?.last_page ?? 1) > 1 && (
-                <div className="bg-gray-50 dark:bg-gray-950 px-4 py-3 flex flex-wrap justify-center gap-2 border-t border-gray-200 dark:border-gray-800">
-                  {links.map((link, idx) => (
-                    <a
-                      key={idx}
-                      href={link.url || '#'}
-                      className={`px-3 py-1 rounded text-xs ${link.active ? 'bg-red-600 text-white' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
-                      dangerouslySetInnerHTML={{ __html: link.label }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <CreateMaintenanceModal open={openCreate} onClose={() => setOpenCreate(false)} vehicles={vehicles || []} />
           </div>
         </div>
+
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+          {rows.length ? (
+            <Table className="min-w-[980px] w-full text-sm">
+              <TableHeader className="bg-gray-50 dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800">
+                <TableRow>
+                  <TableHead className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                    Date
+                  </TableHead>
+                  <TableHead className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                    Vehicle
+                  </TableHead>
+                  <TableHead className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                    Type
+                  </TableHead>
+                  <TableHead className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                    Vendor
+                  </TableHead>
+                  <TableHead className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                    Cost
+                  </TableHead>
+                  <TableHead className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                    Down Time (hrs)
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">
+                {rows.map((r) => (
+                  <TableRow key={r.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                    <TableCell className="px-4 py-2 text-gray-900 dark:text-gray-100">{r.date}</TableCell>
+                    <TableCell className="px-4 py-2 text-gray-700 dark:text-gray-300">
+                      {r.vehicle?.tag || '-'} {r.vehicle?.name ? `• ${r.vehicle.name}` : ''}
+                    </TableCell>
+                    <TableCell className="px-4 py-2 text-gray-700 dark:text-gray-300">{r.type || '-'}</TableCell>
+                    <TableCell className="px-4 py-2 text-gray-700 dark:text-gray-300">{r.vendor || '-'}</TableCell>
+                    <TableCell className="px-4 py-2 text-gray-700 dark:text-gray-300">{r.cost ?? '-'}</TableCell>
+                    <TableCell className="px-4 py-2 text-gray-700 dark:text-gray-300">
+                      {r.down_time_hours ?? '-'}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <EmptyState
+              title={vehicleId ? 'No maintenance logs match this vehicle' : 'No maintenance logs yet'}
+              description={
+                vehicleId
+                  ? 'Choose another vehicle or clear the filter to see all maintenance activity.'
+                  : 'Create a maintenance log to document repairs, costs and downtime.'
+              }
+              action={
+                vehicleId ? (
+                  <button
+                    type="button"
+                    onClick={reset}
+                    className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-900"
+                  >
+                    Clear filters
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setOpenCreate(true)}
+                    className="rounded-lg bg-coin-700 px-4 py-2 text-sm font-semibold text-white hover:bg-coin-800 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:bg-coin-600 dark:hover:bg-coin-500 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-900"
+                  >
+                    New Maintenance Log
+                  </button>
+                )
+              }
+            />
+          )}
+          {!Array.isArray(logs) && (logs?.meta?.last_page ?? 1) > 1 && (
+            <div className="bg-gray-50 dark:bg-gray-950 px-4 py-3 flex flex-wrap justify-center gap-2 border-t border-gray-200 dark:border-gray-800">
+              {links.map((link, idx) => (
+                <a
+                  key={idx}
+                  href={link.url || '#'}
+                  className={`px-3 py-1 rounded text-xs ${link.active ? 'bg-red-600 text-white' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
+                  dangerouslySetInnerHTML={{ __html: link.label }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <CreateMaintenanceModal open={openCreate} onClose={() => setOpenCreate(false)} vehicles={vehicles || []} />
       </PageContainer>
     </AuthenticatedLayout>
   );

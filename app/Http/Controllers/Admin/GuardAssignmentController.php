@@ -13,6 +13,8 @@ class GuardAssignmentController extends Controller
 {
     public function index(): \Inertia\Response
     {
+        $this->authorize('viewAny', Guard::class);
+
         $guards = Guard::with(['supervisor', 'currentAssignment.clientSite.client'])
             ->where('status', 'active')
             ->orderBy('name')
@@ -31,6 +33,8 @@ class GuardAssignmentController extends Controller
 
     public function assignToSupervisor(Request $request): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('assign', Guard::class);
+
         $validated = $request->validate([
             'guard_ids' => 'required|array',
             'guard_ids.*' => 'exists:guards,id',
@@ -54,6 +58,8 @@ class GuardAssignmentController extends Controller
 
     public function unassignFromSupervisor(Request $request): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('assign', Guard::class);
+
         $validated = $request->validate([
             'guard_ids' => 'required|array',
             'guard_ids.*' => 'exists:guards,id',
@@ -69,6 +75,8 @@ class GuardAssignmentController extends Controller
 
     public function assignToSite(Request $request): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('assign', Guard::class);
+
         $validated = $request->validate([
             'guard_id' => 'required|exists:guards,id',
             'client_site_id' => ['required', Rule::exists('client_sites', 'id')->whereNull('deleted_at')],
@@ -105,6 +113,8 @@ class GuardAssignmentController extends Controller
 
     public function unassignFromSite(Request $request): \Illuminate\Http\RedirectResponse
     {
+        $this->authorize('assign', Guard::class);
+
         $validated = $request->validate([
             'guard_id' => 'required|exists:guards,id',
         ]);

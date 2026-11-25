@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from '@inertiajs/react';
 import IconMapper from '@/Components/IconMapper';
+import { safeRoute } from '@/utils/route';
 
 interface UserSectionProps {
   user?: { name?: string; id?: number | string } | null;
@@ -9,6 +10,7 @@ interface UserSectionProps {
   showSuperAdmin?: boolean;
   superAdminRoute?: string;
   getInitials?: (name: string) => string;
+  variant?: 'default' | 'admin' | 'control-room' | 'finance' | 'hr';
 }
 
 export default function UserSection({
@@ -18,6 +20,7 @@ export default function UserSection({
   showSuperAdmin = false,
   superAdminRoute,
   getInitials,
+  variant = 'default',
 }: UserSectionProps) {
   const defaultGetInitials = (name: string): string => {
     const parts = name.split(' ');
@@ -29,31 +32,65 @@ export default function UserSection({
 
   const initialsFn = getInitials || defaultGetInitials;
   const initials = user?.name ? initialsFn(user.name) : user?.name?.charAt(0) || 'U';
+  const isLightVariant = variant !== 'default';
+  const isHrVariant = variant === 'hr';
 
   return (
-    <div className="flex-shrink-0 border-t border-red-800 dark:border-gray-800 p-4 bg-red-900 dark:bg-gray-950">
+    <div
+      className={`flex-shrink-0 border-t p-4 ${
+        isLightVariant
+          ? 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950'
+          : 'border-red-800 bg-red-900 dark:border-gray-800 dark:bg-gray-950'
+      }`}
+    >
       <div className="flex items-center gap-3 mb-3">
-        <div className="w-10 h-10 rounded-full bg-red-800 dark:bg-gray-800 border-2 border-red-700 dark:border-gray-700 flex items-center justify-center text-white font-semibold text-sm">
+        <div
+          className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-sm font-semibold ${
+            isLightVariant
+              ? isHrVariant
+                ? 'border-amber-100 bg-amber-50 text-amber-950 dark:border-gray-700 dark:bg-gray-800 dark:text-white'
+                : 'border-red-100 bg-red-50 text-red-950 dark:border-gray-700 dark:bg-gray-800 dark:text-white'
+              : 'border-red-700 bg-red-800 text-white dark:border-gray-700 dark:bg-gray-800'
+          }`}
+        >
           {initials}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-white truncate">{user?.name}</p>
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs border font-medium bg-red-500/20 text-red-200 border-red-500/30">
+          <p
+            className={`truncate text-sm font-semibold ${
+              isLightVariant ? 'text-gray-900 dark:text-white' : 'text-white'
+            }`}
+          >
+            {user?.name}
+          </p>
+          <span
+            className={`inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium ${
+              isLightVariant
+                ? isHrVariant
+                  ? 'border-amber-100 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200'
+                  : 'border-red-100 bg-red-50 text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200'
+                : 'border-red-500/30 bg-red-500/20 text-red-200'
+            }`}
+          >
             {roleDisplay}
           </span>
         </div>
       </div>
       <div className="flex items-center gap-2">
         <Link
-          href={route(profileRoute)}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-gray-800 px-3 py-2 text-xs font-medium text-white hover:bg-gray-700 transition-colors"
+          href={safeRoute(profileRoute)}
+          className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+            isLightVariant
+              ? 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700'
+              : 'bg-gray-800 text-white hover:bg-gray-700'
+          }`}
         >
           <IconMapper name="User" size={14} />
           Profile
         </Link>
         {showSuperAdmin && superAdminRoute && (
           <Link
-            href={route(superAdminRoute)}
+            href={safeRoute(superAdminRoute)}
             className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-amber-600 px-3 py-2 text-xs font-medium text-white hover:bg-amber-500 transition-colors"
           >
             <IconMapper name="Shield" size={14} />
@@ -61,10 +98,12 @@ export default function UserSection({
           </Link>
         )}
         <Link
-          href={route('logout')}
+          href={safeRoute('logout')}
           method="post"
           as="button"
-          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-red-700 px-3 py-2 text-xs font-medium text-white hover:bg-red-600 transition-colors"
+          className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-white transition-colors ${
+            isLightVariant ? 'bg-red-800 hover:bg-red-700' : 'bg-red-700 hover:bg-red-600'
+          }`}
         >
           <IconMapper name="LogOut" size={14} />
           Logout

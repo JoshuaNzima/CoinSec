@@ -117,9 +117,6 @@ Route::prefix('finance')->name('finance.')->group(function () {
                 Route::resource('invoices', InvoiceController::class);
             });
 
-            // Budget Management
-            Route::resource('budgets', BudgetController::class);
-
             // Payroll
             Route::get('payroll', [PayrollRunController::class, 'index'])->name('payroll.index');
             Route::middleware(['role:super_admin|finance_officer|accountant|finance|accounting|finance_manager'])->group(function () {
@@ -165,18 +162,24 @@ Route::prefix('finance')->name('finance.')->group(function () {
                 Route::delete('/{entry}', [PettyCashController::class, 'destroy'])->name('destroy');
             });
 
-            // Approval Management (admins only)
-            Route::middleware(['role:super_admin|admin'])->group(function () {
-                Route::get('approvals', [ApprovalController::class, 'index'])
-                    ->name('approvals.index');
-                Route::post('approvals', [ApprovalController::class, 'store'])
-                    ->name('approvals.store');
-                Route::get('approvals/{approval}', [ApprovalController::class, 'show'])
-                    ->name('approvals.show');
-                Route::post('approvals/{approval}/approve', [ApprovalController::class, 'approve'])
-                    ->name('approvals.approve');
-                Route::post('approvals/{approval}/reject', [ApprovalController::class, 'reject'])
-                    ->name('approvals.reject');
-            });
         });
+
+    Route::middleware([
+        'auth',
+        'role:super_admin|admin|finance_officer|accountant|finance|accounting|finance_manager|asset_manager|guard|client',
+    ])->resource('budgets', BudgetController::class);
+
+    // Keep administrator access scoped to approval workflows, not the full Finance module.
+    Route::middleware(['auth', 'role:super_admin|admin'])->group(function () {
+        Route::get('approvals', [ApprovalController::class, 'index'])
+            ->name('approvals.index');
+        Route::post('approvals', [ApprovalController::class, 'store'])
+            ->name('approvals.store');
+        Route::get('approvals/{approval}', [ApprovalController::class, 'show'])
+            ->name('approvals.show');
+        Route::post('approvals/{approval}/approve', [ApprovalController::class, 'approve'])
+            ->name('approvals.approve');
+        Route::post('approvals/{approval}/reject', [ApprovalController::class, 'reject'])
+            ->name('approvals.reject');
+    });
 });

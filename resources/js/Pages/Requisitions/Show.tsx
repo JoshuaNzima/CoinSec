@@ -26,7 +26,8 @@ const badgeColors: Record<string, string> = {
   pending_disbursement: 'bg-indigo-500/20 text-indigo-200 border border-indigo-500/40',
   pending_funding: 'bg-amber-500/20 text-amber-200 border border-amber-500/40',
   disbursed: 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/40',
-  expired: 'bg-gray-700/40 text-gray-300 border border-gray-600',
+  expired:
+    'bg-gray-100 text-gray-800 border border-gray-200 dark:bg-gray-700/40 dark:text-gray-300 dark:border-gray-600',
 };
 
 export default function RequisitionShow({ requisition, budgets }: RequisitionShowProps) {
@@ -35,6 +36,10 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
   const isAdmin = roles.includes('admin') || roles.includes('super_admin');
   const isAssetManager = roles.includes('asset_manager') || roles.includes('assets_manager');
   const isOwner = String(auth.user.id) === String(requisition.requested_by);
+  const isFinanceUser = roles.some((role) =>
+    ['finance_officer', 'accountant', 'finance', 'accounting', 'finance_manager'].includes(role),
+  );
+  const canManageOwnRequest = isOwner && !isFinanceUser;
   const statusIs = (s: string) => String(s || '').toLowerCase();
 
   const [showResubmitForm, setShowResubmitForm] = React.useState(false);
@@ -100,28 +105,28 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
         />
 
         <div className="space-y-4">
-          <section className="bg-gray-900/80 border border-gray-800/80 rounded-xl p-4 sm:p-5">
-            <h2 className="text-sm font-semibold text-gray-200 mb-3">Details</h2>
-            <div className="space-y-3 text-sm text-gray-300">
+          <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-5">
+            <h2 className="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">Details</h2>
+            <div className="space-y-3 text-sm text-gray-700 dark:text-gray-300">
               <div>
-                <p className="text-xs uppercase tracking-wide text-gray-500 mb-1">Description</p>
+                <p className="mb-1 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Description</p>
                 <p className="whitespace-pre-wrap break-words">
                   {requisition.description || 'No description provided.'}
                 </p>
               </div>
               {requisition.category && (
                 <div>
-                  <p className="text-xs uppercase tracking-wide text-gray-500 mb-1">Category</p>
+                  <p className="mb-1 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Category</p>
                   <p className="break-words capitalize">{String(requisition.category).replace('_', ' ')}</p>
                 </div>
               )}
               <div>
-                <p className="text-xs uppercase tracking-wide text-gray-500 mb-1">Budget</p>
+                <p className="mb-1 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Budget</p>
                 <p className="break-words">{requisition.budget?.name ?? 'Unassigned'}</p>
               </div>
               {requisition.amount != null && (
                 <div>
-                  <p className="text-xs uppercase tracking-wide text-gray-500 mb-1">Amount</p>
+                  <p className="mb-1 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Amount</p>
                   <p className="break-words">{formatCurrencyMWK(requisition.amount)}</p>
                 </div>
               )}
@@ -129,29 +134,29 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
           </section>
 
           {(requisition.notes_admin || requisition.notes_disbursement) && (
-            <section className="bg-gray-900/80 border border-gray-800/80 rounded-xl p-4 sm:p-5 space-y-4">
-              <h2 className="text-sm font-semibold text-gray-200">Workflow notes</h2>
+            <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-5">
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Workflow notes</h2>
 
               {requisition.notes_admin && (
-                <div className="text-sm text-gray-300">
-                  <p className="text-xs uppercase tracking-wide text-gray-500 mb-1">Admin notes</p>
+                <div className="text-sm text-gray-700 dark:text-gray-300">
+                  <p className="mb-1 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Admin notes</p>
                   <p className="whitespace-pre-wrap break-words">{requisition.notes_admin}</p>
                 </div>
               )}
 
               {requisition.notes_disbursement && (
-                <div className="text-sm text-gray-300">
-                  <p className="text-xs uppercase tracking-wide text-gray-500 mb-1">Disbursement notes</p>
+                <div className="text-sm text-gray-700 dark:text-gray-300">
+                  <p className="mb-1 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Disbursement notes</p>
                   <p className="whitespace-pre-wrap break-words">{requisition.notes_disbursement}</p>
                 </div>
               )}
             </section>
           )}
 
-          <section className="bg-gray-900/80 border border-gray-800/80 rounded-xl p-4 sm:p-5">
-            <h2 className="text-sm font-semibold text-gray-200 mb-3">Actions</h2>
+          <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-5">
+            <h2 className="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">Actions</h2>
             <div className="space-y-4">
-              {isOwner && statusIs(requisition.status) === 'needs_revision' && (
+              {canManageOwnRequest && statusIs(requisition.status) === 'needs_revision' && (
                 <div className="space-y-2">
                   <button
                     type="button"
@@ -165,7 +170,7 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
-                        resubmitForm.post(route('requisitions.resubmit', requisition.id), {
+                        resubmitForm.post(safeRoute('requisitions.resubmit', requisition.id), {
                           preserveScroll: true,
                           onSuccess: () => setShowResubmitForm(false),
                         });
@@ -177,6 +182,7 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
                         value={resubmitForm.data.budget_id}
                         onChange={(value) => resubmitForm.setData('budget_id', value)}
                         error={resubmitForm.errors?.budget_id}
+                        required={false}
                       />
                       <div>
                         <label className="block text-xs font-medium text-gray-300 mb-1">Title</label>
@@ -253,7 +259,7 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
                 </div>
               )}
 
-              {isOwner && statusIs(requisition.status) === 'pending_admin' && (
+              {canManageOwnRequest && statusIs(requisition.status) === 'pending_admin' && (
                 <div className="space-y-2">
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -267,7 +273,7 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
                       type="button"
                       onClick={() => {
                         if (window.confirm('Delete this requisition? This cannot be undone.')) {
-                          router.delete(route('requisitions.destroy', requisition.id), {
+                          router.delete(safeRoute('requisitions.destroy', requisition.id), {
                             preserveScroll: true,
                             onSuccess: () => router.visit(safeRoute('requisitions.index')),
                           });
@@ -282,7 +288,7 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
-                        editForm.put(route('requisitions.update', requisition.id), {
+                        editForm.put(safeRoute('requisitions.update', requisition.id), {
                           preserveScroll: true,
                           onSuccess: () => setShowEditForm(false),
                         });
@@ -294,6 +300,7 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
                         value={editForm.data.budget_id}
                         onChange={(value) => editForm.setData('budget_id', value)}
                         error={editForm.errors?.budget_id}
+                        required={false}
                       />
                       <div>
                         <label className="block text-xs font-medium text-gray-300 mb-1">Category</label>
@@ -411,7 +418,7 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
                     <button
                       type="button"
                       onClick={() =>
-                        adminForm.post(route('requisitions.approve', requisition.id), {
+                        adminForm.post(safeRoute('requisitions.approve', requisition.id), {
                           preserveScroll: true,
                         })
                       }
@@ -423,7 +430,7 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
                     <button
                       type="button"
                       onClick={() =>
-                        adminForm.post(route('requisitions.decline', requisition.id), {
+                        adminForm.post(safeRoute('requisitions.decline', requisition.id), {
                           preserveScroll: true,
                         })
                       }
@@ -440,7 +447,7 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    disburseForm.post(route('requisitions.disburse', requisition.id), {
+                    disburseForm.post(safeRoute('requisitions.disburse', requisition.id), {
                       preserveScroll: true,
                     });
                   }}
@@ -473,7 +480,10 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
                 </form>
               )}
 
-              {!isOwner && !isAdmin && !isAssetManager && (
+              {isFinanceUser && (
+                <p className="text-xs text-gray-500">Finance access is read-only. Admins handle approvals.</p>
+              )}
+              {!isOwner && !isAdmin && !isAssetManager && !isFinanceUser && (
                 <p className="text-xs text-gray-500">No actions available for your role on this requisition.</p>
               )}
             </div>

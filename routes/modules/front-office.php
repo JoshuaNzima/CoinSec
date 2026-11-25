@@ -6,6 +6,7 @@ use App\Http\Controllers\FrontOffice\VisitorController;
 use App\Http\Controllers\FrontOffice\MessageController;
 use App\Http\Controllers\FrontOffice\ProfileController;
 use App\Http\Controllers\FrontOffice\RequisitionController;
+use App\Http\Controllers\Requisitions\RequisitionController as SharedRequisitionController;
 use App\Http\Controllers\FrontOffice\TaskController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,7 +33,7 @@ Route::middleware(['auth'])
                 
                 // Requisitions - All users can view and create
                 Route::get('/requisitions', [RequisitionController::class, 'index'])->name('requisitions.index');
-                Route::post('/requisitions', [RequisitionController::class, 'store'])->name('requisitions.store');
+                Route::post('/requisitions', [SharedRequisitionController::class, 'store'])->name('requisitions.store');
                 Route::get('/requisitions/{requisition}', [RequisitionController::class, 'show'])->name('requisitions.show');
             });
 

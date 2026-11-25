@@ -130,7 +130,7 @@ export function getControlRoomSections(ctx: LayoutContext): NavSection[] {
           } satisfies NavItem,
         ]
       : []),
-    { name: 'Budgets', href: safeRoute('budgets.index'), icon: <IconMapper name="PieChart" size={20} /> },
+    { name: 'Budget Requests', href: safeRoute('budgets.index'), icon: <IconMapper name="PieChart" size={20} /> },
   ];
 
   return [

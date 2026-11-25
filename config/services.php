@@ -39,8 +39,8 @@ return [
         'enabled' => (bool) env('WHATSAPP_ENABLED', false),
         'providers' => array_filter(array_map('trim', explode(',', (string) env('WHATSAPP_PROVIDERS', 'meta')))),
         'meta' => [
-            'token' => env('WHATSAPP_META_TOKEN'),
-            'phone_number_id' => env('WHATSAPP_META_PHONE_NUMBER_ID'),
+            'token' => env('WHATSAPP_META_TOKEN', env('WHATSAPP_TOKEN')),
+            'phone_number_id' => env('WHATSAPP_META_PHONE_NUMBER_ID', env('WHATSAPP_PHONE_ID')),
             'api_version' => env('WHATSAPP_META_API_VERSION', 'v20.0'),
         ],
         'twilio' => [

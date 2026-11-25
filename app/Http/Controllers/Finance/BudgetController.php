@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Finance;
 
 use App\Models\Budget;
+use App\Models\PettyCashEntry;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class BudgetController extends Controller
@@ -15,6 +17,8 @@ class BudgetController extends Controller
      */
     public function index(Request $request)
     {
+        $this->authorize('viewAny', Budget::class);
+
         $fiscalYear = (int) $request->input('fiscal_year', now()->year);
         $query = Budget::with('user')
             ->orderBy('fiscal_year', 'desc')
@@ -33,27 +37,15 @@ class BudgetController extends Controller
             $query->byStatus($request->status);
         }
 
+        $summaryBudgets = (clone $query)->get();
         $budgets = $query->paginate(20);
 
         // Calculate summary
-        $activeBudgets = Budget::active()->byFiscalYear($fiscalYear)->get();
         $summary = [
-            'total_budgeted' => (float) $activeBudgets->sum('budgeted_amount'),
-            'total_spent' => (float) $activeBudgets->sum(fn (Budget $budget) => $budget->getTotalSpent()),
-            'total_committed' => (float) $activeBudgets->sum(fn (Budget $budget) => $budget->getTotalCommitted()),
-            'budgets_exceeded' => $activeBudgets->filter(fn (Budget $budget) => $budget->isExceeded())->count(),
-        ];
-
-        $expenseCategories = [
-            'general',
-            'office_supplies',
-            'travel',
-            'meals',
-            'utilities',
-            'maintenance',
-            'marketing',
-            'equipment',
-            'other',
+            'total_budgeted' => (float) $summaryBudgets->sum('budgeted_amount'),
+            'total_spent' => (float) $summaryBudgets->sum(fn (Budget $budget) => $budget->getTotalSpent()),
+            'total_committed' => (float) $summaryBudgets->sum(fn (Budget $budget) => $budget->getTotalCommitted()),
+            'budgets_exceeded' => $summaryBudgets->filter(fn (Budget $budget) => $budget->isExceeded())->count(),
         ];
 
         return Inertia::render('Finance/Budgets/Index', [
@@ -64,7 +56,7 @@ class BudgetController extends Controller
                 'status' => $request->status,
             ],
             'years' => range(now()->year - 3, now()->year + 1),
-            'categories' => $expenseCategories,
+            'categories' => Budget::CATEGORIES,
             'currentYear' => now()->year,
         ]);
     }
@@ -74,6 +66,8 @@ class BudgetController extends Controller
      */
     public function create()
     {
+        $this->authorize('create', Budget::class);
+
         // Deprecated: redirect to index with modal trigger
         return redirect()->route('finance.budgets.index', ['show_add' => 1]);
     }
@@ -83,9 +77,11 @@ class BudgetController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorize('create', Budget::class);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'category' => 'required|string',
+            'category' => ['required', Rule::in(Budget::CATEGORIES)],
             'budgeted_amount' => 'required|numeric|min:0.01',
             'fiscal_year' => 'required|integer|min:2000|max:2100',
             'fiscal_month' => 'nullable|integer|min:1|max:12',
@@ -112,10 +108,13 @@ class BudgetController extends Controller
      */
     public function show(Budget $budget)
     {
-        $budget->load('user');
+        $this->authorize('view', $budget);
+
+        $budget->load(['user', 'budgetRequest.requestedBy']);
 
         return Inertia::render('Finance/Budgets/Show', [
             'budget' => $budget,
+            'categories' => Budget::CATEGORIES,
             'spent' => $budget->getTotalSpent(),
             'remaining' => $budget->getRemainingBudget(),
             'committed' => $budget->getTotalCommitted(),
@@ -132,21 +131,9 @@ class BudgetController extends Controller
     {
         $this->authorize('update', $budget);
 
-        $expenseCategories = [
-            'general',
-            'office_supplies',
-            'travel',
-            'meals',
-            'utilities',
-            'maintenance',
-            'marketing',
-            'equipment',
-            'other',
-        ];
-
         return Inertia::render('Finance/Budgets/Edit', [
             'budget' => $budget,
-            'categories' => $expenseCategories,
+            'categories' => Budget::CATEGORIES,
         ]);
     }
 
@@ -159,7 +146,7 @@ class BudgetController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'category' => 'required|string',
+            'category' => ['required', Rule::in(Budget::CATEGORIES)],
             'budgeted_amount' => 'required|numeric|min:0.01',
             'fiscal_year' => 'required|integer|min:2000|max:2100',
             'fiscal_month' => 'nullable|integer|min:1|max:12',
@@ -170,10 +157,15 @@ class BudgetController extends Controller
         if (
             ((int) $validated['fiscal_year'] !== (int) $budget->fiscal_year
                 || ($validated['fiscal_month'] ?? null) != $budget->fiscal_month)
-            && ($budget->expenses()->exists() || $budget->requisitions()->exists())
+            && (
+                $budget->expenses()->exists()
+                || $budget->requisitions()->exists()
+                || $budget->budgetRequest()->exists()
+                || PettyCashEntry::where('budget_id', $budget->id)->exists()
+            )
         ) {
             return back()->withErrors([
-                'fiscal_year' => 'The fiscal period cannot change while expenses or requisitions are assigned to this budget.',
+                'fiscal_year' => 'The fiscal period cannot change while requests, expenses, requisitions, or petty-cash entries are linked to this budget.',
             ]);
         }
 
@@ -190,18 +182,14 @@ class BudgetController extends Controller
     {
         $this->authorize('delete', $budget);
 
-        if ($budget->expenses()->exists() || $budget->requisitions()->exists()) {
-            return redirect()->route('finance.budgets.index')
-                ->withErrors(['budget' => 'This budget has linked expenses or requisitions and cannot be deleted. Archive it instead.']);
-        }
-
         if (
             $budget->expenses()->exists()
             || $budget->requisitions()->exists()
-            || \App\Models\PettyCashEntry::where('budget_id', $budget->id)->exists()
+            || $budget->budgetRequest()->exists()
+            || PettyCashEntry::where('budget_id', $budget->id)->exists()
         ) {
             return redirect()->route('finance.budgets.index')
-                ->withErrors(['budget' => 'This budget has linked expenses or requisitions and cannot be deleted. Archive it instead.']);
+                ->withErrors(['budget' => 'This budget has linked expenses, requisitions, or petty-cash entries and cannot be deleted. Archive it instead.']);
         }
 
         $budget->delete();

@@ -223,6 +223,7 @@ export default function FrontOfficeRequisitionButton({
               value={data.budget_id}
               onChange={(value) => setData('budget_id', value)}
               error={errors.budget_id}
+              required={false}
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { safeRoute } from '@/utils/route';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import type { PageProps } from '@/types';
 import IconMapper from '@/Components/IconMapper';
 import Modal from '@/Components/Modal';
 import { formatCurrencyMWK as formatCurrency, formatPercent } from '@/Components/format';
@@ -23,6 +24,10 @@ interface Budget {
   };
   created_at: string;
   updated_at: string;
+  budget_request?: {
+    id: number;
+    requested_by?: number | { id: number; name: string };
+  } | null;
 }
 
 interface Props {
@@ -33,7 +38,7 @@ interface Props {
   percentageSpent: number;
   isExceeded: boolean;
   isCriticallyLow: boolean;
-  categories?: string[];
+  categories: string[];
 }
 
 const months = [
@@ -59,18 +64,10 @@ export default function ShowBudget({
   percentageSpent,
   isExceeded,
   isCriticallyLow,
-  categories = [
-    'general',
-    'office_supplies',
-    'travel',
-    'meals',
-    'utilities',
-    'maintenance',
-    'marketing',
-    'equipment',
-    'other',
-  ],
+  categories,
 }: Props) {
+  const roles = usePage<PageProps>().props.auth.user.roles ?? [];
+  const canManageBudgets = roles.includes('admin') || roles.includes('super_admin');
   const [showEditModal, setShowEditModal] = useState(false);
 
   const { data, setData, put, processing, errors } = useForm({
@@ -229,6 +226,20 @@ export default function ShowBudget({
             </div>
 
             {/* Description */}
+            {budget.budget_request && (
+              <div className="border-t border-gray-200 dark:border-gray-800 pt-6">
+                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2 uppercase tracking-wide">
+                  Approval source
+                </h3>
+                <p className="text-sm text-gray-700 dark:text-gray-300">
+                  Created from approved budget request #{budget.budget_request.id}
+                  {typeof budget.budget_request.requested_by === 'object' && budget.budget_request.requested_by?.name
+                    ? ` by ${budget.budget_request.requested_by.name}`
+                    : ''}
+                </p>
+              </div>
+            )}
+
             {budget.description && (
               <div className="border-t border-gray-200 dark:border-gray-800 pt-6">
                 <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2 uppercase tracking-wide">
@@ -256,20 +267,22 @@ export default function ShowBudget({
           </div>
 
           {/* Actions */}
-          <div className="bg-gray-50 dark:bg-gray-950/40 px-6 py-4 border-t border-gray-200 dark:border-gray-800 flex flex-col sm:flex-row gap-3">
-            <button
-              onClick={() => setShowEditModal(true)}
-              className="w-full sm:w-auto inline-flex items-center justify-center rounded-lg bg-coin-700 px-4 py-2 font-medium text-white transition hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
-            >
-              Edit
-            </button>
-            <button
-              onClick={handleDelete}
-              className="w-full sm:w-auto inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2 font-medium text-white transition hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500"
-            >
-              Delete
-            </button>
-          </div>
+          {canManageBudgets && (
+            <div className="bg-gray-50 dark:bg-gray-950/40 px-6 py-4 border-t border-gray-200 dark:border-gray-800 flex flex-col sm:flex-row gap-3">
+              <button
+                onClick={() => setShowEditModal(true)}
+                className="w-full sm:w-auto inline-flex items-center justify-center rounded-lg bg-coin-700 px-4 py-2 font-medium text-white transition hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
+              >
+                Edit
+              </button>
+              <button
+                onClick={handleDelete}
+                className="w-full sm:w-auto inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2 font-medium text-white transition hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500"
+              >
+                Delete
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Info Box */}
@@ -283,7 +296,8 @@ export default function ShowBudget({
           </p>
         </div>
         {/* Edit Budget Modal */}
-        <Modal show={showEditModal} onClose={() => setShowEditModal(false)} maxWidth="2xl">
+        {canManageBudgets && (
+          <Modal show={showEditModal} onClose={() => setShowEditModal(false)} maxWidth="2xl">
           <div className="p-4 sm:p-6 bg-white dark:bg-gray-950">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Edit Budget</h2>
             <form onSubmit={handleEditSubmit} className="space-y-4">
@@ -416,7 +430,8 @@ export default function ShowBudget({
               </div>
             </form>
           </div>
-        </Modal>
+          </Modal>
+        )}
       </PageContainer>
     </AuthenticatedLayout>
   );

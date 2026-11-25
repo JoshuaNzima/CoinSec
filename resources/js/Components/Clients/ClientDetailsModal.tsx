@@ -69,6 +69,7 @@ interface ClientDetailsModalProps {
   supervisors?: Array<{ id: number; name: string; email?: string }>;
   sergeants?: Array<{ id: number; name: string; position?: string }>;
   onClientUpdated?: (client: unknown) => void;
+  canManageSites?: boolean;
 }
 
 function statusBadge(status?: string) {
@@ -90,6 +91,7 @@ export default function ClientDetailsModal({
   services = [],
   zones = [],
   onClientUpdated,
+  canManageSites = false,
 }: ClientDetailsModalProps) {
   const [activeTab, setActiveTab] = useState('overview');
   const [showAddSite, setShowAddSite] = useState(false);
@@ -223,10 +225,12 @@ export default function ClientDetailsModal({
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
                     Sites ({client.sites?.length ?? 0})
                   </h3>
-                  <Button size="sm" onClick={() => setShowAddSite(true)} className="flex items-center gap-1.5">
-                    <IconMapper name="Plus" size={14} />
-                    Add Site
-                  </Button>
+                  {canManageSites && (
+                    <Button size="sm" onClick={() => setShowAddSite(true)} className="flex items-center gap-1.5">
+                      <IconMapper name="Plus" size={14} />
+                      Add Site
+                    </Button>
+                  )}
                 </div>
 
                 {client.sites && Array.isArray(client.sites) && client.sites.length > 0 ? (
@@ -258,7 +262,7 @@ export default function ClientDetailsModal({
                                 {site.zone && <span>Zone: {site.zone?.name ?? site.zone_id}</span>}
                               </div>
                             </div>
-                            <div className="flex items-center gap-1 shrink-0">
+                            {canManageSites && <div className="flex items-center gap-1 shrink-0">
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -277,7 +281,7 @@ export default function ClientDetailsModal({
                               >
                                 <IconMapper name="Trash" size={14} />
                               </Button>
-                            </div>
+                            </div>}
                           </div>
                         </CardContent>
                       </Card>
@@ -288,10 +292,12 @@ export default function ClientDetailsModal({
                     <CardContent className="py-8 text-center">
                       <IconMapper name="MapPin" size={40} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
                       <p className="text-gray-500 dark:text-gray-400">No sites configured for this client.</p>
-                      <Button size="sm" variant="outline" className="mt-3" onClick={() => setShowAddSite(true)}>
-                        <IconMapper name="Plus" size={14} className="mr-1" />
-                        Add Site
-                      </Button>
+                      {canManageSites && (
+                        <Button size="sm" variant="outline" className="mt-3" onClick={() => setShowAddSite(true)}>
+                          <IconMapper name="Plus" size={14} className="mr-1" />
+                          Add Site
+                        </Button>
+                      )}
                     </CardContent>
                   </Card>
                 )}
@@ -417,7 +423,7 @@ export default function ClientDetailsModal({
         </DialogContent>
       </Dialog>
 
-      {showAddSite && (
+      {canManageSites && showAddSite && (
         <AddSiteModal
           open={showAddSite}
           onClose={() => setShowAddSite(false)}
@@ -427,7 +433,7 @@ export default function ClientDetailsModal({
         />
       )}
 
-      {editingSite && (
+      {canManageSites && editingSite && (
         <EditSiteModal
           open={!!editingSite}
           onClose={() => setEditingSite(null)}

@@ -87,20 +87,20 @@ export default function ClientSupport({ auth, client, tickets }: ClientSupportPr
     <ClientLayout title="Support" user={auth?.user}>
       <Head title="Support" />
 
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
         <ClientPageHeader
           title="Support Center"
           subtitle="Get help and submit support tickets"
           icon="Headphones"
           actions={
-            <Button onClick={() => setIsCreateModalOpen(true)} className="bg-white text-red-900 hover:bg-red-50">
+            <Button onClick={() => setIsCreateModalOpen(true)} className="bg-red-900 text-white hover:bg-red-800">
               <IconMapper name="Plus" size={16} className="mr-2" />
               New Ticket
             </Button>
           }
         />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
           {/* Stats */}
           <div className="grid grid-cols-3 gap-3 sm:gap-4">
             <Card className="p-3 sm:p-4 dark:bg-gray-800 dark:border-gray-700">

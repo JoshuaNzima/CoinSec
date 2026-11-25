@@ -26,10 +26,10 @@ export default function ClientGuards(props: Partial<ClientGuardsPageProps>) {
       <ClientLayout title="My Guards" user={auth?.user}>
         <Head title="My Guards" />
 
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
           <ClientPageHeader title="My Guards" subtitle="The team protecting your sites" icon="ShieldCheck" />
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
             <Card className="p-8 text-center dark:bg-gray-800 dark:border-gray-700">
               <div className="flex flex-col items-center gap-4">
                 <div className="p-4 bg-amber-100 dark:bg-amber-900/20 rounded-full">
@@ -55,14 +55,14 @@ export default function ClientGuards(props: Partial<ClientGuardsPageProps>) {
     <ClientLayout title="My Guards" user={auth?.user}>
       <Head title="My Guards" />
 
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
         <ClientPageHeader
           title="My Guards"
           subtitle="The security personnel assigned to and covering your sites"
           icon="ShieldCheck"
         />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
           {/* Overview */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <StatCard

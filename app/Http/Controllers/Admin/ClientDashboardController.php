@@ -18,6 +18,8 @@ class ClientDashboardController extends Controller
      */
     public function index(): \Inertia\Response
     {
+        $this->authorize('viewAny', Client::class);
+
         $currentYear = now()->year;
         $currentMonth = now()->month;
 

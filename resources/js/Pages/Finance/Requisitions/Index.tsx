@@ -1,5 +1,5 @@
 import React, { type FormEvent, useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { formatCurrencyMWK, formatDateMW } from '@/Components/format';
 import { Card, CardContent } from '@/Components/ui/card';
@@ -76,27 +76,7 @@ export default function FinanceRequisitionsIndex({ requisitions, filters }: Prop
       <PageContainer>
         <PageHeader
           title="All Requisitions"
-          description="Read-only view of requisitions across workflow stages, including archived requests."
-          actions={
-            <div className="inline-flex rounded-full bg-gray-100 p-1 dark:bg-gray-800/40">
-              <Link
-                href={safeRoute('finance.requisitions.index', { mode: 'all' })}
-                className="rounded-full bg-coin-700 px-3 py-1.5 text-xs font-medium text-white sm:text-sm dark:bg-coin-600"
-                preserveScroll
-                preserveState
-              >
-                All Requisitions
-              </Link>
-              <Link
-                href={safeRoute('finance.requisitions.index', { mode: 'mine' })}
-                className="rounded-full px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-700/60 sm:text-sm"
-                preserveScroll
-                preserveState
-              >
-                My Requisitions
-              </Link>
-            </div>
-          }
+          description="Read-only view of requisitions across workflow stages, including archived requests. Admins handle approvals."
         />
 
         <form

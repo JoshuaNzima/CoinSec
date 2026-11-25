@@ -97,47 +97,91 @@ Route::middleware(['auth', 'role:admin,super_admin,finance_officer,business_dev,
             Route::delete('/{user}', [\App\Http\Controllers\Admin\ClientUserController::class, 'destroy'])->name('destroy');
         });
 
-        Route::get('/clients/dashboard', [\App\Http\Controllers\Admin\ClientDashboardController::class, 'index'])->name('clients.dashboard');
+        Route::get('/clients/dashboard', [\App\Http\Controllers\Admin\ClientDashboardController::class, 'index'])
+            ->middleware('can:viewAny,App\Models\Client')
+            ->name('clients.dashboard');
         // Clients Management
         Route::prefix('clients')->name('clients.')->group(function () {
-            Route::get('/', [\App\Http\Controllers\Admin\ClientController::class, 'index'])->name('index');
-            Route::post('/', [\App\Http\Controllers\Admin\ClientController::class, 'store'])->name('store');
+            Route::get('/', [\App\Http\Controllers\Admin\ClientController::class, 'index'])
+                ->middleware('can:viewAny,App\Models\Client')
+                ->name('index');
+            Route::post('/', [\App\Http\Controllers\Admin\ClientController::class, 'store'])
+                ->middleware('can:create,App\Models\Client')
+                ->name('store');
             
             // Bulk Import (must come before /{client} route)
-            Route::get('/bulk-import-template', [\App\Http\Controllers\Admin\ClientController::class, 'bulkImportTemplate'])->name('bulk-import-template');
-            Route::post('/bulk-import', [\App\Http\Controllers\Admin\ClientController::class, 'bulkImport'])->name('bulk-import');
+            Route::get('/bulk-import-template', [\App\Http\Controllers\Admin\ClientController::class, 'bulkImportTemplate'])
+                ->middleware('can:create,App\Models\Client')
+                ->name('bulk-import-template');
+            Route::post('/bulk-import', [\App\Http\Controllers\Admin\ClientController::class, 'bulkImport'])
+                ->middleware('can:create,App\Models\Client')
+                ->name('bulk-import');
             
             // Client-specific routes (parameter routes must come after specific routes)
             // Standalone show page removed; use modal instead. Keep JSON and edit routes.
             // JSON API for fetching a single client (used by modal pre-fill)
-            Route::get('/{client}/json', [\App\Http\Controllers\Admin\ClientController::class, 'apiShow'])->name('json');
+            Route::get('/{client}/json', [\App\Http\Controllers\Admin\ClientController::class, 'apiShow'])
+                ->middleware('can:view,client')
+                ->name('json');
             // JSON API for listing all client sites (active), supports optional search and zone filter
-            Route::get('/sites/json', [\App\Http\Controllers\Admin\ClientController::class, 'sitesJson'])->name('sites.json');
+            Route::get('/sites/json', [\App\Http\Controllers\Admin\ClientController::class, 'sitesJson'])
+                ->middleware('can:viewAny,App\Models\Client')
+                ->name('sites.json');
 
             // QR Code helpers for Admin module (must not depend on control-room role middleware)
             Route::get('/sites/{site}/qr-code', [\App\Http\Controllers\ControlRoom\ClientsController::class, 'siteQr'])
+                ->middleware('can:viewAny,App\Models\Client')
                 ->whereNumber('site')
                 ->name('sites.qr');
             Route::get('/sites/{site}/qr-print', [\App\Http\Controllers\ControlRoom\ClientsController::class, 'siteQrPrint'])
+                ->middleware('can:viewAny,App\Models\Client')
                 ->whereNumber('site')
                 ->name('sites.qr-print');
             // Note: edit page removed - use modal via clients.json + EditClientModal on index
-            Route::put('/{client}', [\App\Http\Controllers\Admin\ClientController::class, 'update'])->name('update');
-            Route::delete('/{client}', [\App\Http\Controllers\Admin\ClientController::class, 'destroy'])->name('destroy');
-            Route::post('/{client}/services', [\App\Http\Controllers\Admin\ClientController::class, 'updateServices'])->name('services.update');
+            Route::put('/{client}', [\App\Http\Controllers\Admin\ClientController::class, 'update'])
+                ->middleware('can:update,client')
+                ->name('update');
+            Route::delete('/{client}', [\App\Http\Controllers\Admin\ClientController::class, 'destroy'])
+                ->middleware('can:delete,client')
+                ->name('destroy');
+            Route::post('/{client}/services', [\App\Http\Controllers\Admin\ClientController::class, 'updateServices'])
+                ->middleware('can:update,client')
+                ->name('services.update');
             
             // Sites Management
-            Route::get('/{client}/sites/create', [\App\Http\Controllers\Admin\ClientController::class, 'createSite'])->name('sites.create');
-            Route::post('/{client}/sites', [\App\Http\Controllers\Admin\ClientController::class, 'storeSite'])->name('sites.store');
-            Route::get('/{client}/sites/{site}/json', [\App\Http\Controllers\Admin\ClientController::class, 'siteJson'])->whereNumber('site')->name('sites.show-json');
-            Route::put('/{client}/sites/{site}', [\App\Http\Controllers\Admin\ClientController::class, 'updateSite'])->whereNumber('site')->name('sites.update');
-            Route::delete('/{client}/sites/{site}', [\App\Http\Controllers\Admin\ClientController::class, 'destroySite'])->whereNumber('site')->name('sites.destroy');
-            Route::get('/{client}/sites/deleted/json', [\App\Http\Controllers\Admin\ClientController::class, 'deletedSitesJson'])->name('sites.deleted-json');
-            Route::post('/{client}/sites/{site}/restore', [\App\Http\Controllers\Admin\ClientController::class, 'restoreSite'])->whereNumber('site')->name('sites.restore');
-            Route::post('/sites/bulk-update', [\App\Http\Controllers\Admin\ClientController::class, 'bulkUpdateSites'])->name('sites.bulk-update');
+            Route::get('/{client}/sites/create', [\App\Http\Controllers\Admin\ClientController::class, 'createSite'])
+                ->middleware('can:manageSites,client')
+                ->name('sites.create');
+            Route::post('/{client}/sites', [\App\Http\Controllers\Admin\ClientController::class, 'storeSite'])
+                ->middleware('can:manageSites,client')
+                ->name('sites.store');
+            Route::get('/{client}/sites/{site}/json', [\App\Http\Controllers\Admin\ClientController::class, 'siteJson'])
+                ->middleware('can:view,client')
+                ->whereNumber('site')
+                ->name('sites.show-json');
+            Route::put('/{client}/sites/{site}', [\App\Http\Controllers\Admin\ClientController::class, 'updateSite'])
+                ->middleware('can:manageSites,client')
+                ->whereNumber('site')
+                ->name('sites.update');
+            Route::delete('/{client}/sites/{site}', [\App\Http\Controllers\Admin\ClientController::class, 'destroySite'])
+                ->middleware('can:manageSites,client')
+                ->whereNumber('site')
+                ->name('sites.destroy');
+            Route::get('/{client}/sites/deleted/json', [\App\Http\Controllers\Admin\ClientController::class, 'deletedSitesJson'])
+                ->middleware('can:view,client')
+                ->name('sites.deleted-json');
+            Route::post('/{client}/sites/{site}/restore', [\App\Http\Controllers\Admin\ClientController::class, 'restoreSite'])
+                ->middleware('can:manageSites,client')
+                ->whereNumber('site')
+                ->name('sites.restore');
+            Route::post('/sites/bulk-update', [\App\Http\Controllers\Admin\ClientController::class, 'bulkUpdateSites'])
+                ->middleware('can:manageSites,App\Models\Client')
+                ->name('sites.bulk-update');
             
             // Client status toggle (activate/deactivate)
-            Route::post('/{client}/toggle-status', [\App\Http\Controllers\Admin\ClientController::class, 'toggleStatus'])->name('toggle-status');
+            Route::post('/{client}/toggle-status', [\App\Http\Controllers\Admin\ClientController::class, 'toggleStatus'])
+                ->middleware('can:update,client')
+                ->name('toggle-status');
 
             // Supervisor/Sergeant assignment
             Route::middleware(['role:super_admin'])->group(function () {
@@ -161,8 +205,10 @@ Route::middleware(['auth', 'role:admin,super_admin,finance_officer,business_dev,
         // JSON API for fetching a single guard (used by modal pre-fill)
         Route::get('/guards/{guard}/json', [\App\Http\Controllers\Admin\GuardController::class, 'apiShow'])->name('guards.json');
         // CSV Export for guards (shared with Control Room export implementation)
-        Route::get('/guards/export', [\App\Http\Controllers\ControlRoom\GuardsController::class, 'export'])->name('guards.export');
-        Route::resource('guards', \App\Http\Controllers\Admin\GuardController::class)->except(['create','edit','show']);
+        Route::get('/guards/export', [\App\Http\Controllers\ControlRoom\GuardsController::class, 'export'])
+            ->middleware('can:viewAny,App\Models\Guards\Guard')
+            ->name('guards.export');
+        Route::resource('guards', \App\Http\Controllers\Admin\GuardController::class)->except(['create', 'edit', 'show', 'destroy']);
         // Bulk import guards
         Route::get('/guards/bulk-import-template', [\App\Http\Controllers\Admin\GuardController::class, 'bulkImportTemplate'])->name('guards.bulk-import-template');
         Route::post('/guards/bulk-import', [\App\Http\Controllers\Admin\GuardController::class, 'bulkImport'])->name('guards.bulk-import');

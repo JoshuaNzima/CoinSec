@@ -13,11 +13,8 @@ interface ClientPageHeaderProps {
 }
 
 /**
- * Shared page header banner for the Client Portal.
- *
- * Canonical style (applied consistently across every client page):
- * full-width, sharp-edged banner with the dark red gradient
- * `from-red-900 via-red-800 to-rose-900` + subtle dot pattern.
+ * Shared desktop page header for the Client Portal.
+ * Mobile titles belong in the shared app bar; page actions remain visible below it.
  */
 export default function ClientPageHeader({
   title,
@@ -28,24 +25,29 @@ export default function ClientPageHeader({
   containerClassName = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
 }: ClientPageHeaderProps) {
   return (
-    <div className="bg-gradient-to-br from-red-900 via-red-800 to-rose-900 text-white">
-      <div className={containerClassName}>
-        <div className="py-6">
-          {backLink && <div className="mb-3">{backLink}</div>}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-white/10 rounded-lg backdrop-blur-sm">
-                <IconMapper name={icon} size={24} className="text-white" />
+    <>
+      <div className="hidden border-b border-gray-200 bg-white text-gray-950 dark:border-gray-800 dark:bg-gray-950 dark:text-white sm:block">
+        <div className={containerClassName}>
+          <div className="py-6 lg:py-7">
+            {backLink && <div className="mb-3 text-gray-500 dark:text-gray-400">{backLink}</div>}
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3">
+                <div className="rounded-xl border border-red-100 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/40">
+                  <IconMapper name={icon} size={22} className="text-red-900 dark:text-red-200" />
+                </div>
+                <div className="min-w-0">
+                  <h1 className="text-2xl font-bold tracking-tight text-gray-950 dark:text-white md:text-[28px]">
+                    {title}
+                  </h1>
+                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{subtitle}</p>
+                </div>
               </div>
-              <div>
-                <h1 className="text-2xl md:text-3xl font-bold">{title}</h1>
-                <p className="text-red-100 text-sm mt-0.5">{subtitle}</p>
-              </div>
+              {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
             </div>
-            {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
           </div>
         </div>
       </div>
-    </div>
+      {actions && <div className="px-4 pt-3 sm:hidden">{actions}</div>}
+    </>
   );
 }

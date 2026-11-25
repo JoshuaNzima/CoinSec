@@ -2,6 +2,8 @@ import React from 'react';
 import { Head, useForm, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PushNotificationSettings from '@/Components/Common/PushNotificationSettings';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
@@ -9,7 +11,7 @@ import { safeRoute } from '@/utils/route';
 type TicketPriority = 'low' | 'normal' | 'high' | 'urgent';
 
 const frontDeskFieldClassName =
-  'w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 focus:border-red-500 focus:ring-1 focus:ring-red-500';
+  'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-coin-600 focus:ring-1 focus:ring-coin-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-coin-500 dark:focus:ring-coin-500';
 
 interface Settings {
   visitor_badge_prefix: string;
@@ -42,16 +44,21 @@ export default function FrontDeskSettings({
   return (
     <AuthenticatedLayout header="Front Desk Settings">
       <Head title="Front Desk Settings" />
-      <PageContainer>
-        <PageHeader title={'Front Desk Settings'} />
-        <div className="py-6">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            {/* Push Notifications */}
-            <PushNotificationSettings />
+      <PageContainer className="mx-auto max-w-4xl">
+        <PageHeader
+          title="Front desk settings"
+          description="Set the defaults used when registering visitors and service tickets."
+        />
 
-            <form onSubmit={onSubmit} className="space-y-6">
-              <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">General</h2>
+        <PushNotificationSettings />
+
+        <form onSubmit={onSubmit} className="space-y-4 sm:space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Front desk defaults</CardTitle>
+              <CardDescription>These values prefill new visitor and ticket records.</CardDescription>
+            </CardHeader>
+            <CardContent>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -63,7 +70,7 @@ export default function FrontDeskSettings({
                       onChange={(e) => setData('visitor_badge_prefix', e.target.value)}
                     />
                     {errors.visitor_badge_prefix && (
-                      <p className="text-sm text-red-600 mt-1">{errors.visitor_badge_prefix}</p>
+                      <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.visitor_badge_prefix}</p>
                     )}
                   </div>
                   <div>
@@ -85,7 +92,7 @@ export default function FrontDeskSettings({
                       ))}
                     </select>
                     {errors.default_ticket_priority && (
-                      <p className="text-sm text-red-600 mt-1">{errors.default_ticket_priority}</p>
+                      <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.default_ticket_priority}</p>
                     )}
                   </div>
                   <div className="sm:col-span-2">
@@ -98,7 +105,9 @@ export default function FrontDeskSettings({
                       value={data.working_hours}
                       onChange={(e) => setData('working_hours', e.target.value)}
                     />
-                    {errors.working_hours && <p className="text-sm text-red-600 mt-1">{errors.working_hours}</p>}
+                    {errors.working_hours && (
+                      <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.working_hours}</p>
+                    )}
                   </div>
                   <div className="sm:col-span-2 flex items-center gap-3">
                     <input
@@ -106,27 +115,22 @@ export default function FrontDeskSettings({
                       type="checkbox"
                       checked={!!data.auto_notify_security}
                       onChange={(e) => setData('auto_notify_security', e.target.checked)}
-                      className="h-4 w-4 rounded border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-red-600 focus:ring-2 focus:ring-red-500"
+                      className="h-4 w-4 rounded border-gray-300 bg-white text-coin-600 focus:ring-2 focus:ring-coin-600 dark:border-gray-700 dark:bg-gray-900 dark:text-coin-500 dark:focus:ring-coin-500"
                     />
                     <label htmlFor="notify" className="text-sm text-gray-700 dark:text-gray-300">
                       Auto-notify security on visitor check-in
                     </label>
                   </div>
                 </div>
-              </div>
+            </CardContent>
+          </Card>
 
-              <div className="flex justify-end gap-3">
-                <button
-                  type="submit"
-                  disabled={processing}
-                  className="w-full sm:w-auto px-4 py-2 rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-                >
-                  Save Settings
-                </button>
-              </div>
-            </form>
+          <div className="flex justify-end">
+            <Button type="submit" disabled={processing}>
+              {processing ? 'Saving…' : 'Save settings'}
+            </Button>
           </div>
-        </div>
+        </form>
       </PageContainer>
     </AuthenticatedLayout>
   );

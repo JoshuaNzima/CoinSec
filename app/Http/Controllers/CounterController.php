@@ -144,10 +144,7 @@ class CounterController extends Controller
             $payload['budgets_needs_revision'] = BudgetRequest::where('requested_by', $user->id)
                 ->where('status', 'needs_revision')->count();
             $payload['budgets_pending_admin'] = $user->hasAnyRole(['admin', 'super_admin'])
-                ? BudgetRequest::where('status', 'pending_admin')->count()
-                : 0;
-            $payload['budgets_pending_release'] = $user->hasAnyRole(['finance_officer', 'accountant', 'finance', 'accounting', 'super_admin'])
-                ? BudgetRequest::where('status', 'pending_release')->count()
+                ? BudgetRequest::whereIn('status', ['pending_admin', 'pending_release'])->count()
                 : 0;
         }
 

@@ -12,10 +12,21 @@ class GuardPolicy
      */
     public function viewAny(User $user): bool
     {
-        // allow any authenticated user to see lists (further filtering happens elsewhere)
-        // finance officers can view guards for payroll and invoicing purposes
-        if ($user->hasRole('finance_officer')) return true;
-        return true;
+        return $user->hasAnyRole([
+            'admin',
+            'super_admin',
+            'finance_officer',
+            'supervisor',
+            'sergeant',
+            'zone_commander',
+        ])
+            || $user->hasAnyPermission(['guards.view', 'attendance.view']);
+    }
+
+    public function assign(User $user): bool
+    {
+        return $user->hasAnyRole(['admin', 'super_admin', 'zone_commander'])
+            || $user->hasPermissionTo('guards.assign');
     }
 
     /**

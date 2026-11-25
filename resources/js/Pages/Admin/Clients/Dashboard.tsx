@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
@@ -22,7 +22,7 @@ import {
   AreaChartFixed as AreaChart,
   Area,
 } from '@/Components/ui/recharts-fixed';
-import { PageContainer } from '@/Components/ui/page-container';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
 import type { TooltipValueType } from 'recharts';
@@ -159,12 +159,6 @@ export default function ClientsDashboard({
   incompleteBilling,
   recentPayments,
 }: DashboardProps) {
-  const [currentTime, setCurrentTime] = useState(new Date());
-  useEffect(() => {
-    const t = setInterval(() => setCurrentTime(new Date()), 60000);
-    return () => clearInterval(t);
-  }, []);
-
   const revenueSparkData = revenueTrend.map((p) => p.paid);
   const growthSparkData = clientGrowth.map((p) => p.count);
 
@@ -172,53 +166,28 @@ export default function ClientsDashboard({
     <AuthenticatedLayout header="Clients Dashboard">
       <Head title="Clients Dashboard" />
       <PageContainer>
-        <PageHeader title={"Clients Dashboard"} />
-
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-        {/* ── Hero Header ─────────────────────────────────────────── */}
-        <div className="bg-gradient-to-br from-red-900 via-red-800 to-red-900 text-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-white/10 rounded-lg backdrop-blur-sm">
-                    <IconMapper name="BarChart3" size={24} className="text-white" />
-                  </div>
-                  <div>
-                    <h1 className="text-2xl md:text-3xl font-bold">Clients Analytics</h1>
-                    <p className="text-red-100 text-sm mt-0.5">Revenue, growth & portfolio health</p>
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Button asChild variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
-                  <Link href={safeRoute('admin.clients.index')}>
-                    <IconMapper name="Users" size={18} className="mr-2" />
-                    Client List
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
-                  <Link href={safeRoute('admin.payments.index')}>
-                    <IconMapper name="DollarSign" size={18} className="mr-2" />
-                    Payments
-                  </Link>
-                </Button>
-                <div className="text-right hidden sm:block">
-                  <p className="text-2xl font-mono font-semibold">
-                    {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                  <p className="text-red-200 text-xs">
-                    {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <PageHeader
+          title="Clients Dashboard"
+          description="Monitor revenue, growth, and portfolio health."
+          actions={
+            <>
+              <Button asChild variant="outline">
+                <Link href={safeRoute('admin.clients.index')}>
+                  <IconMapper name="Users" size={16} className="mr-2" />
+                  Client list
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={safeRoute('admin.payments.index')}>
+                  <IconMapper name="DollarSign" size={16} className="mr-2" />
+                  Payments
+                </Link>
+              </Button>
+            </>
+          }
+        />
           {/* ── KPI Row ───────────────────────────────────────────── */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4">
+          <StatGrid columns={6}>
             <StatCard
               icon={<IconMapper name="Users" size={20} />}
               title="Total Clients"
@@ -239,6 +208,7 @@ export default function ClientsDashboard({
               value={kpis.mrr}
               subtitle="Monthly recurring"
               color="emerald"
+              isCurrency
             />
             <StatCard
               icon={<IconMapper name="Wallet" size={20} />}
@@ -246,6 +216,7 @@ export default function ClientsDashboard({
               value={kpis.total_outstanding}
               subtitle={`${kpis.overdue_count} overdue clients`}
               color={kpis.overdue_count > 0 ? 'amber' : 'green'}
+              isCurrency
             />
             <StatCard
               icon={<IconMapper name="Clock" size={20} />}
@@ -260,8 +231,9 @@ export default function ClientsDashboard({
               value={kpis.total_paid}
               subtitle={`${Math.round((kpis.total_paid / (kpis.total_due || 1)) * 100)}% of due`}
               color="cyan"
+              isCurrency
             />
-          </div>
+          </StatGrid>
 
           {/* ── Revenue Trend + Client Growth ─────────────────────── */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -517,9 +489,6 @@ export default function ClientsDashboard({
               </ResponsiveContainer>
             </Card>
           )}
-        </div>
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );

@@ -1,8 +1,9 @@
 import React from 'react';
 import { Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Card, CardContent, CardHeader } from '@/Components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
+import { StatCard } from '@/Components/ui/StatCard';
 import IconMapper from '@/Components/IconMapper';
 import CoverageTrendChart from '@/Components/ControlRoom/CoverageTrendChart';
 import AttendanceChart from '@/Components/ControlRoom/AttendanceChart';
@@ -21,8 +22,9 @@ import {
   Legend,
   Filler,
 } from 'chart.js';
-import { PageContainer } from '@/Components/ui/page-container';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import EmptyState from '@/Components/ui/empty-state';
 
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler);
@@ -91,41 +93,40 @@ export default function AdminControlRoom({ auth = {} as any, stats, recentScans 
     <AuthenticatedLayout header="Control Room" user={auth?.user}>
       <Head title="Admin • Control Room" />
       <PageContainer>
-        <PageHeader title={"Control Room"} />
-
-      <div className="py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-6">Control Room Overview</h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-            {metricsData.map((metric, index) => (
-              <Card
-                key={index}
-                className={`border-l-4 ${
-                  metric.status === 'success'
-                    ? 'border-green-500 dark:border-green-400'
-                    : metric.status === 'warning'
-                      ? 'border-yellow-500 dark:border-yellow-400'
-                      : 'border-red-500 dark:border-red-400'
-                }`}
-              >
-                <CardContent className="py-4">
-                  <div className="text-sm font-medium text-gray-700 dark:text-gray-200">{metric.title}</div>
-                  <div className="mt-1 text-3xl font-semibold text-gray-900 dark:text-white">{metric.value}</div>
-                </CardContent>
-              </Card>
+        <PageHeader title="Control Room" description="Monitor live coverage, incidents, and field activity." />
+          <StatGrid columns={3}>
+            {metricsData.map((metric) => (
+              <StatCard
+                key={metric.title}
+                icon={
+                  <IconMapper
+                    name={metric.title === 'Overall Coverage' ? 'ShieldCheck' : metric.title === 'Active Incidents' ? 'AlertTriangle' : 'Flag'}
+                    size={20}
+                  />
+                }
+                title={metric.title}
+                value={metric.value}
+                subtitle={metric.status === 'success' ? 'Within expected range' : 'Review recommended'}
+                color={metric.status === 'success' ? 'green' : metric.status === 'warning' ? 'amber' : 'red'}
+              />
             ))}
-          </div>
+          </StatGrid>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Card>
               <CardHeader>
-                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">Zone Coverage Status</h3>
+                <CardTitle className="flex items-center gap-2">
+                  <IconMapper name="MapPin" size={20} className="text-coin-500" />
+                  Zone Coverage Status
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {zones.map((zone) => (
-                    <div key={zone.id} className="flex items-center justify-between">
+                {zones.length === 0 ? (
+                  <EmptyState title="No zones available" description="Zone coverage will appear here when zones are configured." />
+                ) : (
+                  <div className="space-y-3">
+                    {zones.map((zone) => (
+                    <div key={zone.id} className="flex items-center justify-between gap-4 rounded-lg border border-gray-200 p-3 dark:border-gray-800">
                       <div>
                         <div className="font-medium text-gray-900 dark:text-gray-100">{zone.name}</div>
                         <div className="text-sm text-gray-600 dark:text-gray-300">
@@ -147,23 +148,26 @@ export default function AdminControlRoom({ auth = {} as any, stats, recentScans 
                       </div>
                     </div>
                   ))}
-                </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">Quick Actions</h3>
-                <div className="space-x-2">
-                  <Button variant="outline" size="sm" onClick={() => setShowCreateTicket(true)}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <IconMapper name="Zap" size={20} className="text-coin-500" />
+                  Quick Actions
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2 sm:flex-row">
+                  <Button variant="outline" onClick={() => setShowCreateTicket(true)}>
                     Create Ticket
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => setShowReportIssue(true)}>
+                  <Button variant="outline" onClick={() => setShowReportIssue(true)}>
                     Report Issue
                   </Button>
-                </div>
-              </CardHeader>
-              <CardContent></CardContent>
+              </CardContent>
             </Card>
           </div>
 
@@ -351,10 +355,13 @@ export default function AdminControlRoom({ auth = {} as any, stats, recentScans 
             </CardContent>
           </Card>
 
-          <div className="grid grid-cols-1 gap-6 mt-6">
+          <div className="grid grid-cols-1 gap-4">
             <Card>
               <CardHeader>
-                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">Weekly Coverage Trends</h3>
+                <CardTitle className="flex items-center gap-2">
+                  <IconMapper name="TrendingUp" size={20} className="text-coin-500" />
+                  Weekly Coverage Trends
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <CoverageTrendChart zones={zones as any} />
@@ -363,16 +370,16 @@ export default function AdminControlRoom({ auth = {} as any, stats, recentScans 
 
             <Card>
               <CardHeader>
-                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">Guard Attendance Overview</h3>
+                <CardTitle className="flex items-center gap-2">
+                  <IconMapper name="Users" size={20} className="text-coin-500" />
+                  Guard Attendance Overview
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <AttendanceChart zones={zones as any} />
               </CardContent>
             </Card>
           </div>
-        </div>
-      </div>
-
       {/* Create Ticket Modal */}
       <Dialog open={showCreateTicket} onOpenChange={setShowCreateTicket}>
         {showCreateTicket && <CreateTicketForm onClose={() => setShowCreateTicket(false)} />}

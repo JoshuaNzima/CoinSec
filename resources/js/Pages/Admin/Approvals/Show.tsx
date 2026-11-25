@@ -3,6 +3,7 @@ import { Head, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { Button } from '@/Components/ui/button';
 import { safeRoute } from '@/utils/route';
 
 
@@ -53,19 +54,19 @@ export default function AdminApprovalsShow({ approval }: Props) {
   return (
     <AuthenticatedLayout header={`Approval #${approval.id}`}>
       <Head title={`Approval #${approval.id}`} />
-      <PageContainer>
-        <PageHeader title={`Approval #${approval.id}`} />
-      <div className="py-6">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <PageContainer className="mx-auto max-w-3xl">
+        <PageHeader
+          title={`Approval #${approval.id}`}
+          description="Review the request details and record an approval decision."
+          actions={
+            <a href={safeRoute('admin.approvals.index')}>
+              <Button variant="outline">Back to approvals</Button>
+            </a>
+          }
+        />
           <div className="rounded-xl border border-gray-200 bg-white shadow-sm shadow-black/5 overflow-hidden dark:border-gray-800 dark:bg-gray-900/60 dark:shadow-none">
             <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-              <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Approval #{approval.id}</h1>
-              <a
-                href={safeRoute('admin.approvals.index')}
-                className="text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200 text-sm focus:outline-none focus:ring-2 focus:ring-coin-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1 -mr-2"
-              >
-                ← Back
-              </a>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Request details</h2>
             </div>
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -137,9 +138,6 @@ export default function AdminApprovalsShow({ approval }: Props) {
               )}
             </div>
           </div>
-        </div>
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );
