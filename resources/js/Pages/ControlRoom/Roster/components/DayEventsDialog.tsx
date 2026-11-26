@@ -62,8 +62,16 @@ export default function DayEventsDialog({ open, date, events, onClose, onSelectE
                 const label = ROSTER_EVENT_KIND_LABEL[event.type];
                 const fill = rosterEventPillClass(event.color);
 
-                if (event.type === 'holiday' || event.type === 'shift') {
+                if (event.type === 'holiday' || event.type === 'shift' || event.type === 'scheduled_off_day') {
                   const isShift = event.type === 'shift';
+                  const offDayReason =
+                    event.meta?.reason === 'default_off_day'
+                      ? 'Recurring weekly off day'
+                      : event.meta?.reason === 'template_off'
+                        ? 'Rota-template off day'
+                        : event.meta?.reason?.startsWith('intent:')
+                          ? 'Dated off-day exception'
+                          : 'Scheduled off day';
                   return (
                     <div key={key} className={`rounded-xl px-4 py-3 text-white ${fill}`}>
                       <div className="flex items-center gap-2 font-semibold">
@@ -79,7 +87,9 @@ export default function DayEventsDialog({ open, date, events, onClose, onSelectE
                             event.meta?.status]
                               .filter(Boolean)
                               .join(' · ')
-                          : `${label} - recorded in the HR leave calendar`}
+                          : event.type === 'scheduled_off_day'
+                            ? offDayReason
+                            : `${label} - recorded in the HR leave calendar`}
                       </div>
                     </div>
                   );

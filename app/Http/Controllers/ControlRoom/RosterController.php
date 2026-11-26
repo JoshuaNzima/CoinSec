@@ -22,6 +22,7 @@ use App\Models\WeeklyRosterPlanEntry;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class RosterController extends Controller
 {
@@ -329,7 +330,9 @@ class RosterController extends Controller
 
         $days = collect(range(0,6))->map(fn($i) => $weekStart->copy()->addDays($i)->toDateString());
 
-        $guardsQuery = Guard::query()->where('status', 'active');
+        $guardsQuery = Guard::query()
+            ->where('status', 'active')
+            ->whereIn('guard_type', ['permanent', 'reliever']);
         
         // When filtering by supervisor, include relievers and standby guards regardless of supervisor
         // because they may not have a supervisor assigned but are needed for relief coverage
@@ -1084,8 +1087,6 @@ class RosterController extends Controller
             'start_time' => ['required','date_format:H:i'],
             'end_time' => ['required','date_format:H:i'],
             'shift_type' => ['nullable','in:day,night'],
-            'include_relievers' => ['nullable','boolean'],
-            'include_standby' => ['nullable','boolean'],
             'zone_id' => ['nullable','integer','exists:zones,id'],
             'supervisor_id' => ['nullable','integer','exists:users,id'],
         ]);
@@ -1094,7 +1095,7 @@ class RosterController extends Controller
         $weekEnd = $weekStart->copy()->endOfWeek(Carbon::SUNDAY);
         $days = collect(range(0,6))->map(fn($i) => $weekStart->copy()->addDays($i)->toDateString());
 
-        $guardsQuery = Guard::query()->where('status', 'active');
+        $guardsQuery = Guard::query()->where('status', 'active')->where('guard_type', 'permanent');
         if (!empty($data['supervisor_id'])) {
             $guardsQuery->where(function ($q) use ($data) {
                 $q->where('supervisor_id', $data['supervisor_id'])
@@ -1106,9 +1107,6 @@ class RosterController extends Controller
         }
 
         $guards = $guardsQuery->orderBy('name')->get(['id','name','employee_id','guard_type']);
-
-        $includeRelievers = !empty($data['include_relievers']);
-        $includeStandby = array_key_exists('include_standby', $data) ? (bool) $data['include_standby'] : true;
 
         $guardIds = $guards->pluck('id');
 
@@ -1137,12 +1135,6 @@ class RosterController extends Controller
         $created = 0; $skipped = 0;
         $offdaySkips = 0; $overlapSkips = 0; $noSiteSkips = 0; $duplicateSkips = 0;
         foreach ($guards as $g) {
-            if (!$includeRelievers && ($g->guard_type === 'reliever')) {
-                continue;
-            }
-            if (!$includeStandby && ($g->guard_type === 'standby')) {
-                continue;
-            }
             $gAssigns = $assignments->get($g->id) ?? collect();
             foreach ($days as $d) {
                 if (!empty($offMap[$g->id][$d])) { $skipped++; $offdaySkips++; continue; }
@@ -1232,17 +1224,17 @@ class RosterController extends Controller
     {
         $data = $request->validate([
             'name' => ['required','string','max:100'],
-            'reliever_guard_id' => ['required','integer','exists:guards,id'],
+            'reliever_guard_id' => [
+                'required',
+                'integer',
+                Rule::exists('guards', 'id')->where('guard_type', 'reliever')->where('status', 'active'),
+                Rule::unique('relief_bundles', 'reliever_guard_id'),
+            ],
             'zone_id' => ['nullable','integer','exists:zones,id'],
             'supervisor_id' => ['nullable','integer','exists:users,id'],
             'site_ids' => ['required','array','min:1','max:6'],
-            'site_ids.*' => ['integer','exists:client_sites,id'],
+            'site_ids.*' => ['integer','distinct','exists:client_sites,id'],
         ]);
-
-        $guard = Guard::findOrFail($data['reliever_guard_id']);
-        if (($guard->guard_type ?? null) !== 'reliever') {
-            return back()->with('error', 'Selected guard is not a reliever.');
-        }
 
         $bundle = ReliefBundle::create([
             'name' => $data['name'],
@@ -1268,17 +1260,17 @@ class RosterController extends Controller
     {
         $data = $request->validate([
             'name' => ['required','string','max:100'],
-            'reliever_guard_id' => ['required','integer','exists:guards,id'],
+            'reliever_guard_id' => [
+                'required',
+                'integer',
+                Rule::exists('guards', 'id')->where('guard_type', 'reliever')->where('status', 'active'),
+                Rule::unique('relief_bundles', 'reliever_guard_id')->ignore($bundle->id),
+            ],
             'zone_id' => ['nullable','integer','exists:zones,id'],
             'supervisor_id' => ['nullable','integer','exists:users,id'],
             'site_ids' => ['required','array','min:1','max:6'],
-            'site_ids.*' => ['integer','exists:client_sites,id'],
+            'site_ids.*' => ['integer','distinct','exists:client_sites,id'],
         ]);
-
-        $guard = Guard::findOrFail($data['reliever_guard_id']);
-        if (($guard->guard_type ?? null) !== 'reliever') {
-            return back()->with('error', 'Selected guard is not a reliever.');
-        }
 
         $bundle->update([
             'name' => $data['name'],

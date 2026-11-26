@@ -1,7 +1,7 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { formatCurrencyMWK, formatDateMW, formatDistanceToNow } from '@/Components/format';
-import RequisitionsLayout from '@/Layouts/RequisitionsLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import type { PageProps } from '@/types';
 import QuickBudgetButton from '@/Components/Budgets/QuickBudgetButton';
 import BudgetViewModal from '@/Components/Budgets/BudgetViewModal';
@@ -80,7 +80,7 @@ export default function BudgetsIndex({ budgets, auth, mode: initialMode, categor
   };
 
   return (
-    <RequisitionsLayout title="Budget Requests">
+    <AuthenticatedLayout header="Budget Requests">
       <Head title="Budget Requests" />
       <PageContainer>
         <PageHeader
@@ -297,6 +297,6 @@ export default function BudgetsIndex({ budgets, auth, mode: initialMode, categor
         />
         <BudgetViewModal open={open} budgetId={selectedId} onClose={() => setOpen(false)} categories={categories} />
       </PageContainer>
-    </RequisitionsLayout>
+    </AuthenticatedLayout>
   );
 }

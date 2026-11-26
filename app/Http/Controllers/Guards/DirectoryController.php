@@ -25,7 +25,8 @@ class DirectoryController extends Controller
         }
         $dir = strtolower((string) $request->input('dir', 'asc')) === 'desc' ? 'desc' : 'asc';
 
-        $guards = Guard::with(['supervisor', 'todayAttendance', 'activeAssignments.clientSite.client'])
+        $guards = Guard::where('status', 'active')
+            ->with(['supervisor', 'todayAttendance', 'activeAssignments.clientSite.client'])
             ->when($request->input('search'), function ($q, $search) {
                 $q->where(function ($qq) use ($search) {
                     $qq->where('name', 'like', "%{$search}%")
@@ -75,6 +76,7 @@ class DirectoryController extends Controller
 
         // Calculate stats for ALL guards (not just paginated)
         $statsQuery = Guard::query()
+            ->where('status', 'active')
             ->when($request->input('search'), function ($q, $search) {
                 $q->where(function ($qq) use ($search) {
                     $qq->where('name', 'like', "%{$search}%")
@@ -120,6 +122,7 @@ class DirectoryController extends Controller
     public function showJson(Request $request, Guard $guard)
     {
         abort_if($request->user()->isClient(), 403);
+        abort_unless(in_array($guard->status, Guard::ACTIVE_STATUSES, true), 404);
 
         $guard->load(['supervisor', 'zone', 'grade', 'activeAssignments', 'assignments.clientSite.client']);
 

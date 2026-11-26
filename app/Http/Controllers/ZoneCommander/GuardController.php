@@ -5,6 +5,7 @@ namespace App\Http\Controllers\ZoneCommander;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use App\Models\Guards\Guard;
 use App\Models\Guards\GuardAssignment;
@@ -46,6 +47,7 @@ class GuardController extends Controller
 			? collect()
 			: Guard::query()
 				->whereIn('id', $guardIds)
+				->where('status', 'active')
 				->orderBy('name')
 				->get([
 					'id',
@@ -114,7 +116,7 @@ class GuardController extends Controller
 		}
 
 		$validated = $request->validate([
-			'guard_id' => ['required', 'integer', 'exists:guards,id'],
+			'guard_id' => ['required', 'integer', Rule::exists('guards', 'id')->where('status', 'active')],
 			'client_site_id' => ['required', 'integer', 'exists:client_sites,id'],
 		]);
 
@@ -190,7 +192,7 @@ class GuardController extends Controller
 		}
 
 		$validated = $request->validate([
-			'guard_id' => ['required', 'integer', 'exists:guards,id'],
+			'guard_id' => ['required', 'integer', Rule::exists('guards', 'id')->where('status', 'active')],
 		]);
 
 		$assignment = GuardAssignment::query()

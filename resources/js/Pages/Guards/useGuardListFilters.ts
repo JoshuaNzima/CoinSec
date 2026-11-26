@@ -91,8 +91,9 @@ export default function useGuardListFilters(initial: Partial<GuardListFilters>, 
         client_id: clientId,
         supervisor_id: supervisorId,
         grade_id: gradeId,
+        view: filters.view,
       }),
-    [search, status, guardType, onDuty, sort, dir, perPage, zoneId, clientId, supervisorId, gradeId],
+    [search, status, guardType, onDuty, sort, dir, perPage, zoneId, clientId, supervisorId, gradeId, filters.view],
   );
 
   const hasFilters =

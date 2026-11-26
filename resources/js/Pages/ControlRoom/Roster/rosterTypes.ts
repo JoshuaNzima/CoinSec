@@ -19,7 +19,7 @@ import type { PageProps } from '@/types';
 // ===================================================================
 
 /** The kinds of calendar event the roster overlay draws. */
-export type RosterEventKind = 'holiday' | 'off_day' | 'shift';
+export type RosterEventKind = 'holiday' | 'off_day' | 'scheduled_off_day' | 'shift';
 
 /** The accent the calendar event pill takes, as the endpoint labels it. */
 export type RosterEventColor = 'red' | 'indigo' | 'blue';

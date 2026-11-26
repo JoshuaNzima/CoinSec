@@ -10,6 +10,7 @@ use App\Models\Guards\Attendance;
 use App\Models\Guards\Guard;
 use App\Models\Guards\ClientSite;
 use App\Models\Guards\GuardAssignment;
+use Illuminate\Validation\Rule;
 
 class AttendanceController extends Controller
 {
@@ -100,7 +101,7 @@ class AttendanceController extends Controller
 	public function checkIn(Request $request)
 	{
 		$validated = $request->validate([
-			'guard_id' => ['required','integer','exists:guards,id'],
+			'guard_id' => ['required', 'integer', Rule::exists('guards', 'id')->where('status', 'active')],
 			'client_site_id' => ['required','integer','exists:client_sites,id'],
 			'notes' => ['nullable','string','max:500'],
 			'time' => ['nullable','date_format:H:i'],
@@ -169,7 +170,7 @@ class AttendanceController extends Controller
 	public function checkOut(Request $request)
 	{
 		$validated = $request->validate([
-			'guard_id' => ['required','integer','exists:guards,id'],
+			'guard_id' => ['required', 'integer', Rule::exists('guards', 'id')->where('status', 'active')],
 			'client_site_id' => ['required','integer','exists:client_sites,id'],
 			'notes' => ['nullable','string','max:500'],
 			'photo' => ['nullable','image','max:5120'],
@@ -228,7 +229,7 @@ class AttendanceController extends Controller
 	public function markPresent(Request $request)
 	{
 		$validated = $request->validate([
-			'guard_id' => ['required','integer','exists:guards,id'],
+			'guard_id' => ['required', 'integer', Rule::exists('guards', 'id')->where('status', 'active')],
 			'client_site_id' => ['nullable','integer','exists:client_sites,id'],
 			'notes' => ['nullable','string','max:500'],
 		]);
@@ -328,7 +329,7 @@ class AttendanceController extends Controller
 	public function markAbsent(Request $request)
 	{
 		$validated = $request->validate([
-			'guard_id' => ['required', 'integer', 'exists:guards,id'],
+			'guard_id' => ['required', 'integer', Rule::exists('guards', 'id')->where('status', 'active')],
 			'notes' => ['nullable', 'string', 'max:500'],
 		]);
 

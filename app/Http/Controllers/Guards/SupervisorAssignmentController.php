@@ -7,6 +7,7 @@ use App\Models\Guards\{Guard, GuardAssignment, ClientSite};
 use App\Services\GuardScopingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class SupervisorAssignmentController extends Controller
@@ -18,6 +19,7 @@ class SupervisorAssignmentController extends Controller
         // Get guards managed by this user (via GuardScopingService)
         $guards = app(GuardScopingService::class)
             ->getManagedGuardQuery($user)
+            ->where('status', 'active')
             ->with(['activeAssignments.clientSite.client'])
             ->orderBy('name')
             ->get()
@@ -57,7 +59,7 @@ class SupervisorAssignmentController extends Controller
     public function assign(Request $request)
     {
         $validated = $request->validate([
-            'guard_id' => 'required|exists:guards,id',
+            'guard_id' => ['required', Rule::exists('guards', 'id')->where('status', 'active')],
             'client_site_id' => 'required|exists:client_sites,id',
             'start_date' => 'required|date',
             'end_date' => 'nullable|date|after:start_date',

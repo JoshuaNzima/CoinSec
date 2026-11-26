@@ -61,6 +61,7 @@ export function toGuardQuery(filters: {
   client_id?: string;
   supervisor_id?: string;
   grade_id?: string;
+  view?: string;
 }): Record<string, string | number> {
   const query: Record<string, string | number> = {};
 
@@ -72,6 +73,7 @@ export function toGuardQuery(filters: {
   if (filters.client_id) query.client_id = filters.client_id;
   if (filters.supervisor_id) query.supervisor_id = filters.supervisor_id;
   if (filters.grade_id) query.grade_id = filters.grade_id;
+  if (filters.view) query.view = filters.view;
 
   query.sort = filters.sort;
   query.dir = filters.dir;

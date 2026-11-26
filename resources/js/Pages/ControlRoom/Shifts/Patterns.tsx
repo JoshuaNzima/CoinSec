@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import React, { useState } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
@@ -10,15 +10,16 @@ import ConfirmDialog from '@/Components/ui/ConfirmDialog';
 import PatternSummaryStats from './components/PatternSummaryStats';
 import PatternCard from './components/PatternCard';
 import PatternFormDialog from './components/PatternFormDialog';
-import AvailabilityPreview from './components/AvailabilityPreview';
 import MaterialiseDialog from './components/MaterialiseDialog';
+import RelieverSiteSetup from './components/RelieverSiteSetup';
 import { patternRoutes } from './patternRoutes';
-import { formatPatternDate, offDayLabel, rotaTemplateLabel } from './patternDisplay';
+import { formatPatternDate, offDayLabel } from './patternDisplay';
+import { shiftRoutes } from './shiftRoutes';
 import type { PageProps } from '@/types';
 import type {
   PatternGuardOption,
-  PatternRotaTemplateOption,
   PatternServerFilters,
+  PatternReliefBundle,
   PatternShiftTemplateOption,
   PatternSiteOption,
   PatternZoneOption,
@@ -29,14 +30,15 @@ import type {
 interface PatternsIndexData {
   patterns?: ShiftPatternRow[];
   guards?: PatternGuardOption[];
+  assignedGuardIds?: number[];
+  relievers?: PatternGuardOption[];
+  standbyGuards?: PatternGuardOption[];
+  reliefBundles?: PatternReliefBundle[];
   shiftTemplates?: PatternShiftTemplateOption[];
   sites?: PatternSiteOption[];
   zones?: PatternZoneOption[];
-  rotaTemplates?: PatternRotaTemplateOption[];
   /** The weekday vocabulary, 0 = Sunday .. 6 = Saturday. */
   weekdays?: string[];
-  /** The shift-type vocabulary. */
-  shiftTypes?: string[];
   filters?: PatternServerFilters;
 }
 
@@ -58,26 +60,23 @@ function todayPlus(days: number): string {
 }
 
 /**
- * The standing shift patterns the roster builds itself from.
+ * The simple shift setup for permanent guards and site lists for relievers.
  *
- * This is the page the weekly roster chore moved to. An operator sets each
- * guard's pattern once - which shift template, which site, from when - and the
- * roster materialises from it (see `GuardShiftScheduler`). The page therefore
- * does three things and no more: it lists the patterns, it lets one be set or
- * edited, the guard's recurring weekly off day can be set in the same form,
- * and it previews the availability each pattern is read against. The
- * `RotaResolver` remains the source of truth, so the page and the scheduler
- * cannot disagree.
+ * Each permanent guard gets one shift time and one recurring weekly off day.
+ * Relievers receive up to six sites, while standby guards are intentionally not
+ * scheduled here.
  */
 export default function Patterns() {
   const {
     patterns = [],
     guards = [],
+    assignedGuardIds = [],
+    relievers = [],
+    standbyGuards = [],
+    reliefBundles = [],
     shiftTemplates = [],
     sites = [],
     zones = [],
-    rotaTemplates = [],
-    shiftTypes = [],
     filters = {},
     flash,
   } = usePage<PatternsPageProps>().props;
@@ -94,26 +93,6 @@ export default function Patterns() {
 
   const [pendingDelete, setPendingDelete] = useState<ShiftPatternRow | null>(null);
   const [deleting, setDeleting] = useState(false);
-
-  const [previewGuardId, setPreviewGuardId] = useState<number | null>(null);
-  const [previewStart, setPreviewStart] = useState<string>(today());
-  const [previewEnd, setPreviewEnd] = useState<string>(todayPlus(13));
-
-  const rotaNamesById = useMemo(() => {
-    const map: Record<number, string> = {};
-    rotaTemplates.forEach((template) => {
-      map[template.id] = template.name;
-    });
-    return map;
-  }, [rotaTemplates]);
-
-  const guardNamesById = useMemo(() => {
-    const map: Record<number, string> = {};
-    guards.forEach((guard) => {
-      map[guard.id] = guard.name;
-    });
-    return map;
-  }, [guards]);
 
   const applyFilters = () => {
     const params: Record<string, string> = {};
@@ -138,16 +117,6 @@ export default function Patterns() {
     setFormOpen(true);
   };
 
-  const previewPattern = (pattern: ShiftPatternRow) => {
-    if (previewGuardId === pattern.guard_id) {
-      setPreviewGuardId(null);
-      return;
-    }
-    setPreviewGuardId(pattern.guard_id);
-    setPreviewStart(pattern.effective_from?.substring(0, 10) || today());
-    setPreviewEnd(todayPlus(13));
-  };
-
   const confirmDelete = () => {
     if (!pendingDelete) return;
     setDeleting(true);
@@ -163,22 +132,28 @@ export default function Patterns() {
   const hasFilters = zoneId !== '' || search.trim() !== '';
 
   return (
-    <AuthenticatedLayout header="Shift Patterns">
-      <Head title="Shift Patterns" />
+    <AuthenticatedLayout header="Shift Setup">
+      <Head title="Shift Setup" />
 
       <div className="space-y-4">
         <PageHeader
-          title="Shift Patterns"
-          description="Set each guard's standing shift once; the roster materialises itself from it."
+          title="Shift Setup"
+          description="Set shift times, choose one shift and a weekly off day for each permanent guard, then assign up to six sites to each reliever."
           actions={
             <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link href={shiftRoutes.index()}>
+                  <IconMapper name="Clock" size={16} className="mr-2" />
+                  Shift times
+                </Link>
+              </Button>
               <Button type="button" variant="outline" onClick={() => setMaterialiseOpen(true)}>
                 <IconMapper name="CalendarCog" size={16} className="mr-2" />
-                Build Roster
+                Build roster now
               </Button>
               <Button type="button" onClick={openCreate}>
                 <IconMapper name="Plus" size={16} className="mr-2" />
-                New Pattern
+                Set guard schedule
               </Button>
             </div>
           }
@@ -245,57 +220,22 @@ export default function Patterns() {
           </CardContent>
         </Card>
 
-        {previewGuardId !== null && (
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Preview from</label>
-                <input
-                  type="date"
-                  className="rounded-md border border-gray-200 bg-white p-1.5 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
-                  value={previewStart}
-                  onChange={(event) => setPreviewStart(event.target.value)}
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">to</label>
-                <input
-                  type="date"
-                  className="rounded-md border border-gray-200 bg-white p-1.5 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
-                  value={previewEnd}
-                  onChange={(event) => setPreviewEnd(event.target.value)}
-                />
-              </div>
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                Previewing {guardNamesById[previewGuardId] ?? `Guard #${previewGuardId}`}
-              </span>
-            </div>
-            <AvailabilityPreview
-              guardIds={[previewGuardId]}
-              guardNames={guardNamesById}
-              start={previewStart}
-              end={previewEnd}
-              onClose={() => setPreviewGuardId(null)}
-            />
-          </div>
-        )}
-
         <Card>
           <CardHeader className="pb-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
                   <IconMapper name="Repeat" size={20} className="text-coin-600 dark:text-coin-400" />
-                  Standing Patterns
+                  Permanent guard schedules
                 </h3>
                 <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-                  {patterns.length} pattern{patterns.length === 1 ? '' : 's'}
+                  {patterns.length} guard{patterns.length === 1 ? '' : 's'} scheduled
                   {hasFilters ? ' matching the current filters' : ''}
                 </p>
               </div>
               <Button type="button" onClick={openCreate} className="text-sm">
                 <IconMapper name="Plus" size={14} className="mr-1.5" />
-                New Pattern
+                Set schedule
               </Button>
             </div>
           </CardHeader>
@@ -305,10 +245,7 @@ export default function Patterns() {
                 <PatternCard
                   key={pattern.id}
                   pattern={pattern}
-                  rotaLabel={rotaTemplateLabel(pattern.rota_template_id, rotaNamesById)}
                   offDayLabel={offDayLabel(pattern.default_off_day)}
-                  isPreviewing={previewGuardId === pattern.guard_id}
-                  onPreview={previewPattern}
                   onEdit={openEdit}
                   onDelete={setPendingDelete}
                 />
@@ -318,7 +255,7 @@ export default function Patterns() {
             {patterns.length === 0 && (
               <EmptyState
                 variant="card"
-                title={hasFilters ? 'No patterns match these filters' : 'No shift patterns yet'}
+                title={hasFilters ? 'No guards match these filters' : 'No guard schedules yet'}
                 description={
                   hasFilters
                     ? 'Clear the filters to see every pattern.'
@@ -333,7 +270,7 @@ export default function Patterns() {
                   ) : (
                     <Button type="button" onClick={openCreate}>
                       <IconMapper name="Plus" size={16} className="mr-2" />
-                      New Pattern
+                      Set schedule
                     </Button>
                   )
                 }
@@ -341,8 +278,6 @@ export default function Patterns() {
             )}
           </CardContent>
         </Card>
-      </div>
-
       <PatternFormDialog
         open={formOpen}
         onClose={() => {
@@ -351,11 +286,37 @@ export default function Patterns() {
         }}
         pattern={editingPattern}
         guards={guards}
+        assignedGuardIds={assignedGuardIds}
         shiftTemplates={shiftTemplates}
-        sites={sites}
-        rotaTemplates={rotaTemplates}
-        shiftTypes={shiftTypes}
       />
+
+      <RelieverSiteSetup relievers={relievers} sites={sites} bundles={reliefBundles} />
+
+      <Card>
+        <CardHeader>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Standby guards</h2>
+        </CardHeader>
+        <CardContent>
+          <p className="mb-3 text-sm text-gray-600 dark:text-gray-400">
+            Standby guards have no standing shift. Assign them when covering an absence or filling a permanent posting.
+          </p>
+          {standbyGuards.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {standbyGuards.map((guard) => (
+                <span
+                  key={guard.id}
+                  className="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200"
+                >
+                  {guard.name}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-gray-500 dark:text-gray-400">No active standby guards.</p>
+          )}
+        </CardContent>
+      </Card>
+      </div>
 
       <MaterialiseDialog
         open={materialiseOpen}

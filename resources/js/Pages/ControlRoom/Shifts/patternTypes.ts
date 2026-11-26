@@ -43,6 +43,7 @@ export interface PatternGuardOption {
 export interface PatternShiftTemplateOption {
   id: number;
   name: string;
+  shift_type: string;
   start_time: string | null;
   end_time: string | null;
 }
@@ -51,6 +52,15 @@ export interface PatternShiftTemplateOption {
 export interface PatternSiteOption {
   id: number;
   name: string;
+}
+
+/** A reliever's saved list of sites for relief assignments. */
+export interface PatternReliefBundle {
+  id: number;
+  name: string;
+  reliever_guard_id: number;
+  reliever_name: string | null;
+  sites: PatternSiteOption[];
 }
 
 /** A zone, as the filter bar lists them. */

@@ -45,6 +45,7 @@ class ReportController extends Controller
             ->count();
 
         $guards = Guard::query()
+            ->where('status', 'active')
             ->select(['id', 'name'])
             ->orderBy('name')
             ->get();

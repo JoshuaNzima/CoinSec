@@ -17,7 +17,14 @@ class EmployeeController extends Controller
 {
     public function index(Request $request): \Inertia\Response {
         $perPage = $request->input('per_page', 20);
+        $view = $request->input('view') === 'inactive' ? 'inactive' : 'active';
+        $viewStatuses = $view === 'inactive' ? Guard::INACTIVE_STATUSES : Guard::ACTIVE_STATUSES;
+        $status = in_array($request->input('status'), $viewStatuses, true)
+            ? $request->input('status')
+            : null;
+
         $query = Guard::query()
+            ->whereIn('status', $viewStatuses)
             ->when($request->input('search'), function ($q, $search) {
                 $q->where(function($qq) use ($search) {
                     $qq->where('name', 'like', "%{$search}%")
@@ -25,7 +32,7 @@ class EmployeeController extends Controller
                        ->orWhere('phone', 'like', "%{$search}%");
                 });
             })
-            ->when($request->input('status'), function ($q, $status) {
+            ->when($status, function ($q, $status) {
                 $q->where('status', $status);
             })
             ->when($request->input('employee_role'), function ($q, $role) {
@@ -41,7 +48,15 @@ class EmployeeController extends Controller
 
         return Inertia::render('HR/Employees', [
             'guards' => $guards,
-            'filters' => $request->only(['search', 'status', 'employee_role', 'per_page']),
+            'filters' => [
+                ...$request->only(['search', 'employee_role', 'per_page']),
+                'status' => $status,
+                'view' => $view,
+            ],
+            'stats' => [
+                'active' => Guard::query()->whereIn('status', Guard::ACTIVE_STATUSES)->count(),
+                'inactive' => Guard::query()->whereIn('status', Guard::INACTIVE_STATUSES)->count(),
+            ],
             'zones' => $zones,
         ]);
     }

@@ -1,0 +1,252 @@
+import React, { useState } from 'react';
+import { router } from '@inertiajs/react';
+import { Card, CardContent, CardHeader } from '@/Components/ui/card';
+import { Button } from '@/Components/ui/button';
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
+import { Label } from '@/Components/ui/label';
+import ConfirmDialog from '@/Components/ui/ConfirmDialog';
+import IconMapper from '@/Components/IconMapper';
+import { rosterRoutes } from '@/Components/Roster/rosterRoutes';
+import type { PatternGuardOption, PatternSiteOption } from '../patternTypes';
+
+interface ReliefBundleRow {
+  id: number;
+  name: string;
+  reliever_guard_id: number;
+  reliever_name: string | null;
+  sites: PatternSiteOption[];
+}
+
+interface RelieverSiteSetupProps {
+  relievers: PatternGuardOption[];
+  sites: PatternSiteOption[];
+  bundles: ReliefBundleRow[];
+}
+
+export default function RelieverSiteSetup({ relievers, sites, bundles }: RelieverSiteSetupProps) {
+  const [editing, setEditing] = useState<ReliefBundleRow | null>(null);
+  const [open, setOpen] = useState(false);
+  const [relieverId, setRelieverId] = useState<number | ''>('');
+  const [siteIds, setSiteIds] = useState<number[]>([]);
+  const [processing, setProcessing] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<ReliefBundleRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const availableRelievers = relievers.filter(
+    (reliever) =>
+      !bundles.some(
+        (bundle) => bundle.reliever_guard_id === reliever.id && bundle.id !== editing?.id,
+      ),
+  );
+
+  const close = () => {
+    if (processing) return;
+    setOpen(false);
+    setEditing(null);
+  };
+
+  const save = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!relieverId || siteIds.length === 0 || siteIds.length > 6) return;
+
+    const guard = relievers.find((reliever) => reliever.id === Number(relieverId));
+    if (!guard) return;
+
+    const payload = {
+      name: `Relief - ${guard.name}`,
+      reliever_guard_id: Number(relieverId),
+      site_ids: siteIds,
+    };
+    setProcessing(true);
+    const options = {
+      preserveScroll: true,
+      onSuccess: () => {
+        setOpen(false);
+        setEditing(null);
+      },
+      onError: (errors: Record<string, string>) => setFormError(Object.values(errors).join(' ')),
+      onFinish: () => setProcessing(false),
+    };
+
+    if (editing) {
+      router.put(rosterRoutes.bundlesUpdate(editing.id), payload, options);
+    } else {
+      router.post(rosterRoutes.bundlesStore(), payload, options);
+    }
+  };
+
+  const confirmRemove = () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    router.delete(rosterRoutes.bundlesDestroy(pendingDelete.id), {
+      preserveScroll: true,
+      onSuccess: () => setPendingDelete(null),
+      onFinish: () => setDeleting(false),
+    });
+  };
+
+  const toggleSite = (siteId: number) => {
+    setSiteIds((current) => {
+      if (current.includes(siteId)) return current.filter((id) => id !== siteId);
+      return current.length < 6 ? [...current, siteId] : current;
+    });
+  };
+
+  const openNew = () => {
+    setEditing(null);
+    setRelieverId('');
+    setSiteIds([]);
+    setFormError(null);
+    setOpen(true);
+  };
+
+  const openForReliever = (guardId: number) => {
+    setEditing(null);
+    setRelieverId(guardId);
+    setSiteIds([]);
+    setFormError(null);
+    setOpen(true);
+  };
+
+  const openExisting = (bundle: ReliefBundleRow) => {
+    setEditing(bundle);
+    setRelieverId(bundle.reliever_guard_id);
+    setSiteIds(bundle.sites.map((site) => site.id));
+    setFormError(null);
+    setOpen(true);
+  };
+
+  return (
+    <>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Reliever sites</h2>
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+              Assign up to 6 sites to each reliever. Relievers are not given a standing shift.
+            </p>
+          </div>
+          <Button type="button" onClick={openNew} disabled={availableRelievers.length === 0}>
+            <IconMapper name="Plus" size={16} className="mr-2" />
+            Assign sites
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {relievers.map((reliever) => {
+            const bundle = bundles.find((item) => item.reliever_guard_id === reliever.id);
+            return (
+              <div
+                key={reliever.id}
+                className="flex flex-col gap-3 rounded-lg border border-gray-200 p-3 sm:flex-row sm:items-center sm:justify-between dark:border-gray-700"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium text-gray-900 dark:text-gray-100">{reliever.name}</p>
+                  {bundle ? (
+                    <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                      {bundle.sites.map((site) => site.name).join(', ')}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">No sites assigned yet.</p>
+                  )}
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  {bundle ? (
+                    <>
+                      <Button type="button" variant="outline" onClick={() => openExisting(bundle)}>
+                        Edit
+                      </Button>
+                      <Button type="button" variant="outline" onClick={() => setPendingDelete(bundle)}>
+                        Remove
+                      </Button>
+                    </>
+                  ) : (
+                    <Button type="button" variant="outline" onClick={() => openForReliever(reliever.id)}>
+                      Assign sites
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          {relievers.length === 0 && (
+            <p className="text-sm text-gray-500 dark:text-gray-400">No active relievers are available.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Dialog open={open} onOpenChange={(next) => !next && close()}>
+        <DialogContent size="lg">
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Edit reliever sites' : 'Assign sites to a reliever'}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={save}>
+            <DialogBody className="space-y-4">
+              {formError && (
+                <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">
+                  {formError}
+                </p>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor="reliever-site-guard">Reliever</Label>
+                <select
+                  id="reliever-site-guard"
+                  required
+                  value={relieverId}
+                  onChange={(event) => setRelieverId(event.target.value ? Number(event.target.value) : '')}
+                  disabled={processing || Boolean(editing)}
+                  className="w-full rounded-md border border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+                >
+                  <option value="">Select a reliever</option>
+                  {(editing ? relievers.filter((guard) => guard.id === editing.reliever_guard_id) : availableRelievers).map(
+                    (reliever) => (
+                      <option key={reliever.id} value={reliever.id}>{reliever.name}</option>
+                    ),
+                  )}
+                </select>
+              </div>
+
+              <fieldset className="space-y-2">
+                <legend className="flex w-full items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-200">
+                  <span>Sites</span>
+                  <span>{siteIds.length} / 6 selected</span>
+                </legend>
+                <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
+                  {sites.map((site) => (
+                    <label key={site.id} className="flex items-start gap-2 rounded-md border border-gray-200 p-2 text-sm dark:border-gray-700">
+                      <input
+                        type="checkbox"
+                        checked={siteIds.includes(site.id)}
+                        disabled={processing || (!siteIds.includes(site.id) && siteIds.length === 6)}
+                        onChange={() => toggleSite(site.id)}
+                        className="mt-0.5 rounded border-gray-300 dark:border-gray-600"
+                      />
+                      <span className="text-gray-800 dark:text-gray-200">{site.name}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={close} disabled={processing}>Cancel</Button>
+              <Button type="submit" disabled={processing || !relieverId || siteIds.length === 0 || siteIds.length > 6}>
+                {processing ? 'Saving…' : 'Save site list'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingDelete(null);
+        }}
+        title={`Remove ${pendingDelete?.reliever_name ?? 'this reliever'}'s site list?`}
+        description="The saved site list will be removed. The reliever remains available for future assignments."
+        confirmLabel="Remove site list"
+        processing={deleting}
+        onConfirm={confirmRemove}
+      />
+    </>
+  );
+}

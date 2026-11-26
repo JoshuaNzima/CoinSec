@@ -38,6 +38,7 @@ class SupervisorPickerService
 
         return Guard::query()
             ->whereIn('id', $guardIds)
+            ->where('status', 'active')
             ->orderBy('name')
             ->get(['id', 'name', 'employee_id'])
             ->map(fn (Guard $guard) => [

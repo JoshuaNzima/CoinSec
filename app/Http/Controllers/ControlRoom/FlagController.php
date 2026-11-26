@@ -4,7 +4,9 @@ namespace App\Http\Controllers\ControlRoom;
 
 use App\Http\Controllers\Controller;
 use App\Models\Flag;
+use App\Models\Guards\Guard;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -63,6 +65,7 @@ class FlagController extends Controller
 
         return Inertia::render('ControlRoom/Flags/Index', [
             'flags' => $flags,
+            'guards' => Guard::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']),
             'statuses' => Flag::STATUSES,
             'canReview' => $canReview,
             'stats' => $stats,
@@ -81,26 +84,42 @@ class FlagController extends Controller
 
     public function store(Request $request)
     {
+        $type = (string) $request->input('flaggable_type');
+        $table = $type === 'guard' ? 'guards' : 'users';
+
         $validated = $request->validate([
-            'flaggable_type' => 'required|string',
-            'flaggable_id' => 'required|integer',
+            'flaggable_type' => ['required', Rule::in(array_keys(self::FLAGGABLE_TYPES))],
+            'flaggable_id' => ['required_if:flaggable_type,user', 'nullable', 'integer', Rule::exists($table, 'id')],
+            'flaggable_ids' => ['exclude_unless:flaggable_type,guard', 'required', 'array', 'min:1', 'max:100'],
+            'flaggable_ids.*' => ['required', 'integer', 'distinct', Rule::exists($table, 'id')],
             'reason' => 'required|string|max:255',
             'details' => 'required|string',
             'client_id' => 'nullable|exists:clients,id',
         ]);
 
-        $flag = Flag::create([
-            'flaggable_type' => $validated['flaggable_type'],
-            'flaggable_id' => $validated['flaggable_id'],
-            'reason' => $validated['reason'],
-            'details' => $validated['details'],
-            'reported_by' => auth()->id(),
-            'status' => 'pending_review',
-            'meta' => [],
-        ]);
+        $targetIds = $validated['flaggable_type'] === 'guard'
+            ? $validated['flaggable_ids']
+            : [(int) $validated['flaggable_id']];
 
-        return redirect()->route('control-room.flags.show', $flag)
-            ->withSuccess('Flag created successfully.');
+        $flags = DB::transaction(function () use ($validated, $targetIds) {
+            return collect($targetIds)->map(fn (int $targetId) => Flag::create([
+                'flaggable_type' => $validated['flaggable_type'],
+                'flaggable_id' => $targetId,
+                'reason' => $validated['reason'],
+                'details' => $validated['details'],
+                'reported_by' => auth()->id(),
+                'status' => 'pending_review',
+                'meta' => [],
+            ]));
+        });
+
+        if ($flags->count() === 1) {
+            return redirect()->route('control-room.flags.show', $flags->first())
+                ->withSuccess('Flag created successfully.');
+        }
+
+        return redirect()->route('control-room.flags.index')
+            ->withSuccess($flags->count().' flags created successfully.');
     }
 
     public function show(Flag $flag)

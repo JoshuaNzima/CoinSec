@@ -17,6 +17,7 @@ const TEMPLATE_STATUSES: { value: NonNullable<ShiftFormData['status']>; label: s
 /** What a brand-new template opens on. */
 const BLANK_TEMPLATE: ShiftFormData = {
   name: '',
+  shift_type: 'day',
   start_time: '06:00',
   end_time: '18:00',
   description: '',
@@ -77,6 +78,7 @@ export default function ShiftTemplateFormDialog({
     if (template) {
       setData({
         name: template.name,
+        shift_type: template.shift_type ?? 'day',
         start_time: formatShiftClock(template.start_time),
         end_time: formatShiftClock(template.end_time),
         description: template.description ?? '',
@@ -191,6 +193,24 @@ export default function ShiftTemplateFormDialog({
               onChange={(event) => setData('start_time', event.target.value)}
             />
             {errors.start_time && <p className="mt-1 text-xs text-red-600">{errors.start_time}</p>}
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className={LABEL_CLASS} htmlFor="template-type">
+              Shift type
+            </label>
+            <select
+              id="template-type"
+              className={FIELD_CLASS}
+              value={data.shift_type}
+              onChange={(event) => setData('shift_type', event.target.value as ShiftFormData['shift_type'])}
+            >
+              <option value="day">Day</option>
+              <option value="night">Night</option>
+              <option value="morning">Morning</option>
+              <option value="evening">Evening</option>
+              <option value="custom">Custom</option>
+            </select>
           </div>
 
           <div>

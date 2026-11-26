@@ -24,10 +24,11 @@ import { EMPTY_FLAG_FORM, FLAG_TARGET_TYPES, type FlagFormValues } from './flagT
 // ===================================================================
 
 export interface CreateFlagFormProps {
+  guards: Array<{ id: number; name: string }>;
   onClose: () => void;
 }
 
-export default function CreateFlagForm({ onClose }: CreateFlagFormProps) {
+export default function CreateFlagForm({ guards, onClose }: CreateFlagFormProps) {
   const { data, setData, post, processing, errors } = useForm<FlagFormValues>({ ...EMPTY_FLAG_FORM });
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -49,7 +50,14 @@ export default function CreateFlagForm({ onClose }: CreateFlagFormProps) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="flaggable_type">Type</Label>
-              <Select value={data.flaggable_type} onValueChange={(value) => setData('flaggable_type', value)}>
+              <Select
+                value={data.flaggable_type}
+                onValueChange={(value) => {
+                  setData('flaggable_type', value);
+                  setData('flaggable_id', '');
+                  setData('flaggable_ids', []);
+                }}
+              >
                 <SelectTrigger id="flaggable_type">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
@@ -64,17 +72,45 @@ export default function CreateFlagForm({ onClose }: CreateFlagFormProps) {
               {errors.flaggable_type && <p className="text-sm text-red-500">{errors.flaggable_type}</p>}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="flaggable_id">ID</Label>
-              <Input
-                id="flaggable_id"
-                type="number"
-                value={data.flaggable_id}
-                onChange={(event) => setData('flaggable_id', event.target.value)}
-                placeholder="Enter ID"
-              />
-              {errors.flaggable_id && <p className="text-sm text-red-500">{errors.flaggable_id}</p>}
-            </div>
+            {data.flaggable_type === 'guard' ? (
+              <div className="space-y-2">
+                <Label htmlFor="flaggable_ids">Guards</Label>
+                <select
+                  id="flaggable_ids"
+                  multiple
+                  value={data.flaggable_ids}
+                  onChange={(event) =>
+                    setData(
+                      'flaggable_ids',
+                      Array.from(event.currentTarget.selectedOptions, (option) => option.value),
+                    )
+                  }
+                  className="min-h-32 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                >
+                  {guards.map((guard) => (
+                    <option key={guard.id} value={String(guard.id)}>
+                      {guard.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Select one or more guards. Use Ctrl or Command to select multiple.
+                </p>
+                {errors.flaggable_ids && <p className="text-sm text-red-500">{errors.flaggable_ids}</p>}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="flaggable_id">User ID</Label>
+                <Input
+                  id="flaggable_id"
+                  type="number"
+                  value={data.flaggable_id}
+                  onChange={(event) => setData('flaggable_id', event.target.value)}
+                  placeholder="Enter ID"
+                />
+                {errors.flaggable_id && <p className="text-sm text-red-500">{errors.flaggable_id}</p>}
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">

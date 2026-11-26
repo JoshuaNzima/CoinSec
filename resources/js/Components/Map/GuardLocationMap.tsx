@@ -14,7 +14,7 @@ interface Guard {
   id: number;
   name: string;
   status: string;
-  location: Location;
+  location: Location | null;
   /** The site the guard is currently posted to; null when unassigned. */
   currentSite?: string | null;
   /** When the guard's record last moved; null when it never has. */
@@ -83,7 +83,7 @@ function BoundsUpdater({ points }: { points: LatLngTuple[] }) {
     } else if (points.length === 1) {
       map.setView(points[0], Math.max(map.getZoom(), 14));
     }
-  }, [JSON.stringify(points)]);
+  }, [map, points]);
   return null;
 }
 
@@ -139,7 +139,30 @@ export default function GuardLocationMap({
         attribution='&copy; OpenStreetMap contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
       />
       <MapUpdater center={center} zoom={zoom} />
-      <BoundsUpdater points={sites.map((s) => [s.location.lat, s.location.lng] as LatLngTuple)} />
+      <BoundsUpdater
+        points={[
+          ...sites.map((site) => [site.location.lat, site.location.lng] as LatLngTuple),
+          ...guards
+            .filter((guard): guard is Guard & { location: Location } => guard.location !== null)
+            .map((guard) => [guard.location.lat, guard.location.lng] as LatLngTuple),
+        ]}
+      />
+
+      {guards.map((guard) =>
+        guard.location ? (
+          <Marker key={`guard-${guard.id}`} position={[guard.location.lat, guard.location.lng]} icon={guardIcon}>
+            <Popup>
+              <div className="p-2">
+                <h3 className="font-medium">{guard.name}</h3>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Status: {guard.status}</p>
+                {guard.currentSite && (
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Site: {guard.currentSite}</p>
+                )}
+              </div>
+            </Popup>
+          </Marker>
+        ) : null,
+      )}
 
       {/* Render Sites */}
       {sites.map((site) => (

@@ -327,6 +327,32 @@ export default function GuardsIndex() {
           }
         />
 
+        {resolvedMode === 'control-room' && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Guard status views">
+            {(['active', 'inactive'] as const).map((view) => (
+              <button
+                key={view}
+                type="button"
+                onClick={() =>
+                  router.get(
+                    indexUrl,
+                    { ...listFilters.pageQuery, view, status: '' },
+                    { preserveState: false, preserveScroll: true, replace: true },
+                  )
+                }
+                aria-pressed={(filters?.view ?? 'active') === view}
+                className={`rounded-lg px-4 py-2 text-sm font-medium ${
+                  (filters?.view ?? 'active') === view
+                    ? 'bg-coin-700 text-white'
+                    : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800'
+                }`}
+              >
+                {view === 'active' ? 'Active' : 'Inactive'} ({stats?.[view] ?? 0})
+              </button>
+            ))}
+          </div>
+        )}
+
         <StatGrid>
           {kpis.map((kpi) => (
             <StatCard key={kpi.title} {...kpi} />
@@ -345,7 +371,7 @@ export default function GuardsIndex() {
           onSortChange={listFilters.setSort}
           enabled={{
             search: features.searchFilter,
-            status: true,
+            status: resolvedMode === 'admin',
             guardType: features.guardType,
             zone: visibility.zone,
             client: visibility.client,

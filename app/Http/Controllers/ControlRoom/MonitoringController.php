@@ -70,7 +70,7 @@ class MonitoringController extends Controller
             'liveStatus' => $this->getLiveSiteStatus(),
             'recentActivity' => $this->getRecentActivityFormatted($rangeMinutes),
             'sla' => $this->getSlaStats($rangeMinutes),
-            'guards' => $this->getActiveGuards($rangeMinutes),
+            'guards' => $this->getActiveGuards(),
             'events' => $this->getRecentEvents($rangeMinutes),
         ]);
     }
@@ -174,46 +174,44 @@ class MonitoringController extends Controller
 
     private function getLiveSiteStatus(): Collection
     {
-        return Cache::remember('monitoring.live_status', 60, function () {
-            $onDutyBySite = Attendance::query()
-                ->whereDate('date', today())
-                ->whereNotNull('check_in_time')
-                ->whereNull('check_out_time')
-                ->selectRaw('client_site_id, COUNT(*) as c')
-                ->groupBy('client_site_id')
-                ->pluck('c', 'client_site_id');
+        $onDutyBySite = Attendance::query()
+            ->whereDate('date', today())
+            ->whereNotNull('check_in_time')
+            ->whereNull('check_out_time')
+            ->selectRaw('client_site_id, COUNT(*) as c')
+            ->groupBy('client_site_id')
+            ->pluck('c', 'client_site_id');
 
-            return ClientSite::query()
-                ->select(['id', 'name', 'status', 'required_guards', 'latitude', 'longitude', 'updated_at'])
-                ->withCount([
-                    'cameraAlerts as alerts' => function ($q) {
-                        $q->whereNull('resolved_at');
-                    }
-                ])
-                ->get()
-                ->map(function ($site) use ($onDutyBySite) {
-                    $required = (int) ($site->required_guards ?? 0);
-                    $onDuty = (int) ($onDutyBySite[$site->id] ?? 0);
-                    $coverageStatus = $required > 0
-                        ? ($onDuty >= $required ? 'full' : ($onDuty > 0 ? 'partial' : 'none'))
-                        : ($onDuty > 0 ? 'partial' : 'unknown');
+        return ClientSite::query()
+            ->select(['id', 'name', 'status', 'required_guards', 'latitude', 'longitude', 'updated_at'])
+            ->withCount([
+                'cameraAlerts as alerts' => function ($q) {
+                    $q->whereNull('resolved_at');
+                }
+            ])
+            ->get()
+            ->map(function ($site) use ($onDutyBySite) {
+                $required = (int) ($site->required_guards ?? 0);
+                $onDuty = (int) ($onDutyBySite[$site->id] ?? 0);
+                $coverageStatus = $required > 0
+                    ? ($onDuty >= $required ? 'full' : ($onDuty > 0 ? 'partial' : 'none'))
+                    : ($onDuty > 0 ? 'partial' : 'unknown');
 
-                    return [
-                        'id' => $site->id,
-                        'name' => $site->name,
-                        'status' => $site->status,
-                        'required' => $required,
-                        'onDuty' => $onDuty,
-                        'coverageStatus' => $coverageStatus,
-                        'lastUpdate' => $site->updated_at?->diffForHumans(),
-                        'alerts' => (int) ($site->alerts ?? 0),
-                        'location' => [
-                            'lat' => $site->latitude ?? -26.2041,
-                            'lng' => $site->longitude ?? 28.0473
-                        ]
-                    ];
-                });
-        });
+                return [
+                    'id' => $site->id,
+                    'name' => $site->name,
+                    'status' => $site->status,
+                    'required' => $required,
+                    'onDuty' => $onDuty,
+                    'coverageStatus' => $coverageStatus,
+                    'lastUpdate' => $site->updated_at?->diffForHumans(),
+                    'alerts' => (int) ($site->alerts ?? 0),
+                    'location' => [
+                        'lat' => $site->latitude ?? -26.2041,
+                        'lng' => $site->longitude ?? 28.0473
+                    ]
+                ];
+            });
     }
 
     private function getRecentActivityFormatted(?int $rangeMinutes = null): Collection
@@ -264,149 +262,22 @@ class MonitoringController extends Controller
 
     private function getMetrics(): array
     {
-        return Cache::remember('monitoring.metrics', 60, function () {
-            return [
-                'activeSites' => $this->kpis->activeSiteCount(),
-                'guardsOnDuty' => $this->kpis->guardsOnDutyCount(Carbon::today()),
-                'activeAlerts' => CameraAlert::whereNull('resolved_at')->count(),
-                'activeFlags' => Flag::whereIn('status', ['open', 'in_progress'])->count(),
-                'activeIncidents' => Incident::whereIn('status', ['open', 'in_progress'])->count(),
-                'systemStatus' => Cache::get('system_status', 'online'),
-            ];
-        });
+        return [
+            'activeSites' => $this->kpis->activeSiteCount(),
+            'guardsOnDuty' => $this->kpis->guardsOnDutyCount(Carbon::today()),
+            'activeAlerts' => CameraAlert::whereNull('resolved_at')->count(),
+            'activeFlags' => Flag::whereIn('status', ['open', 'in_progress'])->count(),
+            'activeIncidents' => Incident::whereIn('status', ['open', 'in_progress'])->count(),
+            'systemStatus' => Cache::get('system_status', 'online'),
+        ];
     }
 
-    private function getActiveGuards(?int $rangeMinutes = null): Collection
+    private function getActiveGuards(): Collection
     {
-        $cacheKey = 'monitoring.guards.' . ($rangeMinutes ?? 'default');
-
-        return Cache::remember($cacheKey, 15, function () use ($rangeMinutes) {
-            $query = Guard::query()
-                ->select(['id', 'name', 'status', 'last_known_location', 'updated_at'])
-                ->with([
-                    'currentShift:id,guard_id,client_site_id,status,date,start_time,end_time,actual_start_time,actual_end_time',
-                    'currentShift.clientSite:id,name',
-                    'activeAssignments' => fn ($assignments) => $assignments
-                        ->whereDate('start_date', '<=', today())
-                        ->where(fn ($query) => $query
-                            ->whereNull('end_date')
-                            ->orWhereDate('end_date', '>=', today()))
-                        ->with('clientSite:id,name'),
-                ])
-                ->where('status', 'active');
-
-            if ($rangeMinutes) {
-                $from = now()->subMinutes($rangeMinutes);
-                $query->where('updated_at', '>=', $from);
-            }
-
-            return $query
-                ->get()
-                ->map(function ($guard) {
-                    $loc = is_array($guard->last_known_location) ? $guard->last_known_location : [];
-                    $lat = data_get($loc, 'lat', data_get($loc, 'latitude'));
-                    $lng = data_get($loc, 'lng', data_get($loc, 'longitude'));
-                    if (!is_numeric($lat) || !is_numeric($lng)) {
-                        $lat = -26.2041;
-                        $lng = 28.0473;
-                    }
-
-                    return [
-                        'id' => $guard->id,
-                        'name' => $guard->name,
-                        'status' => $guard->status,
-                        'location' => ['lat' => (float) $lat, 'lng' => (float) $lng],
-                        'lastCheckIn' => $guard->updated_at,
-                        'currentSite' => $guard->currentShift?->clientSite?->name
-                            ?? $guard->activeAssignments->first()?->clientSite?->name,
-                        'currentShift' => [
-                            'started_at' => $guard->currentShift?->actual_start_time ?? $guard->currentShift?->start_time,
-                            'ends_at' => $guard->currentShift?->actual_end_time ?? $guard->currentShift?->end_time,
-                        ],
-                        'lastActivity' => $guard->updated_at,
-                    ];
-                });
-        });
-    }
-
-    private function getRecentEvents(?int $rangeMinutes = null): Collection
-    {
-        // Get events from cache or generate new ones
-        $cacheKey = 'monitoring.events.' . ($rangeMinutes ?? 'default');
-
-        return Cache::remember($cacheKey, 30, function () use ($rangeMinutes) {
-            $events = collect();
-
-            $from = $rangeMinutes ? now()->subMinutes($rangeMinutes) : null;
-
-            // Add incidents
-            Incident::with(['reporter', 'clientSite'])
-                ->when($from, function ($q) use ($from) {
-                    $q->where('created_at', '>=', $from);
-                })
-                ->latest()
-                ->take(20)
-                ->get()
-                ->each(function ($incident) use ($events) {
-                    $events->push([
-                        'type' => 'incident',
-                        'severity' => $incident->severity,
-                        'title' => $incident->type,
-                        'description' => $incident->description,
-                        'location' => $incident->location,
-                        'reporter' => $incident->reporter?->name,
-                        'site' => $incident->clientSite?->name,
-                        'timestamp' => $incident->created_at,
-                    ]);
-                });
-
-            // Add flags
-            Flag::with(['flaggable', 'site'])
-                ->when($from, function ($q) use ($from) {
-                    $q->where('created_at', '>=', $from);
-                })
-                ->latest()
-                ->take(20)
-                ->get()
-                ->each(function ($flag) use ($events) {
-                    $events->push([
-                        'type' => 'flag',
-                        'severity' => $flag->priority,
-                        'title' => $flag->title,
-                        'description' => $flag->description,
-                        'location' => $flag->location,
-                        'category' => $flag->category,
-                        'site' => $flag->site?->name,
-                        'timestamp' => $flag->created_at,
-                    ]);
-                });
-
-            // Add camera alerts
-            CameraAlert::with(['camera.site'])
-                ->whereNull('resolved_at')
-                ->when($from, function ($q) use ($from) {
-                    $q->where('created_at', '>=', $from);
-                })
-                ->latest()
-                ->take(20)
-                ->get()
-                ->each(function ($alert) use ($events) {
-                    $events->push([
-                        'type' => 'camera_alert',
-                        'severity' => $alert->priority,
-                        'title' => 'Camera Alert',
-                        'description' => $alert->description,
-                        'location' => [
-                            'lat' => $alert->camera?->latitude,
-                            'lng' => $alert->camera?->longitude,
-                        ],
-                        'site' => $alert->camera?->site?->name,
-                        'timestamp' => $alert->created_at,
-                    ]);
-                });
-
-            // Add guard movements
-            Guard::with([
+        return Guard::query()
+            ->select(['id', 'name', 'status', 'last_known_location', 'updated_at'])
+            ->with([
+                'currentShift:id,guard_id,client_site_id,status,date,start_time,end_time,actual_start_time,actual_end_time',
                 'currentShift.clientSite:id,name',
                 'activeAssignments' => fn ($assignments) => $assignments
                     ->whereDate('start_date', '<=', today())
@@ -415,33 +286,126 @@ class MonitoringController extends Controller
                         ->orWhereDate('end_date', '>=', today()))
                     ->with('clientSite:id,name'),
             ])
-                ->when($from, function ($q) use ($from) {
-                    $q->where('updated_at', '>=', $from);
-                }, function ($q) {
-                    $q->where('updated_at', '>=', now()->subHours(1));
-                })
-                ->whereNotNull('last_known_location')
-                ->get()
-                ->each(function ($guard) use ($events) {
-                    $events->push([
-                        'type' => 'guard_location',
-                        'severity' => 'info',
-                        'title' => 'Guard Location Update',
-                        'description' => "{$guard->name} location updated",
-                        'location' => $guard->last_known_location ?? ['lat' => -26.2041, 'lng' => 28.0473],
-                        'site' => $guard->currentShift?->clientSite?->name
-                            ?? $guard->activeAssignments->first()?->clientSite?->name,
-                        'timestamp' => $guard->updated_at,
-                        'guard' => [
-                            'id' => $guard->id,
-                            'name' => $guard->name,
-                            'status' => $guard->status,
-                        ],
-                    ]);
-                });
+            ->where('status', 'active')
+            ->get()
+            ->map(function ($guard) {
+                $loc = is_array($guard->last_known_location) ? $guard->last_known_location : [];
+                $lat = data_get($loc, 'lat', data_get($loc, 'latitude'));
+                $lng = data_get($loc, 'lng', data_get($loc, 'longitude'));
+                $location = is_numeric($lat) && is_numeric($lng)
+                    ? ['lat' => (float) $lat, 'lng' => (float) $lng]
+                    : null;
 
-            return $events->sortByDesc('timestamp')->values()->take(50);
-        });
+                return [
+                    'id' => $guard->id,
+                    'name' => $guard->name,
+                    'status' => $guard->status,
+                    'location' => $location,
+                    'lastCheckIn' => $guard->updated_at,
+                    'currentSite' => $guard->currentShift?->clientSite?->name
+                        ?? $guard->activeAssignments->first()?->clientSite?->name,
+                    'currentShift' => [
+                        'started_at' => $guard->currentShift?->actual_start_time ?? $guard->currentShift?->start_time,
+                        'ends_at' => $guard->currentShift?->actual_end_time ?? $guard->currentShift?->end_time,
+                    ],
+                    'lastActivity' => $guard->updated_at,
+                ];
+            });
+    }
+
+    private function getRecentEvents(?int $rangeMinutes = null): Collection
+    {
+        $events = collect();
+        $from = $rangeMinutes ? now()->subMinutes($rangeMinutes) : null;
+
+        Incident::with(['reporter', 'clientSite'])
+            ->when($from, fn ($q) => $q->where('created_at', '>=', $from))
+            ->latest()
+            ->take(20)
+            ->get()
+            ->each(function ($incident) use ($events) {
+                $events->push([
+                    'type' => 'incident',
+                    'severity' => $incident->severity,
+                    'title' => $incident->type,
+                    'description' => $incident->description,
+                    'location' => $incident->location,
+                    'reporter' => $incident->reporter?->name,
+                    'site' => $incident->clientSite?->name,
+                    'timestamp' => $incident->created_at,
+                ]);
+            });
+
+        Flag::with(['flaggable', 'site'])
+            ->when($from, fn ($q) => $q->where('created_at', '>=', $from))
+            ->latest()
+            ->take(20)
+            ->get()
+            ->each(function ($flag) use ($events) {
+                $events->push([
+                    'type' => 'flag',
+                    'severity' => $flag->priority,
+                    'title' => $flag->title,
+                    'description' => $flag->description,
+                    'location' => $flag->location,
+                    'category' => $flag->category,
+                    'site' => $flag->site?->name,
+                    'timestamp' => $flag->created_at,
+                ]);
+            });
+
+        CameraAlert::with(['camera.site'])
+            ->whereNull('resolved_at')
+            ->when($from, fn ($q) => $q->where('created_at', '>=', $from))
+            ->latest()
+            ->take(20)
+            ->get()
+            ->each(function ($alert) use ($events) {
+                $events->push([
+                    'type' => 'camera_alert',
+                    'severity' => $alert->priority,
+                    'title' => 'Camera Alert',
+                    'description' => $alert->description,
+                    'location' => [
+                        'lat' => $alert->camera?->latitude,
+                        'lng' => $alert->camera?->longitude,
+                    ],
+                    'site' => $alert->camera?->site?->name,
+                    'timestamp' => $alert->created_at,
+                ]);
+            });
+
+        Guard::with([
+            'currentShift.clientSite:id,name',
+            'activeAssignments' => fn ($assignments) => $assignments
+                ->whereDate('start_date', '<=', today())
+                ->where(fn ($query) => $query
+                    ->whereNull('end_date')
+                    ->orWhereDate('end_date', '>=', today()))
+                ->with('clientSite:id,name'),
+        ])
+            ->when($from, fn ($q) => $q->where('updated_at', '>=', $from), fn ($q) => $q->where('updated_at', '>=', now()->subHours(1)))
+            ->whereNotNull('last_known_location')
+            ->get()
+            ->each(function ($guard) use ($events) {
+                $events->push([
+                    'type' => 'guard_location',
+                    'severity' => 'info',
+                    'title' => 'Guard Location Update',
+                    'description' => "{$guard->name} location updated",
+                    'location' => $guard->last_known_location,
+                    'site' => $guard->currentShift?->clientSite?->name
+                        ?? $guard->activeAssignments->first()?->clientSite?->name,
+                    'timestamp' => $guard->updated_at,
+                    'guard' => [
+                        'id' => $guard->id,
+                        'name' => $guard->name,
+                        'status' => $guard->status,
+                    ],
+                ]);
+            });
+
+        return $events->sortByDesc('timestamp')->values()->take(50);
     }
 
     private function getSlaStats(?int $rangeMinutes = null): array

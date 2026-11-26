@@ -236,7 +236,6 @@ export default function TrainerGuardsIndex() {
   const { auth, guards, refreshers, activeRefresherRecords, filters } = props;
 
   const [search, setSearch] = useState(filters.search || '');
-  const [statusFilter, setStatusFilter] = useState(filters.status || '');
   const [selectedGuard, setSelectedGuard] = useState<Guard | null>(null);
   const [showAddToRefresher, setShowAddToRefresher] = useState(false);
   const [showEvaluate, setShowEvaluate] = useState(false);
@@ -398,12 +397,11 @@ export default function TrainerGuardsIndex() {
   };
 
   const handleSearch = () => {
-    router.get(safeRoute('training.trainer-guards.index'), { search, status: statusFilter }, { preserveState: true });
+    router.get(safeRoute('training.trainer-guards.index'), { search }, { preserveState: true });
   };
 
   const clearFilters = () => {
     setSearch('');
-    setStatusFilter('');
     router.get(safeRoute('training.trainer-guards.index'), {}, { preserveState: true });
   };
 
@@ -499,17 +497,12 @@ export default function TrainerGuardsIndex() {
               />
             </div>
             <div className="flex gap-2">
-              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={fieldClassName}>
-                <option value="">All Status</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="suspended">Suspended</option>
-              </select>
+              <span className={`${fieldClassName} inline-flex items-center`}>Active guards only</span>
               <button onClick={handleSearch} className={btnPrimary}>
                 <IconMapper name="Search" className="h-4 w-4" />
                 <span className="hidden sm:inline">Search</span>
               </button>
-              {(search || statusFilter) && (
+              {search && (
                 <button onClick={clearFilters} className={btnSecondary} title="Clear filters">
                   <IconMapper name="X" className="h-4 w-4" />
                 </button>
@@ -784,7 +777,7 @@ export default function TrainerGuardsIndex() {
             </div>
             <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-1">No guards found</h3>
             <p className="text-gray-500 dark:text-gray-400">Try adjusting your search or filters</p>
-            {(search || statusFilter) && (
+            {search && (
               <button onClick={clearFilters} className={`${btnSecondary} mt-4`}>
                 Clear filters
               </button>
@@ -805,7 +798,6 @@ export default function TrainerGuardsIndex() {
                     ? safeRoute('training.trainer-guards.index', {
                         page: guards.current_page - 1,
                         search,
-                        status: statusFilter,
                       })
                     : '#'
                 }
@@ -836,7 +828,7 @@ export default function TrainerGuardsIndex() {
                   return (
                     <a
                       key={page}
-                      href={safeRoute('training.trainer-guards.index', { page, search, status: statusFilter })}
+                      href={safeRoute('training.trainer-guards.index', { page, search })}
                       className={`inline-flex items-center justify-center w-10 h-10 rounded-lg text-sm font-medium transition-colors ${
                         page === guards.current_page
                           ? 'bg-red-600 text-white'
@@ -855,7 +847,6 @@ export default function TrainerGuardsIndex() {
                     ? safeRoute('training.trainer-guards.index', {
                         page: guards.current_page + 1,
                         search,
-                        status: statusFilter,
                       })
                     : '#'
                 }

@@ -8,6 +8,7 @@ use App\Models\Training\Refresher;
 use App\Models\Training\RefresherTrainingRecord;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,7 +16,8 @@ class TrainerGuardsController extends Controller
 {
     public function index(Request $request): Response
     {
-        $query = Guard::with(['grade', 'supervisor', 'sites.client', 'refresherTrainingRecords.refresher'])
+        $query = Guard::where('status', 'active')
+            ->with(['grade', 'supervisor', 'sites.client', 'refresherTrainingRecords.refresher'])
             ->orderBy('name');
 
         if ($request->filled('search')) {
@@ -53,13 +55,13 @@ class TrainerGuardsController extends Controller
     public function addToRefresher(Request $request)
     {
         $validated = $request->validate([
-            'guard_id' => ['required', 'exists:guards,id'],
+            'guard_id' => ['required', Rule::exists('guards', 'id')->where('status', 'active')],
             'refresher_id' => ['required', 'exists:training_refreshers,id'],
             'training_date' => ['required', 'date'],
             'trainer_notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $guard = Guard::findOrFail($validated['guard_id']);
+        $guard = Guard::query()->where('status', 'active')->findOrFail($validated['guard_id']);
 
         $existing = RefresherTrainingRecord::where('guard_id', $guard->id)
             ->where('refresher_id', $validated['refresher_id'])
@@ -131,6 +133,8 @@ class TrainerGuardsController extends Controller
 
     public function getGuardDetails(Request $request, Guard $guard): JsonResponse
     {
+        abort_unless(in_array($guard->status, Guard::ACTIVE_STATUSES, true), 404);
+
         $guard->load(['grade', 'supervisor', 'sites.client']);
 
         // Get active infractions (last 3 months, not resolved)
@@ -218,6 +222,8 @@ class TrainerGuardsController extends Controller
 
     public function show(Request $request, Guard $guard): Response
     {
+        abort_unless(in_array($guard->status, Guard::ACTIVE_STATUSES, true), 404);
+
         $guard->load(['grade', 'supervisor', 'sites.client']);
 
         $refresherHistory = RefresherTrainingRecord::with(['refresher', 'trainer', 'evaluator'])
@@ -233,6 +239,8 @@ class TrainerGuardsController extends Controller
 
     public function getGuardRefresherHistory(Request $request, Guard $guard): JsonResponse
     {
+        abort_unless(in_array($guard->status, Guard::ACTIVE_STATUSES, true), 404);
+
         $history = RefresherTrainingRecord::with(['refresher', 'trainer', 'evaluator'])
             ->where('guard_id', $guard->id)
             ->orderByDesc('created_at')

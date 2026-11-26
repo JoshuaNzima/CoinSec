@@ -103,6 +103,26 @@ export default function RosterWeekly() {
             <IconMapper name="Zap" size={16} />
             Manual entry
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => dialogs.setBulkAssignScope('permanent')}
+            disabled={!filters.supervisorId || planner.permanentSelectedIds.length === 0 || planner.planLocked}
+            title={!filters.supervisorId ? 'Select a supervisor before assigning guards.' : undefined}
+          >
+            <IconMapper name="MapPin" size={14} className="mr-1.5" />
+            Assign selected permanent ({planner.permanentSelectedIds.length})
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => dialogs.setBulkAssignScope('standby')}
+            disabled={!filters.supervisorId || planner.standbySelectedIds.length === 0 || planner.planLocked}
+            title={!filters.supervisorId ? 'Select a supervisor before assigning guards.' : undefined}
+          >
+            <IconMapper name="MapPin" size={14} className="mr-1.5" />
+            Assign selected standby ({planner.standbySelectedIds.length})
+          </Button>
           {filters.selectedSupervisorLabel ? (
             <span
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ${

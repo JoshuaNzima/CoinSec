@@ -1,0 +1,1 @@
+import{s as e}from"./app-CUMKkQm2.js";function t(t){if(/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(t))return t;const r=e("public.home");if("#"===r)throw new Error("Cannot resolve public asset URL because the public.home route is unavailable.");const o=r.endsWith("/")?r:`${r}/`;return new URL(t.replace(/^\/+/,""),o).toString()}export{t as a};

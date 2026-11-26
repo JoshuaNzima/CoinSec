@@ -26,6 +26,7 @@ interface Props extends PageProps {
     last_page: number;
   };
   filters: { status?: string; view?: 'active' | 'inactive' };
+  canViewInactive: boolean;
   stats: { active: number; inactive: number };
 }
 
@@ -34,7 +35,7 @@ const statusesByView = {
   inactive: ['inactive', 'suspended', 'dismissed', 'absconded', 'resigned', 'retired'],
 } as const;
 
-export default function GuardsIndex({ guards, filters, stats, auth }: Props) {
+export default function GuardsIndex({ guards, filters, canViewInactive, stats, auth }: Props) {
   const user: User | undefined = auth?.user;
   const view = filters.view || 'active';
   const getStatusColor = (status: string) => {
@@ -75,26 +76,28 @@ export default function GuardsIndex({ guards, filters, stats, auth }: Props) {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <h2 className="text-xl sm:text-2xl font-bold text-red-900 dark:text-gray-100">Guard Roster</h2>
             <div className="flex flex-wrap gap-2">
-              {(['active', 'inactive'] as const).map((nextView) => {
-                const selected = view === nextView;
-                const count = nextView === 'active' ? stats.active : stats.inactive;
+              {(['active', 'inactive'] as const)
+                .filter((nextView) => nextView === 'active' || canViewInactive)
+                .map((nextView) => {
+                  const selected = view === nextView;
+                  const count = nextView === 'active' ? stats.active : stats.inactive;
 
-                return (
-                  <button
-                    key={nextView}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => navigate(nextView)}
-                    className={`rounded-md px-3 py-2 text-sm font-medium ${
-                      selected
-                        ? 'bg-coin-700 text-white'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300'
-                    }`}
-                  >
-                    {nextView === 'active' ? 'Active' : 'Inactive'} ({count})
-                  </button>
-                );
-              })}
+                  return (
+                    <button
+                      key={nextView}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => navigate(nextView)}
+                      className={`rounded-md px-3 py-2 text-sm font-medium ${
+                        selected
+                          ? 'bg-coin-700 text-white'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300'
+                      }`}
+                    >
+                      {nextView === 'active' ? 'Active' : 'Inactive'} ({count})
+                    </button>
+                  );
+                })}
               <select
                 value={filters.status || ''}
                 onChange={(e) => navigate(view, e.target.value || undefined)}

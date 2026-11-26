@@ -18,6 +18,7 @@ interface Entry {
   payee_type: 'user' | 'guard';
   payee_id: number;
   payee_name?: string | null;
+  employee_id?: string | null;
   base_amount: string;
   days_worked?: number;
   holiday_days?: number;
@@ -75,18 +76,33 @@ interface Run {
   };
 }
 
+interface LocationPayee {
+  payee_type: 'user' | 'guard';
+  payee_id: number;
+  payee_name: string | null;
+  employee_id: string | null;
+  days_worked: number;
+  gross: number;
+  deductions: number;
+  net: number;
+}
+
+interface PayrollLocation {
+  zone_id: number | null;
+  zone_name: string | null;
+  client_name: string | null;
+  site_name: string | null;
+  payees: LocationPayee[];
+  payee_count: number;
+  days_worked: number;
+  gross: number;
+  deductions: number;
+  net: number;
+}
+
 interface Props {
   run: Run;
-  locationSummary: Array<{
-    zone_name: string | null;
-    client_name: string | null;
-    site_name: string | null;
-    payee_count: number;
-    days_worked: number;
-    gross: number;
-    deductions: number;
-    net: number;
-  }>;
+  locationSummary: PayrollLocation[];
   canManagePayProfiles: boolean;
   canEditPayroll: boolean;
   filters: {
@@ -186,6 +202,17 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
     sumManual(deductions?.manual_deductions);
   const workbookFormula = run.payroll_group !== 'all';
   const hasEntryFilters = Boolean(filters.search || filters.type);
+  const locationsByZone = new Map<string, { name: string; locations: PayrollLocation[] }>();
+  locationSummary.forEach((location) => {
+    const key = location.zone_id == null ? 'unassigned' : `zone-${location.zone_id}`;
+    const group = locationsByZone.get(key) ?? {
+      name: location.zone_name || 'Unassigned zone',
+      locations: [],
+    };
+    group.locations.push(location);
+    locationsByZone.set(key, group);
+  });
+  const zoneGroups = Array.from(locationsByZone.entries()).map(([key, group]) => ({ key, ...group }));
 
   const applyEntryFilters = (event: React.FormEvent) => {
     event.preventDefault();
@@ -292,59 +319,101 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
           </div>
         )}
 
-        {locationSummary.length > 0 && (
-          <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+        {zoneGroups.length > 0 && (
+          <section className="space-y-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
             <div>
-              <h2 className="font-semibold text-gray-900 dark:text-gray-100">Location totals</h2>
+              <h2 className="font-semibold text-gray-900 dark:text-gray-100">Payees by zone and client site</h2>
               <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                Guard pay is allocated by worked attendance days. Each payee remains one payroll entry; amounts below
-                are location subtotals. Pay without a resolvable attendance site is listed as unassigned.
+                Review each zone’s client sites and assigned payees. Guard pay is allocated by worked attendance days;
+                pay without a resolvable attendance site is listed as unassigned.
               </p>
             </div>
-            <div className="overflow-x-auto">
-              <Table className="min-w-[900px]">
-                <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
-                  <tr>
-                    {['Zone / Area', 'Client', 'Site', 'Payees', 'Days', 'Gross', 'Deductions', 'Net pay'].map((label) => (
-                      <th
-                        key={label}
-                        className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
-                      >
-                        {label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                  {locationSummary.map((location, index) => (
-                    <tr key={`${location.zone_name}-${location.client_name}-${location.site_name}-${index}`}>
-                      <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
-                        {location.zone_name || 'Unassigned'}
-                      </td>
-                      <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
-                        {location.client_name || 'Unassigned'}
-                      </td>
-                      <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
-                        {location.site_name || 'Unassigned'}
-                      </td>
-                      <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{location.payee_count}</td>
-                      <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
-                        {Number(location.days_worked || 0).toLocaleString()}
-                      </td>
-                      <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
-                        {formatCurrencyMWK(Number(location.gross || 0))}
-                      </td>
-                      <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                        {formatCurrencyMWK(Number(location.deductions || 0))}
-                      </td>
-                      <td className="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-100">
-                        {formatCurrencyMWK(Number(location.net || 0))}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
+            {zoneGroups.map((zone) => {
+              const totals = zone.locations.reduce(
+                (sum, location) => ({
+                  days_worked: sum.days_worked + Number(location.days_worked || 0),
+                  gross: sum.gross + Number(location.gross || 0),
+                  deductions: sum.deductions + Number(location.deductions || 0),
+                  net: sum.net + Number(location.net || 0),
+                }),
+                { days_worked: 0, gross: 0, deductions: 0, net: 0 },
+              );
+
+              return (
+                <section key={zone.key} className="space-y-2">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{zone.name}</h3>
+                  <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
+                    <Table className="min-w-[1000px]">
+                      <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
+                        <tr>
+                          {['Client site', 'Guard / payee', 'Employee ID', 'Days worked', 'Gross', 'Deductions', 'Net pay'].map(
+                            (label) => (
+                              <th
+                                key={label}
+                                className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+                              >
+                                {label}
+                              </th>
+                            ),
+                          )}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+                        {zone.locations.flatMap((location) =>
+                          location.payees.map((payee) => (
+                            <tr key={`${location.site_name}-${payee.payee_type}-${payee.payee_id}`}>
+                              <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                                <span className="block font-medium">{location.site_name || 'Unassigned site'}</span>
+                                <span className="block text-xs text-gray-500 dark:text-gray-400">
+                                  {location.client_name || 'Unassigned client'}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                                {payee.payee_name || `${payee.payee_type} #${payee.payee_id}`}
+                              </td>
+                              <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                                {payee.employee_id || `${payee.payee_type} #${payee.payee_id}`}
+                              </td>
+                              <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                                {Number(payee.days_worked || 0).toLocaleString()}
+                              </td>
+                              <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                                {formatCurrencyMWK(Number(payee.gross || 0))}
+                              </td>
+                              <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
+                                {formatCurrencyMWK(Number(payee.deductions || 0))}
+                              </td>
+                              <td className="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-100">
+                                {formatCurrencyMWK(Number(payee.net || 0))}
+                              </td>
+                            </tr>
+                          )),
+                        )}
+                      </tbody>
+                      <tfoot className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-gray-800 dark:bg-gray-950">
+                        <tr>
+                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100" colSpan={3}>
+                            Zone total
+                          </td>
+                          <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                            {totals.days_worked.toLocaleString()}
+                          </td>
+                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                            {formatCurrencyMWK(totals.gross)}
+                          </td>
+                          <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
+                            {formatCurrencyMWK(totals.deductions)}
+                          </td>
+                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                            {formatCurrencyMWK(totals.net)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </Table>
+                  </div>
+                </section>
+              );
+            })}
           </section>
         )}
 
@@ -415,7 +484,7 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
                         {entry.payee_name || `${entry.payee_type} #${entry.payee_id}`}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
-                        {entry.payee_type === 'guard' ? 'Guard' : 'Staff member'}
+                        {entry.employee_id || `${entry.payee_type} #${entry.payee_id}`}
                       </div>
                     </div>
                     {canEditPayroll && (
@@ -516,7 +585,10 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
                     return (
                       <tr key={e.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/60">
                         <td className="px-6 py-3 text-sm text-gray-900 dark:text-gray-100">
-                          {e.payee_name || `${e.payee_type} #${e.payee_id}`}
+                          <span className="block">{e.payee_name || `${e.payee_type} #${e.payee_id}`}</span>
+                          <span className="block text-xs text-gray-500 dark:text-gray-400">
+                            {e.employee_id || `${e.payee_type} #${e.payee_id}`}
+                          </span>
                         </td>
                         <td className="px-6 py-3 text-sm text-gray-900 dark:text-gray-100">
                           {formatCurrencyMWK(Number(e.base_amount || 0))}

@@ -645,6 +645,7 @@ class PortalController extends Controller
         // date range covers today.
         $assignmentsBySite = GuardAssignment::with('assignedGuard:id,name,employee_id,phone,position,guard_type')
             ->whereIn('client_site_id', $siteIds)
+            ->whereHas('assignedGuard', fn ($query) => $query->where('status', 'active'))
             ->where('is_active', true)
             ->where('start_date', '<=', today())
             ->where(function ($q) {
@@ -659,6 +660,7 @@ class PortalController extends Controller
         // surfaced to the client.
         $relieversBySite = RelieverRotation::with('guardRelation:id,name,employee_id,phone,position,guard_type')
             ->whereIn('client_site_id', $siteIds)
+            ->whereHas('guardRelation', fn ($query) => $query->where('status', 'active'))
             ->get()
             ->groupBy('client_site_id');
 

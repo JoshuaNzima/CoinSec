@@ -17,14 +17,14 @@ export default function RosterWeeklyPlannerCard({ onOpenPlanner }: { onOpenPlann
     <Card className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-gray-950 dark:text-white">Weekly planner</h2>
+          <h2 className="text-lg font-bold text-gray-950 dark:text-white">Advanced weekly planner</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Build the weekly roster with the draft and publish flow.
+            Use for one-off changes. Standard shifts and weekly off-days are set in Shift Setup.
           </p>
         </div>
         <Button type="button" onClick={onOpenPlanner} className="shrink-0 gap-1">
           <IconMapper name="CalendarDays" size={16} />
-          Open
+          Open planner
         </Button>
       </div>
     </Card>

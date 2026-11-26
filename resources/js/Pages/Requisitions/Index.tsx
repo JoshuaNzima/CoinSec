@@ -1,7 +1,7 @@
 import React from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { formatCurrencyMWK } from '@/Components/format';
-import RequisitionsLayout from '@/Layouts/RequisitionsLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import type { PageProps } from '@/types';
 import QuickRequisitionButton from '@/Components/Requisitions/QuickRequisitionButton';
 import RequisitionViewModal from '@/Components/Requisitions/RequisitionViewModal';
@@ -159,7 +159,7 @@ export default function RequisitionsIndex({
   const isMine = (req: Requisition) => req.requested_by === userId;
 
   return (
-    <RequisitionsLayout title="Requisitions">
+    <AuthenticatedLayout header="Requisitions">
       <Head title="Requisitions" />
       <PageContainer>
         <PageHeader
@@ -540,6 +540,6 @@ export default function RequisitionsIndex({
         />
         <RequisitionReportModal open={showReport} onClose={() => setShowReport(false)} />
       </PageContainer>
-    </RequisitionsLayout>
+    </AuthenticatedLayout>
   );
 }

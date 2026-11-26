@@ -88,6 +88,7 @@ export interface FlagServerFilters {
 /** The payload `FlagController::index` renders the list with. */
 export interface FlagIndexPageData {
   flags: FlagPaginator;
+  guards: Array<{ id: number; name: string }>;
   statuses: FlagStatus[];
   canReview: boolean;
   stats: FlagStats;
@@ -108,6 +109,7 @@ export type FlagShowPageProps = PageProps & FlagShowPageData;
 export interface FlagFormValues {
   flaggable_type: string;
   flaggable_id: string;
+  flaggable_ids: string[];
   reason: string;
   details: string;
 }
@@ -122,6 +124,7 @@ export interface FlagReviewValues {
 export const EMPTY_FLAG_FORM: FlagFormValues = {
   flaggable_type: 'guard',
   flaggable_id: '',
+  flaggable_ids: [],
   reason: '',
   details: '',
 };

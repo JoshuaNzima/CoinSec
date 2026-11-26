@@ -10,6 +10,8 @@ use App\Models\Holiday;
 use App\Models\Guards\Guard;
 use App\Models\Guards\GuardOffDay;
 use App\Models\Guards\Shift as GuardShift;
+use App\Models\GuardRotaException;
+use App\Models\RotaTemplateDay;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 
@@ -96,6 +98,27 @@ class LeaveController extends Controller
             }
         }
 
+        $guards = Guard::active()
+            ->get(['id', 'name', 'employee_id', 'rota_template_id', 'default_off_day']);
+        $guardIds = $guards->pluck('id');
+        $templateIds = $guards->pluck('rota_template_id')->filter()->unique()->values();
+
+        $templateOffDays = RotaTemplateDay::query()
+            ->whereIn('rota_template_id', $templateIds)
+            ->where('is_off', true)
+            ->get(['rota_template_id', 'weekday'])
+            ->groupBy('rota_template_id');
+
+        $exceptions = GuardRotaException::query()
+            ->whereIn('guard_id', $guardIds)
+            ->whereDate('start_date', '<=', $end->toDateString())
+            ->where(function ($q) use ($start) {
+                $q->whereNull('end_date')->orWhereDate('end_date', '>=', $start->toDateString());
+            })
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('guard_id');
+
         // Guard off-days overlapping the range
         $offDays = GuardOffDay::with('guardRelation:id,name,employee_id')
             ->whereDate('start_date', '<=', $end->toDateString())
@@ -104,6 +127,7 @@ class LeaveController extends Controller
             })
             ->get();
 
+        $legacyOffDayKeys = [];
         foreach ($offDays as $off) {
             $offStart = Carbon::parse($off->start_date)->startOfDay();
             $offEnd = $off->end_date ? Carbon::parse($off->end_date)->endOfDay() : $offStart->copy()->endOfDay();
@@ -113,10 +137,21 @@ class LeaveController extends Controller
 
             $period = CarbonPeriod::create($rangeStart->toDateString(), $rangeEnd->toDateString());
             foreach ($period as $day) {
+                $date = $day->toDateString();
+                $guardId = (int) $off->guard_id;
+                $hasException = $exceptions->get($guardId, collect())->contains(
+                    fn ($exception) => $exception->start_date?->toDateString() <= $date
+                        && (!$exception->end_date || $exception->end_date->toDateString() >= $date)
+                );
+                if ($hasException) {
+                    continue;
+                }
+
+                $legacyOffDayKeys[$guardId][$date] = true;
                 $events[] = [
                     'entity' => 'off_day',
                     'entity_id' => $off->id,
-                    'date' => $day->toDateString(),
+                    'date' => $date,
                     'title' => 'Off: '.($off->guardRelation?->name ?? 'Guard'),
                     'type' => 'off_day',
                     'color' => 'indigo',
@@ -130,6 +165,64 @@ class LeaveController extends Controller
                         'reason' => $off->reason,
                         'start_date' => $off->start_date ? Carbon::parse($off->start_date)->toDateString() : null,
                         'end_date' => $off->end_date ? Carbon::parse($off->end_date)->toDateString() : null,
+                    ],
+                ];
+            }
+        }
+
+        $calendarDays = iterator_to_array(CarbonPeriod::create($start->toDateString(), $end->toDateString()));
+        foreach ($guards as $guard) {
+            $guardExceptions = $exceptions->get($guard->id, collect());
+            foreach ($calendarDays as $day) {
+                $date = $day->toDateString();
+                $weekday = (int) ($day->dayOfWeekIso % 7);
+                $exception = $guardExceptions->first(
+                    fn ($candidate) => $candidate->start_date?->toDateString() <= $date
+                        && (!$candidate->end_date || $candidate->end_date->toDateString() >= $date)
+                );
+
+                $reason = null;
+                if ($exception) {
+                    $intent = $exception->intent ?? 'off';
+                    if (in_array($intent, ['off', 'swap'], true)) {
+                        $reason = "intent:{$intent}";
+                    }
+                } elseif (isset($legacyOffDayKeys[$guard->id][$date])) {
+                    continue;
+                } elseif ($guard->rota_template_id) {
+                    $isOff = $templateOffDays
+                        ->get($guard->rota_template_id, collect())
+                        ->contains(fn ($templateDay) => (int) $templateDay->weekday === $weekday);
+                    if ($isOff) {
+                        $reason = 'template_off';
+                    }
+                } elseif (!isset($legacyOffDayKeys[$guard->id][$date])
+                    && $guard->default_off_day !== null
+                    && (int) $guard->default_off_day === $weekday) {
+                    $reason = 'default_off_day';
+                }
+
+                if ($reason === null) {
+                    continue;
+                }
+
+                $events[] = [
+                    'entity' => 'scheduled_off_day',
+                    'entity_id' => $exception?->id ?? $guard->id,
+                    'date' => $date,
+                    'title' => 'Off: '.$guard->name,
+                    'type' => 'scheduled_off_day',
+                    'color' => 'indigo',
+                    'meta' => [
+                        'guard_id' => $guard->id,
+                        'guard' => [
+                            'id' => $guard->id,
+                            'name' => $guard->name,
+                            'employee_id' => $guard->employee_id,
+                        ],
+                        'reason' => $reason,
+                        'start_date' => $exception?->start_date?->toDateString(),
+                        'end_date' => $exception?->end_date?->toDateString(),
                     ],
                 ];
             }

@@ -5,6 +5,7 @@ import AssignReliefModal from '@/Components/Roster/RosterWeekly/AssignReliefModa
 import BulkOffModal from '@/Components/Roster/RosterWeekly/BulkOffModal';
 import BulkReliefModal from '@/Components/Roster/RosterWeekly/BulkReliefModal';
 import ManualRosterShiftModal from '@/Components/Roster/RosterWeekly/ManualRosterShiftModal';
+import BulkAssignModal from './BulkAssignModal';
 import type { WeeklyShiftType, WeeklySite } from '@/Components/Roster/weeklyTypes';
 import type { WeeklyPlannerState } from '../useWeeklyPlanner';
 import type { WeeklyDialogsState } from '../useWeeklyDialogs';
@@ -35,9 +36,24 @@ export default function WeeklyPlannerModals({ dialogs, planner, shiftType }: Wee
     guardId ? (planner.planned.sites[guardId] ?? {}) : {};
 
   const bulkOffGuardIds = dialogs.bulkOffScope === 'standby' ? planner.standbySelectedIds : planner.permanentSelectedIds;
+  const bulkAssignGuardIds =
+    dialogs.bulkAssignScope === 'standby' ? planner.standbySelectedIds : planner.permanentSelectedIds;
 
   return (
     <>
+      <BulkAssignModal
+        open={dialogs.bulkAssignScope !== null}
+        onClose={() => dialogs.setBulkAssignScope(null)}
+        guardIds={bulkAssignGuardIds}
+        days={planner.days}
+        sites={planner.sites}
+        onStage={(entries) => entries.forEach(planner.stageDraftEntry)}
+        onSaved={() => {
+          dialogs.setBulkAssignScope(null);
+          if (dialogs.bulkAssignScope) planner.clearSelection(dialogs.bulkAssignScope);
+        }}
+      />
+
       <AddOffDayModal
         open={dialogs.offModal.open}
         onClose={dialogs.closeOff}

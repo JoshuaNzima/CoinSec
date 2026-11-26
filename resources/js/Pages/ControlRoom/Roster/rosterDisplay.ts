@@ -36,6 +36,7 @@ export const ROSTER_WEEKDAY_LABELS: readonly string[] = ['Sun', 'Mon', 'Tue', 'W
 export const ROSTER_EVENT_KIND_LABEL: Record<RosterEventKind, string> = {
   holiday: 'Holiday',
   off_day: 'Off day',
+  scheduled_off_day: 'Scheduled off day',
   shift: 'Shift',
 };
 
@@ -50,6 +51,7 @@ const EVENT_COLOR_CLASS: Record<RosterEventColor, string> = {
 export const ROSTER_EVENT_SWATCH_CLASS: Record<RosterEventKind, string> = {
   holiday: EVENT_COLOR_CLASS.red,
   off_day: EVENT_COLOR_CLASS.indigo,
+  scheduled_off_day: EVENT_COLOR_CLASS.indigo,
   shift: EVENT_COLOR_CLASS.blue,
 };
 
@@ -185,7 +187,7 @@ export function rosterStats(
     guards: guards.length,
     sites: sites.length,
     shifts: shifts.length,
-    offDays: events.filter((event) => event.type === 'off_day').length,
+    offDays: events.filter((event) => event.type === 'off_day' || event.type === 'scheduled_off_day').length,
     holidays: events.filter((event) => event.type === 'holiday').length,
   };
 }

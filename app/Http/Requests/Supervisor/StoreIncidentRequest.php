@@ -7,6 +7,7 @@ use App\Services\IncidentMediaService;
 use App\Services\IncidentService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Validates logging an incident from the supervisor surface.
@@ -63,13 +64,19 @@ class StoreIncidentRequest extends FormRequest
     public function rules(): array
     {
         $media = app(IncidentMediaService::class);
-
-        return array_merge(app(IncidentService::class)->briefStoreRules(), [
+        $rules = array_merge(app(IncidentService::class)->briefStoreRules(), [
             'media' => $media->batchRules(),
             'media.*' => $media->fileRules(),
             'media_captions' => ['nullable', 'array'],
             'media_captions.*' => ['nullable', 'string', 'max:255'],
         ]);
+
+        $rules['guard_id'] = [
+            'nullable',
+            Rule::exists('guards', 'id')->where('status', 'active'),
+        ];
+
+        return $rules;
     }
 
     /**

@@ -16,9 +16,10 @@ class GuardController extends Controller
 {
     public function index(Request $request): Response
     {
-        $view = $request->input('view') === 'inactive' ? 'inactive' : 'active';
-        $activeStatuses = ['active', 'on_leave', 'training'];
-        $inactiveStatuses = ['inactive', 'suspended', 'dismissed', 'absconded', 'resigned', 'retired'];
+        $canViewInactive = $this->canViewInactive($request);
+        $view = $canViewInactive && $request->input('view') === 'inactive' ? 'inactive' : 'active';
+        $activeStatuses = Guard::ACTIVE_STATUSES;
+        $inactiveStatuses = $canViewInactive ? Guard::INACTIVE_STATUSES : [];
         $viewStatuses = $view === 'inactive' ? $inactiveStatuses : $activeStatuses;
         $status = in_array($request->input('status'), $viewStatuses, true)
             ? $request->input('status')
@@ -64,6 +65,7 @@ class GuardController extends Controller
         return Inertia::render('Operations/Guards/Index', [
             'guards' => $guards,
             'filters' => ['status' => $status, 'view' => $view],
+            'canViewInactive' => $canViewInactive,
             'stats' => [
                 'active' => (clone $baseQuery)->whereIn('status', $activeStatuses)->count(),
                 'inactive' => (clone $baseQuery)->whereIn('status', $inactiveStatuses)->count(),
@@ -71,8 +73,14 @@ class GuardController extends Controller
         ]);
     }
 
-    public function show(Guard $guard): Response
+    public function show(Request $request, Guard $guard): Response
     {
+        abort_unless(
+            $this->canViewInactive($request)
+                || in_array($guard->status, Guard::ACTIVE_STATUSES, true),
+            404
+        );
+
         $guard->load([
             'supervisor',
             'zone',
@@ -103,6 +111,16 @@ class GuardController extends Controller
                 ] : null,
                 'attendance' => $guard->attendance,
             ],
+        ]);
+    }
+
+    private function canViewInactive(Request $request): bool
+    {
+        return $request->user()->hasAnyRole([
+            'operations_officer',
+            'operations_manager',
+            'admin',
+            'super_admin',
         ]);
     }
 }

@@ -137,6 +137,7 @@ class ShiftController extends Controller
     {
         $rules = [
             'name' => 'required|string|max:255',
+            'shift_type' => 'sometimes|in:day,night,morning,evening,custom',
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i',
             'description' => 'nullable|string',
@@ -168,6 +169,7 @@ class ShiftController extends Controller
 
         $shift = Shift::create([
             ...$data,
+            'shift_type' => $data['shift_type'] ?? 'day',
             'required_guards' => $required,
             'status' => 'active',
             'created_by' => auth()->id(),
@@ -212,6 +214,7 @@ class ShiftController extends Controller
 
         $rules = [
             'name' => 'required|string|max:255',
+            'shift_type' => 'sometimes|in:day,night,morning,evening,custom',
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i',
             'description' => 'nullable|string',
@@ -241,6 +244,7 @@ class ShiftController extends Controller
 
         $shift->update([
             ...$data,
+            'shift_type' => $data['shift_type'] ?? $shift->shift_type ?? 'day',
             'required_guards' => $required,
             'is_global' => (bool) ($data['is_global'] ?? false),
         ]);

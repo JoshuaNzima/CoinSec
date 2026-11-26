@@ -72,7 +72,10 @@
                         + (float) collect($manualDeductions)->sum('amount');
                 @endphp
                 <tr>
-                    <td>{{ $entry->payee_name ?? ucfirst($entry->payee_type).' #'.$entry->payee_id }}</td>
+                    <td>
+                        {{ $entry->payee_name ?? ucfirst($entry->payee_type).' #'.$entry->payee_id }}
+                        <br><small>{{ $entry->employee_id ?? ucfirst($entry->payee_type).' #'.$entry->payee_id }}</small>
+                    </td>
                     <td>{{ ucfirst($entry->payee_type) }}</td>
                     <td class="number">{{ number_format(floor((float) $entry->days_worked)) }}</td>
                     <td class="number">{{ number_format((float) $entry->base_amount, 2) }}</td>
@@ -128,7 +131,10 @@
                     <tbody>
                         @foreach ($locationGroup['rows'] as $row)
                             <tr>
-                                <td>{{ $row['payee_name'] ?? ucfirst($row['payee_type']) }}</td>
+                                <td>
+                                    {{ $row['payee_name'] ?? ucfirst($row['payee_type']) }}
+                                    <br><small>{{ $row['employee_id'] ?? ucfirst($row['payee_type']).' #'.$row['payee_id'] }}</small>
+                                </td>
                                 <td>{{ ucfirst($row['payee_type']) }}</td>
                                 <td class="number">{{ number_format($row['days_worked'], 2) }}</td>
                                 <td class="number">{{ number_format($row['gross'], 2) }}</td>

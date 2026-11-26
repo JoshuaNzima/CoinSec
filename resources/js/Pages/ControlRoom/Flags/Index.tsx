@@ -37,7 +37,7 @@ import type { FlagIndexPageProps, FlagRow } from './flagTypes';
 // ===================================================================
 
 export default function FlagsIndex() {
-  const { auth, flags, statuses, stats, filters } = usePage<FlagIndexPageProps>().props;
+  const { auth, flags, guards, statuses, stats, filters } = usePage<FlagIndexPageProps>().props;
   const list = useFlagList(flags, filters);
   const range = flagPageRange(flags);
 
@@ -101,7 +101,7 @@ export default function FlagsIndex() {
           else list.closeCreate();
         }}
       >
-        <CreateFlagForm onClose={list.closeCreate} />
+        <CreateFlagForm guards={guards} onClose={list.closeCreate} />
       </Dialog>
     </AuthenticatedLayout>
   );

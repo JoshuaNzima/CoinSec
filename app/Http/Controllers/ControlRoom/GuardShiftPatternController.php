@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Guards\ClientSite;
 use App\Models\Guards\Guard;
 use App\Models\Guards\GuardShiftPattern;
-use App\Models\RotaTemplate;
+use App\Models\ReliefBundle;
 use App\Models\Shift as ShiftTemplate;
 use App\Models\Zone;
 use App\Services\RotaResolver;
@@ -48,6 +48,9 @@ class GuardShiftPatternController extends Controller
                 'scheduleShift:id,name,start_time,end_time',
                 'clientSite:id,name',
             ])
+            ->whereHas('guardRelation', fn ($guard) => $guard
+                ->where('guard_type', 'permanent')
+                ->where('status', 'active'))
             ->when($zoneId, fn ($query) => $query->whereHas('guardRelation', fn ($guard) => $guard->where('zone_id', $zoneId)))
             ->when($search !== '', fn ($query) => $query->whereHas('guardRelation', fn ($guard) => $guard->where('name', 'like', "%{$search}%")))
             ->orderByDesc('is_active')
@@ -57,12 +60,43 @@ class GuardShiftPatternController extends Controller
         return Inertia::render('ControlRoom/Shifts/Patterns', [
             'patterns' => $patterns->map(fn (GuardShiftPattern $pattern) => $this->patternPayload($pattern))->values(),
             'guards' => $this->guardOptions($zoneId),
+            'assignedGuardIds' => GuardShiftPattern::query()
+                ->where('is_active', true)
+                ->whereHas('guardRelation', fn ($guard) => $guard
+                    ->where('guard_type', 'permanent')
+                    ->where('status', 'active'))
+                ->pluck('guard_id')
+                ->map(fn ($id) => (int) $id)
+                ->values(),
+            'relievers' => $this->guardOptionsByType(0, 'reliever'),
+            'standbyGuards' => $this->guardOptionsByType(0, 'standby'),
+            'reliefBundles' => ReliefBundle::query()
+                ->with(['reliever:id,name,employee_id', 'sites.site:id,name'])
+                ->whereHas('reliever', fn ($guard) => $guard
+                    ->where('guard_type', 'reliever')
+                    ->where('status', 'active'))
+                ->orderBy('name')
+                ->get()
+                ->map(fn (ReliefBundle $bundle) => [
+                    'id' => (int) $bundle->id,
+                    'name' => (string) $bundle->name,
+                    'reliever_guard_id' => (int) $bundle->reliever_guard_id,
+                    'reliever_name' => $bundle->reliever?->name,
+                    'sites' => $bundle->sites
+                        ->map(fn ($bundleSite) => [
+                            'id' => (int) $bundleSite->site?->id,
+                            'name' => (string) $bundleSite->site?->name,
+                        ])
+                        ->values(),
+                ])
+                ->values(),
             'shiftTemplates' => ShiftTemplate::query()
                 ->orderBy('name')
-                ->get(['id', 'name', 'start_time', 'end_time'])
+                ->get(['id', 'name', 'shift_type', 'start_time', 'end_time'])
                 ->map(fn (ShiftTemplate $template) => [
                     'id' => (int) $template->id,
                     'name' => (string) $template->name,
+                    'shift_type' => (string) ($template->shift_type ?? 'day'),
                     'start_time' => $this->clock($template->start_time),
                     'end_time' => $this->clock($template->end_time),
                 ])
@@ -71,7 +105,6 @@ class GuardShiftPatternController extends Controller
                 ->map(fn (ClientSite $site) => ['id' => (int) $site->id, 'name' => (string) $site->name])->values(),
             'zones' => Zone::query()->orderBy('name')->get(['id', 'name'])
                 ->map(fn (Zone $zone) => ['id' => (int) $zone->id, 'name' => (string) $zone->name])->values(),
-            'rotaTemplates' => $this->rotaTemplateOptions(),
             'weekdays' => GuardShiftPattern::WEEKDAYS,
             'shiftTypes' => GuardShiftPattern::SHIFT_TYPES,
             'filters' => [
@@ -229,6 +262,7 @@ class GuardShiftPatternController extends Controller
     {
         return Guard::query()
             ->where('status', 'active')
+            ->where('guard_type', 'permanent')
             ->when($zoneId, fn ($query) => $query->where('zone_id', $zoneId))
             ->orderBy('name')
             ->get(['id', 'name', 'employee_id', 'guard_type', 'zone_id', 'default_off_day', 'rota_template_id'])
@@ -245,25 +279,24 @@ class GuardShiftPatternController extends Controller
     }
 
     /**
-     * Rota templates and the weekdays each one marks as off.
+     * Active guards shown in the relief/standby-only sections.
      *
      * @return array<int, array<string, mixed>>
      */
-    private function rotaTemplateOptions(): array
+    private function guardOptionsByType(int $zoneId, string $guardType): array
     {
-        return RotaTemplate::query()
-            ->with('days:id,rota_template_id,weekday,is_off')
+        return Guard::query()
+            ->where('status', 'active')
+            ->where('guard_type', $guardType)
+            ->when($zoneId, fn ($query) => $query->where('zone_id', $zoneId))
             ->orderBy('name')
-            ->get(['id', 'name'])
-            ->map(fn (RotaTemplate $template) => [
-                'id' => (int) $template->id,
-                'name' => (string) $template->name,
-                'off_weekdays' => $template->days
-                    ->where('is_off', true)
-                    ->pluck('weekday')
-                    ->map(fn ($weekday) => (int) $weekday)
-                    ->values()
-                    ->all(),
+            ->get(['id', 'name', 'employee_id', 'guard_type', 'zone_id'])
+            ->map(fn (Guard $guard) => [
+                'id' => (int) $guard->id,
+                'name' => (string) $guard->name,
+                'employee_id' => $guard->employee_id,
+                'guard_type' => $guard->guard_type,
+                'zone_id' => $guard->zone_id,
             ])
             ->all();
     }
@@ -292,10 +325,16 @@ class GuardShiftPatternController extends Controller
         $request->merge(['effective_from' => $effectiveFrom]);
 
         $data = $request->validate([
-            'guard_id' => ['required', 'integer', 'exists:guards,id'],
-            'schedule_shift_id' => ['nullable', 'integer', 'exists:schedule_shifts,id'],
+            'guard_id' => [
+                'required',
+                'integer',
+                Rule::exists('guards', 'id')->where('guard_type', 'permanent')->where('status', 'active'),
+                Rule::unique('guard_shift_patterns', 'guard_id')
+                    ->where(fn ($query) => $query->where('is_active', true))
+                    ->ignore($existing?->id),
+            ],
+            'schedule_shift_id' => ['required', 'integer', 'exists:schedule_shifts,id'],
             'client_site_id' => ['nullable', 'integer', 'exists:client_sites,id'],
-            'shift_type' => ['required', Rule::in(GuardShiftPattern::SHIFT_TYPES)],
             'effective_from' => [
                 'required',
                 'date',
@@ -307,10 +346,14 @@ class GuardShiftPatternController extends Controller
             'is_active' => ['sometimes', 'boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'off_day_mode' => ['sometimes', Rule::in(['rota_template', 'weekly'])],
-            'default_off_day' => ['sometimes', 'nullable', 'integer', 'between:0,6'],
+            'default_off_day' => ['required', 'integer', 'between:0,6'],
         ]);
 
         $data['is_active'] = (bool) ($data['is_active'] ?? true);
+        $data['off_day_mode'] = 'weekly';
+        $data['shift_type'] = (string) (ShiftTemplate::query()
+            ->whereKey($data['schedule_shift_id'])
+            ->value('shift_type') ?? 'day');
 
         return $data;
     }
@@ -325,10 +368,6 @@ class GuardShiftPatternController extends Controller
      */
     private function applyWeeklyOffDay(array $data): void
     {
-        if (($data['off_day_mode'] ?? null) !== 'weekly') {
-            return;
-        }
-
         Guard::query()
             ->whereKey((int) $data['guard_id'])
             ->update([

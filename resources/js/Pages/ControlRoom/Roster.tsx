@@ -7,6 +7,7 @@ import { Button } from '@/Components/ui/button';
 import IconMapper from '@/Components/IconMapper';
 import QuickEntryDialog from '@/Components/Roster/quickEntry/QuickEntryDialog';
 import { rosterRoutes } from '@/Components/Roster/rosterRoutes';
+import { patternRoutes } from './Shifts/patternRoutes';
 import RosterStatsGrid from './Roster/components/RosterStatsGrid';
 import RosterCalendarCard from './Roster/components/RosterCalendarCard';
 import RosterWeeklyPlannerCard from './Roster/components/RosterWeeklyPlannerCard';
@@ -97,6 +98,7 @@ export default function RosterIndex() {
   };
 
   const openWeeklyPlanner = () => router.visit(rosterRoutes.weekly());
+  const openShiftSetup = () => router.visit(patternRoutes.index());
   const openAttendance = () => router.visit(rosterRoutes.attendanceIndex());
 
   return (
@@ -106,12 +108,12 @@ export default function RosterIndex() {
       <PageContainer>
         <PageHeader
           title="Roster Management"
-          description="Review generated shifts and off-days by month, add date-specific changes, and plan the week."
+          description="Review the roster. Set permanent shifts, weekly off-days, and reliever sites in Shift Setup."
           actions={
             <>
-              <Button type="button" variant="outline" onClick={openWeeklyPlanner} className="gap-1">
-                <IconMapper name="CalendarDays" size={16} />
-                Weekly planner
+              <Button type="button" variant="outline" onClick={openShiftSetup} className="gap-1">
+                <IconMapper name="Clock" size={16} />
+                Shift setup
               </Button>
               <Button type="button" onClick={() => setAddOffDayOpen(true)} className="gap-1">
                 <IconMapper name="Plus" size={16} />

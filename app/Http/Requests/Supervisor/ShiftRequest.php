@@ -119,7 +119,7 @@ abstract class ShiftRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'guard_id' => ['required', 'integer', Rule::exists('guards', 'id')],
+            'guard_id' => ['required', 'integer', Rule::exists('guards', 'id')->where('status', 'active')],
             'client_site_id' => ['required', 'integer', Rule::exists('client_sites', 'id')],
             'date' => ['required', 'date', $this->offDayRule()],
             'shift_type' => ['required', Rule::in(self::typeKeys()), $this->overlapRule()],

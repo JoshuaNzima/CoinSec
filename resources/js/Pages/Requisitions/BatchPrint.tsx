@@ -1,6 +1,6 @@
 import React from 'react';
 import { Head, usePage } from '@inertiajs/react';
-import RequisitionsLayout from '@/Layouts/RequisitionsLayout';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { formatCurrencyMWK } from '@/Components/format';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
@@ -52,7 +52,7 @@ export default function BatchPrintPage() {
   }, []);
 
   return (
-    <RequisitionsLayout title={title}>
+    <AuthenticatedLayout header={title}>
       <Head title={`Requisitions • ${title}`} />
       <PageContainer>
         <PageHeader
@@ -142,6 +142,6 @@ export default function BatchPrintPage() {
           </div>
         )}
       </PageContainer>
-    </RequisitionsLayout>
+    </AuthenticatedLayout>
   );
 }

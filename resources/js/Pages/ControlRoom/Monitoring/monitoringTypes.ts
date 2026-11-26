@@ -45,7 +45,7 @@ export interface MonitoringGuard {
   id: number;
   name: string;
   status: string;
-  location: MonitoringLocation;
+  location: MonitoringLocation | null;
   lastCheckIn?: string;
   currentSite?: string | null;
   currentShift?: {

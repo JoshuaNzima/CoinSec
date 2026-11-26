@@ -442,6 +442,7 @@ class SupervisorController extends Controller
     private function applyGuardListFilters(Builder $query, Request $request, Carbon $date): Builder
     {
         return $query
+            ->where('status', 'active')
             ->when($request->input('search'), function (Builder $q, $search) {
                 $q->where(function (Builder $qq) use ($search) {
                     $qq->where('name', 'like', "%{$search}%")
@@ -697,6 +698,8 @@ class SupervisorController extends Controller
     {
         $user = Auth::user();
         
+        abort_unless(in_array($guard->status, Guard::ACTIVE_STATUSES, true), 404);
+
         // Check if the supervisor manages this guard
         $managedGuardIds = $this->getManagedGuardIds($user);
         if (!in_array($guard->id, $managedGuardIds)) {

@@ -7,6 +7,7 @@ use App\Models\Guards\Guard;
 use App\Models\Guards\GuardInfraction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
@@ -36,9 +37,11 @@ class InfractionController extends Controller
         $infractions = $query->paginate(15);
 
         // Get guards for the modal (same logic as create method)
-        $guards = Auth::user()->hasRole('supervisor') 
-            ? Guard::where('supervisor_id', Auth::id())->get(['id', 'name', 'employee_id'])
-            : Guard::all(['id', 'name', 'employee_id']);
+        $guards = Guard::query()
+            ->where('status', 'active')
+            ->when(Auth::user()->hasRole('supervisor'), fn ($query) => $query->where('supervisor_id', Auth::id()))
+            ->orderBy('name')
+            ->get(['id', 'name', 'employee_id']);
 
         return Inertia::render('Guards/Infractions/Index', [
             'infractions' => $infractions,
@@ -57,7 +60,7 @@ class InfractionController extends Controller
         $this->authorize('create_infractions');
 
         $validated = $request->validate([
-            'guard_id' => 'required|exists:guards,id',
+            'guard_id' => ['required', Rule::exists('guards', 'id')->where('status', 'active')],
             'type' => 'required|string',
             'description' => 'required|string',
             'severity' => 'required|in:minor,moderate,major',
@@ -67,7 +70,7 @@ class InfractionController extends Controller
         $validated['reported_by'] = Auth::id();
         $validated['status'] = 'pending';
 
-        $guard = Guard::findOrFail($validated['guard_id']);
+        $guard = Guard::query()->where('status', 'active')->findOrFail($validated['guard_id']);
         $infraction = $guard->recordInfraction($validated);
 
         return redirect()->route('infractions.index')

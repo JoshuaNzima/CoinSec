@@ -66,6 +66,7 @@ class ControlRoomController extends Controller
             ],
             'recentScans' => $recentScans,
             'scansCount24h' => $scansCount24h,
+            'guards' => Guard::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']),
         ]);
     }
 }

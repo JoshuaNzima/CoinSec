@@ -110,6 +110,7 @@ export interface GuardStandbyOption {
 export interface GuardStats {
   total: number;
   active: number;
+  inactive?: number;
   on_duty: number;
   off_duty: number;
 }
@@ -127,6 +128,7 @@ export interface GuardListFilters {
   client_id?: string | number;
   supervisor_id?: string | number;
   grade_id?: string | number;
+  view?: 'active' | 'inactive';
 }
 
 /** A named filter option (zone, client or supervisor). */

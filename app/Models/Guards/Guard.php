@@ -17,6 +17,10 @@ class Guard extends Model
 {
     use SoftDeletes;
 
+    public const ACTIVE_STATUSES = ['active', 'on_leave', 'training'];
+
+    public const INACTIVE_STATUSES = ['inactive', 'suspended', 'dismissed', 'absconded', 'resigned', 'retired'];
+
     public function flags()
     {
         return $this->morphMany(Flag::class, 'flaggable');

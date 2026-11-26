@@ -90,14 +90,16 @@ class PayrollRunController extends Controller
         ]);
     }
 
-    public function profiles()
+    public function profiles(Request $request)
     {
         $groupDefinitions = PayrollGroups::definitions();
         $profiles = PayProfile::query()
             ->get()
             ->keyBy(fn (PayProfile $profile): string => "{$profile->payee_type}:{$profile->payee_id}");
+        $view = $request->input('view') === 'inactive' ? 'inactive' : 'active';
 
         $payees = Guard::withTrashed()
+            ->with(['zone:id,name', 'currentAssignmentRelation.clientSite.zone'])
             ->orderBy('name')
             ->get()
             ->map(function (Guard $guard) use ($profiles, $groupDefinitions): array {
@@ -110,7 +112,13 @@ class PayrollRunController extends Controller
                     'payee_id' => $guard->id,
                     'name' => $guard->name,
                     'employee_id' => $guard->employee_id,
-                    'status' => $guard->status,
+                    'status' => $guard->trashed() ? 'deleted' : $guard->status,
+                    'is_inactive' => $guard->trashed() || ! in_array($guard->status, Guard::ACTIVE_STATUSES, true),
+                    'employee_role' => $guard->employee_role,
+                    'guard_type' => $guard->guard_type,
+                    'position' => $guard->position,
+                    'site_name' => $guard->currentAssignmentRelation?->clientSite?->name,
+                    'zone_name' => $guard->zone?->name ?? $guard->currentAssignmentRelation?->clientSite?->zone?->name,
                     'monthly_salary' => $salary,
                     'group_base_salary' => (float) ($groupDefinitions[$payrollGroup]['base_salary'] ?? 0),
                     'payroll_group' => $payrollGroup,
@@ -133,14 +141,32 @@ class PayrollRunController extends Controller
                     'name' => $user->name,
                     'employee_id' => $user->employee_id,
                     'status' => $user->status,
+                    'is_inactive' => $user->status !== 'active',
+                    'employee_role' => null,
+                    'guard_type' => null,
+                    'position' => null,
+                    'site_name' => null,
+                    'zone_name' => null,
                     'monthly_salary' => $salary,
                     'group_base_salary' => (float) ($groupDefinitions[$payrollGroup]['base_salary'] ?? 0),
                     'payroll_group' => $payrollGroup,
                 ];
             });
 
+        $allPayees = $payees->concat($users)->values();
+        $filteredPayees = $allPayees
+            ->filter(fn (array $payee): bool => $view === 'inactive'
+                ? $payee['is_inactive']
+                : ! $payee['is_inactive'])
+            ->values();
+
         return Inertia::render('Finance/Payroll/Profiles', [
-            'payees' => $payees->concat($users)->values(),
+            'payees' => $filteredPayees,
+            'filters' => ['view' => $view],
+            'counts' => [
+                'active' => $allPayees->where('is_inactive', false)->count(),
+                'inactive' => $allPayees->where('is_inactive', true)->count(),
+            ],
             'payrollGroups' => PayrollGroups::options(),
             'groupBaseSalaries' => collect($groupDefinitions)
                 ->map(fn (array $definition): float => $definition['base_salary']),
@@ -235,12 +261,14 @@ class PayrollRunController extends Controller
             ->withQueryString();
         $guardIds = $entries->getCollection()->where('payee_type', 'guard')->pluck('payee_id')->unique();
         $userIds = $entries->getCollection()->where('payee_type', 'user')->pluck('payee_id')->unique();
-        $userNames = User::query()->whereIn('id', $userIds)->pluck('name', 'id');
-        $guardNames = Guard::withTrashed()->whereIn('id', $guardIds)->pluck('name', 'id');
+        $users = User::query()->whereIn('id', $userIds)->get(['id', 'name', 'employee_id'])->keyBy('id');
+        $guards = Guard::withTrashed()->whereIn('id', $guardIds)->get(['id', 'name', 'employee_id'])->keyBy('id');
 
-        $entries->getCollection()->each(function (PayrollEntry $entry) use ($userNames, $guardNames): void {
-            $names = $entry->payee_type === 'guard' ? $guardNames : $userNames;
-            $entry->setAttribute('payee_name', $names->get($entry->payee_id));
+        $entries->getCollection()->each(function (PayrollEntry $entry) use ($users, $guards): void {
+            $payees = $entry->payee_type === 'guard' ? $guards : $users;
+            $payee = $payees->get($entry->payee_id);
+            $entry->setAttribute('payee_name', $payee?->name);
+            $entry->setAttribute('employee_id', $payee?->employee_id);
         });
 
         $payroll->setRelation('entries', $entries);
@@ -263,16 +291,20 @@ class PayrollRunController extends Controller
     {
         $payroll->load('entries');
         $entries = $payroll->entries;
-        $userNames = User::query()
+        $users = User::query()
             ->whereIn('id', $entries->where('payee_type', 'user')->pluck('payee_id')->unique())
-            ->pluck('name', 'id');
-        $guardNames = Guard::withTrashed()
+            ->get(['id', 'name', 'employee_id'])
+            ->keyBy('id');
+        $guards = Guard::withTrashed()
             ->whereIn('id', $entries->where('payee_type', 'guard')->pluck('payee_id')->unique())
-            ->pluck('name', 'id');
+            ->get(['id', 'name', 'employee_id'])
+            ->keyBy('id');
 
-        $entries->each(function (PayrollEntry $entry) use ($userNames, $guardNames): void {
-            $names = $entry->payee_type === 'guard' ? $guardNames : $userNames;
-            $entry->setAttribute('payee_name', $names->get($entry->payee_id));
+        $entries->each(function (PayrollEntry $entry) use ($users, $guards): void {
+            $payees = $entry->payee_type === 'guard' ? $guards : $users;
+            $payee = $payees->get($entry->payee_id);
+            $entry->setAttribute('payee_name', $payee?->name);
+            $entry->setAttribute('employee_id', $payee?->employee_id);
         });
         $locationGroups = $this->locationRegisterGroups($entries);
 
@@ -462,8 +494,15 @@ class PayrollRunController extends Controller
 
     private function profilesForPayroll(?string $payrollGroup = null): Collection
     {
+        $activeGuardIds = Guard::query()
+            ->where('status', 'active')
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
         $allProfiles = PayProfile::query()
             ->get()
+            ->filter(fn (PayProfile $profile): bool => $profile->payee_type !== 'guard'
+                || in_array((int) $profile->payee_id, $activeGuardIds, true))
             ->keyBy(fn (PayProfile $profile): string => "{$profile->payee_type}:{$profile->payee_id}");
         $profiles = $payrollGroup === null
             ? $allProfiles->values()
@@ -550,13 +589,20 @@ class PayrollRunController extends Controller
     }
 
     /**
-     * @return array<int, array<string, int|float|string|null>>
+     * @return array<int, array<string, mixed>>
      */
     private function locationSummary(PayrollRun $payroll): array
     {
         $summary = [];
+        $entries = $payroll->entries()->get();
+        $guardIds = $entries->where('payee_type', 'guard')->pluck('payee_id')->unique();
+        $userIds = $entries->where('payee_type', 'user')->pluck('payee_id')->unique();
+        $payeesByType = [
+            'guard' => Guard::withTrashed()->whereIn('id', $guardIds)->get(['id', 'name', 'employee_id'])->keyBy('id'),
+            'user' => User::query()->whereIn('id', $userIds)->get(['id', 'name', 'employee_id'])->keyBy('id'),
+        ];
 
-        foreach ($payroll->entries()->get() as $entry) {
+        foreach ($entries as $entry) {
             $allocations = is_array($entry->location_allocations) && $entry->location_allocations !== []
                 ? $entry->location_allocations
                 : [[
@@ -587,6 +633,7 @@ class PayrollRunController extends Controller
                         'site_id' => $allocation['site_id'] ?? null,
                         'site_name' => $allocation['site_name'] ?? null,
                         'payee_count' => 0,
+                        'payees' => [],
                         'days_worked' => 0.0,
                         'gross' => 0.0,
                         'deductions' => 0.0,
@@ -594,15 +641,43 @@ class PayrollRunController extends Controller
                     ];
                 }
 
-                $summary[$key]['payee_count']++;
-                $summary[$key]['days_worked'] += (float) ($allocation['days_worked'] ?? 0);
-                $summary[$key]['gross'] += (float) ($allocation['gross'] ?? 0);
-                $summary[$key]['deductions'] += (float) ($allocation['deductions'] ?? 0);
-                $summary[$key]['net'] += (float) ($allocation['net'] ?? 0);
+                $payee = $payeesByType[$entry->payee_type]->get($entry->payee_id);
+                $payeeKey = "{$entry->payee_type}:{$entry->payee_id}";
+                $summary[$key]['payees'][$payeeKey] ??= [
+                    'payee_type' => $entry->payee_type,
+                    'payee_id' => (int) $entry->payee_id,
+                    'payee_name' => $payee?->name,
+                    'employee_id' => $payee?->employee_id,
+                    'days_worked' => 0.0,
+                    'gross' => 0.0,
+                    'deductions' => 0.0,
+                    'net' => 0.0,
+                ];
+                foreach (['days_worked', 'gross', 'deductions', 'net'] as $amount) {
+                    $value = $amount === 'deductions'
+                        ? (float) ($allocation['deductions'] ?? 0)
+                        : (float) ($allocation[$amount] ?? 0);
+                    $summary[$key]['payees'][$payeeKey][$amount] += $value;
+                    $summary[$key][$amount] += $value;
+                }
             }
         }
 
         $summary = array_values($summary);
+        foreach ($summary as &$location) {
+            $location['payees'] = array_values($location['payees']);
+            $location['payee_count'] = count($location['payees']);
+            usort($location['payees'], static fn (array $a, array $b): int => [
+                $a['payee_name'] ?? '',
+                $a['employee_id'] ?? '',
+                $a['payee_id'],
+            ] <=> [
+                $b['payee_name'] ?? '',
+                $b['employee_id'] ?? '',
+                $b['payee_id'],
+            ]);
+        }
+        unset($location);
         usort($summary, static fn (array $a, array $b): int => [
             $a['zone_name'] ?? 'Unassigned',
             $a['client_name'] ?? 'Unassigned',
@@ -657,6 +732,8 @@ class PayrollRunController extends Controller
                 ];
                 $groups[$key]['rows'][] = [
                     'payee_name' => $entry->payee_name,
+                    'payee_id' => (int) $entry->payee_id,
+                    'employee_id' => $entry->employee_id,
                     'payee_type' => $entry->payee_type,
                     'days_worked' => (float) ($allocation['days_worked'] ?? 0),
                     'gross' => (float) ($allocation['gross'] ?? 0),

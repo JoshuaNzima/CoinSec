@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { safeRoute } from '@/utils/route';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageContainer } from '@/Components/ui/page-container';
@@ -13,6 +13,12 @@ interface Payee {
   name: string;
   employee_id: string | null;
   status: string | null;
+  is_inactive: boolean;
+  employee_role: string | null;
+  guard_type: string | null;
+  position: string | null;
+  site_name: string | null;
+  zone_name: string | null;
   monthly_salary: string | number;
   group_base_salary: string | number;
   payroll_group: string;
@@ -20,6 +26,8 @@ interface Payee {
 
 interface Props {
   payees: Payee[];
+  filters: { view: 'active' | 'inactive' };
+  counts: { active: number; inactive: number };
   payrollGroups: Record<string, string>;
   groupBaseSalaries: Record<string, number>;
 }
@@ -61,6 +69,18 @@ function PayeeRow({
         <div className="text-xs text-gray-500 dark:text-gray-400">
           {payee.employee_id || `${payee.payee_type} #${payee.payee_id}`}
         </div>
+        {payee.payee_type === 'guard' && (
+          <div className="mt-1 space-y-0.5 text-xs text-gray-500 dark:text-gray-400">
+            <div>
+              {[payee.employee_role, payee.guard_type, payee.position].filter(Boolean).join(' · ') || 'Guard'}
+            </div>
+            {(payee.site_name || payee.zone_name) && (
+              <div>
+                {[payee.site_name, payee.zone_name].filter(Boolean).join(' · ')}
+              </div>
+            )}
+          </div>
+        )}
       </td>
       <td className="px-4 py-3 capitalize text-gray-700 dark:text-gray-300">{payee.payee_type}</td>
       <td className="px-4 py-3">
@@ -119,7 +139,7 @@ function PayeeRow({
   );
 }
 
-export default function PayrollProfiles({ payees, payrollGroups, groupBaseSalaries }: Props) {
+export default function PayrollProfiles({ payees, payrollGroups, groupBaseSalaries, filters, counts }: Props) {
   const [search, setSearch] = useState('');
   const filteredPayees = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -149,6 +169,29 @@ export default function PayrollProfiles({ payees, payrollGroups, groupBaseSalari
           }
         />
         <PayrollGroupTabs />
+        <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Payee status views">
+          {(['active', 'inactive'] as const).map((view) => (
+            <button
+              key={view}
+              type="button"
+              onClick={() =>
+                router.get(
+                  safeRoute('finance.payroll.profiles'),
+                  { view },
+                  { preserveState: true, preserveScroll: true, replace: true },
+                )
+              }
+              aria-pressed={filters.view === view}
+              className={`rounded-lg px-4 py-2 text-sm font-medium ${
+                filters.view === view
+                  ? 'bg-coin-700 text-white'
+                  : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800'
+              }`}
+            >
+              {view === 'active' ? 'Active' : 'Inactive'} ({counts[view]})
+            </button>
+          ))}
+        </div>
         <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
           Salary or group changes apply to future payroll calculations. Existing payroll runs keep their saved amounts.
         </p>

@@ -153,15 +153,6 @@ class DownAttendanceSyncService
 
 	public function openDownForGuardAbsence(int $guardId, int $siteId, ?int $reportedBy, ?string $notes, string $dateString): void
 	{
-		$alreadyCovered = Attendance::query()
-			->whereDate('date', $dateString)
-			->where('client_site_id', $siteId)
-			->whereNotNull('check_in_time')
-			->exists();
-		if ($alreadyCovered) {
-			return;
-		}
-
 		$site = ClientSite::query()->with(['client:id,name'])->find($siteId);
 		if (!$site) {
 			return;

@@ -247,6 +247,7 @@ export interface ShiftZoneOption {
 export interface ShiftTemplateRow {
   id: number;
   name: string;
+  shift_type?: ShiftFormData['shift_type'];
   start_time: string;
   end_time: string;
   description?: string | null;
@@ -309,6 +310,7 @@ export const SHIFT_GUARD_TYPES = [
 /** The create/edit shift template form's payload. */
 export interface ShiftFormData {
   name: string;
+  shift_type: 'day' | 'night' | 'morning' | 'evening' | 'custom';
   start_time: string;
   end_time: string;
   description: string;

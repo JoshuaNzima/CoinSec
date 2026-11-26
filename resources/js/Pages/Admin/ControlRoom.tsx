@@ -61,9 +61,16 @@ interface Props {
   };
   recentScans?: Scan[];
   scansCount24h?: number;
+  guards?: Array<{ id: number; name: string }>;
 }
 
-export default function AdminControlRoom({ auth = {} as any, stats, recentScans = [], scansCount24h = 0 }: Props) {
+export default function AdminControlRoom({
+  auth = {} as any,
+  stats,
+  recentScans = [],
+  scansCount24h = 0,
+  guards = [],
+}: Props) {
   const [showCreateTicket, setShowCreateTicket] = React.useState(false);
   const [showReportIssue, setShowReportIssue] = React.useState(false);
   const zones = Array.isArray(stats?.zones) ? stats.zones : [];
@@ -387,7 +394,7 @@ export default function AdminControlRoom({ auth = {} as any, stats, recentScans 
 
       {/* Report Issue (Flag) Modal */}
       <Dialog open={showReportIssue} onOpenChange={setShowReportIssue}>
-        {showReportIssue && <CreateFlagForm onClose={() => setShowReportIssue(false)} />}
+        {showReportIssue && <CreateFlagForm guards={guards} onClose={() => setShowReportIssue(false)} />}
       </Dialog>
     
       </PageContainer>

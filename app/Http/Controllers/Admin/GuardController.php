@@ -57,8 +57,8 @@ class GuardController extends Controller
 
         $perPage = request('per_page', 20);
         $view = request('view') === 'inactive' ? 'inactive' : 'active';
-        $activeStatuses = ['active', 'on_leave', 'training'];
-        $inactiveStatuses = ['inactive', 'suspended', 'dismissed', 'absconded', 'resigned', 'retired'];
+        $activeStatuses = Guard::ACTIVE_STATUSES;
+        $inactiveStatuses = Guard::INACTIVE_STATUSES;
         $viewStatuses = $view === 'inactive' ? $inactiveStatuses : $activeStatuses;
         
         // Base unfiltered query — used for stat cards (system-wide totals)

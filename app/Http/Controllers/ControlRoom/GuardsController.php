@@ -47,6 +47,11 @@ class GuardsController extends Controller
         $request = request();
         $perPage = (int) $request->input('per_page', 20);
         $perPage = max(5, min($perPage, 100));
+        $view = $request->input('view') === 'inactive' ? 'inactive' : 'active';
+        $viewStatuses = $view === 'inactive' ? Guard::INACTIVE_STATUSES : Guard::ACTIVE_STATUSES;
+        $status = in_array($request->input('status'), $viewStatuses, true)
+            ? $request->input('status')
+            : null;
 
         $allowedSorts = ['name', 'employee_id', 'status', 'zone_id', 'supervisor_id'];
         $sort = $request->input('sort', 'name');
@@ -74,9 +79,6 @@ class GuardsController extends Controller
                        ->orWhere('employee_id', 'like', "%{$search}%");
                 });
             })
-            ->when($request->input('status'), function ($q, $status) {
-                $q->where('status', $status);
-            })
             ->when($request->input('guard_type'), function ($q, $guardType) {
                 $q->where('guard_type', $guardType);
             })
@@ -101,6 +103,8 @@ class GuardsController extends Controller
             });
 
         $this->applyOnDutyFilter($query, $request->input('on_duty'));
+        $statusCountsQuery = clone $query;
+        $query->whereIn('status', $viewStatuses)->when($status, fn ($q) => $q->where('status', $status));
 
         $coverageCandidates = $this->coverageCandidates();
         $coverageAssignments = GuardCoverageAssignment::query()
@@ -128,17 +132,22 @@ class GuardsController extends Controller
             'guards' => $guards,
             'stats' => [
                 'total' => $total,
-                'active' => (clone $query)->where('status', 'active')->count(),
+                'active' => (clone $statusCountsQuery)->whereIn('status', Guard::ACTIVE_STATUSES)->count(),
+                'inactive' => (clone $statusCountsQuery)->whereIn('status', Guard::INACTIVE_STATUSES)->count(),
                 'on_duty' => $onDuty,
                 // Off duty is the rest of the scoped total. Counting it directly
                 // would miss a guard who checked in and out, and double-count one
                 // whose only row is a check-in.
                 'off_duty' => max(0, $total - $onDuty),
             ],
-            'filters' => (object) $request->only([
-                'search', 'status', 'guard_type', 'profile_status', 'zone_id', 'client_id',
-                'supervisor_id', 'grade_id', 'on_duty', 'sort', 'dir', 'per_page',
-            ]),
+            'filters' => (object) [
+                ...$request->only([
+                    'search', 'guard_type', 'profile_status', 'zone_id', 'client_id',
+                    'supervisor_id', 'grade_id', 'on_duty', 'sort', 'dir', 'per_page',
+                ]),
+                'status' => $status,
+                'view' => $view,
+            ],
             'zones' => Zone::orderBy('name')->get(['id', 'name']),
             'grades' => GuardGrade::orderBy('name')->get(['id', 'code', 'name']),
             'clients' => Client::orderBy('name')->get(['id', 'name']),

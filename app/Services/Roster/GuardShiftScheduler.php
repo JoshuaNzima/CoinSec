@@ -282,6 +282,7 @@ final class GuardShiftScheduler
     {
         return Guard::query()
             ->where('status', 'active')
+            ->where('guard_type', 'permanent')
             ->when($zoneId !== null, fn ($query) => $query->where('zone_id', $zoneId))
             ->orderBy('name')
             ->get(['id', 'name', 'guard_type', 'zone_id']);

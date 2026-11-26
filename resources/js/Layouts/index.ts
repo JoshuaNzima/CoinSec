@@ -6,4 +6,3 @@ export { default as BaseShell } from './BaseShell';
 export { default as GuestLayout } from './GuestLayout';
 export { default as MessagesLayout } from './MessagesLayout';
 export { default as PublicLayout } from './PublicLayout';
-export { default as RequisitionsLayout } from './RequisitionsLayout';

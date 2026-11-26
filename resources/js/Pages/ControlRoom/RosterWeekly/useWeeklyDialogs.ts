@@ -37,12 +37,15 @@ export interface WeeklyDialogsState {
   reliefModal: WeeklyDialogTarget;
   /** The scope whose selected guards a bulk off-day would cover. */
   bulkOffScope: WeeklyScope | null;
+  /** The selected permanent or standby guards to assign in one operation. */
+  bulkAssignScope: 'permanent' | 'standby' | null;
   /** The reliever whose whole week the bulk site dialog would set. */
   bulkReliefGuardId: number | null;
   /** The quick-entry dialog's own switch. */
   manualEntryOpen: boolean;
   setManualEntryOpen: (open: boolean) => void;
   setBulkOffScope: (scope: WeeklyScope | null) => void;
+  setBulkAssignScope: (scope: 'permanent' | 'standby' | null) => void;
   setBulkReliefGuardId: (guardId: number | null) => void;
   closeOff: () => void;
   closeAssign: () => void;
@@ -62,6 +65,7 @@ export function useWeeklyDialogs(planLocked: boolean): WeeklyDialogsState {
   const [manualModal, setManualModal] = useState<WeeklyDialogTarget>(CLOSED);
   const [reliefModal, setReliefModal] = useState<WeeklyDialogTarget>(CLOSED);
   const [bulkOffScope, setBulkOffScope] = useState<WeeklyScope | null>(null);
+  const [bulkAssignScope, setBulkAssignScope] = useState<'permanent' | 'standby' | null>(null);
   const [bulkReliefGuardId, setBulkReliefGuardId] = useState<number | null>(null);
   const [manualEntryOpen, setManualEntryOpen] = useState(false);
 
@@ -116,10 +120,12 @@ export function useWeeklyDialogs(planLocked: boolean): WeeklyDialogsState {
     manualModal,
     reliefModal,
     bulkOffScope,
+    bulkAssignScope,
     bulkReliefGuardId,
     manualEntryOpen,
     setManualEntryOpen,
     setBulkOffScope,
+    setBulkAssignScope,
     setBulkReliefGuardId,
     closeOff,
     closeAssign,

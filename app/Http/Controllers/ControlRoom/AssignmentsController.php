@@ -24,6 +24,7 @@ class AssignmentsController extends Controller
 			->where(fn ($query) => $query->whereNull('end_date')->orWhereDate('end_date', '>=', today()));
 
 		$query = Guard::with(['supervisor', 'zone', 'assignments.clientSite.client'])
+			->where('status', 'active')
 			->orderBy('name');
 
 		if ($filter === 'unassigned') {
@@ -32,8 +33,10 @@ class AssignmentsController extends Controller
 			$query->whereHas('assignments', $matchesCurrentAssignment);
 		}
 
-		$totalGuards = Guard::count();
-		$assignedGuards = Guard::whereHas('assignments', $matchesCurrentAssignment)->count();
+		$totalGuards = Guard::where('status', 'active')->count();
+		$assignedGuards = Guard::where('status', 'active')
+			->whereHas('assignments', $matchesCurrentAssignment)
+			->count();
 		$guards = $query
 			->paginate(20)
 			->withQueryString()

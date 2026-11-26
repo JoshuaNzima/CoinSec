@@ -119,7 +119,7 @@ class DownController extends Controller
 		$validated = $request->validate([
 			'client_site_id' => ['required','integer','exists:client_sites,id'],
 			'type' => ['required', Rule::in(['guard_absent', 'site_unmanned', 'other'])],
-			'guard_id' => ['nullable','integer','exists:guards,id', 'required_if:type,guard_absent'],
+			'guard_id' => ['nullable', 'integer', Rule::exists('guards', 'id')->where('status', 'active'), 'required_if:type,guard_absent'],
 			'title' => ['nullable','string','max:150'],
 			'description' => ['nullable','string','max:1000'],
 		]);
