@@ -16,6 +16,7 @@ use App\Models\Guards\Client;
 use App\Models\Incident;
 use App\Models\Down;
 use App\Models\ScanTag;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\KpiAggregationService;
 use Carbon\Carbon;
@@ -174,7 +175,7 @@ class ControlRoomDashboardController extends Controller
     private function getActiveAlerts(): array
     {
         try {
-            $overdueHours = (int) config('attendance.alerts.overdue_checkout_hours', 12);
+            $overdueHours = Setting::getOperationalSettings()['attendance']['alerts']['overdue_checkout_hours'];
             $now = Carbon::now();
             $today = Carbon::today();
 

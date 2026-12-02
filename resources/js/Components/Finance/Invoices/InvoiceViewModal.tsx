@@ -211,12 +211,14 @@ export default function InvoiceViewModal({ invoice, open, onClose }: Props) {
               >
                 Print
               </Link>
-              <Link
+              <a
                 href={safeRoute('finance.invoices.pdf', invoice.id)}
                 className="w-full sm:w-auto px-3 py-1.5 rounded-md bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 font-medium"
+                target="_blank"
+                rel="noopener noreferrer"
               >
                 Download PDF
-              </Link>
+              </a>
             </div>
           </div>
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import PushNotificationSettings from '@/Components/Common/PushNotificationSettings';
 
-type SettingsTab = 'user' | 'finance' | 'hr' | 'attendance' | 'system' | 'notifications';
+type SettingsTab = 'appearance' | 'finance' | 'hr' | 'attendance' | 'scanner' | 'system' | 'notifications';
 
 type AttendanceMethods = {
   auto_absent: boolean;
@@ -44,8 +44,8 @@ export default function AdditionalSettingsTabs({
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-6">
             <h2 className="text-lg font-semibold mb-2">Attendance Methods</h2>
             <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
-              Choose how the system fills attendance for scheduled shifts. Auto-present records can be reviewed and
-              corrected from the Zone Commander attendance list.
+              Choose how the system fills attendance from scheduled shifts. Automated records update shift monitoring
+              and can be reviewed or corrected from the attendance list.
             </p>
             <form onSubmit={submitAttendanceMethods} className="space-y-4">
               <div className="space-y-3">
@@ -53,7 +53,8 @@ export default function AdditionalSettingsTabs({
                   <div>
                     <div className="text-sm font-medium text-gray-900 dark:text-gray-100">Auto-Absent</div>
                     <div className="text-xs text-gray-600 dark:text-gray-400">
-                      Creates absent records the next morning for guards with scheduled shifts and no attendance.
+                      Creates absent records the next morning for active guards with unfinished shifts and no
+                      attendance, and marks those shifts missed.
                     </div>
                   </div>
                   <input
@@ -74,7 +75,8 @@ export default function AdditionalSettingsTabs({
                   <div>
                     <div className="text-sm font-medium text-gray-900 dark:text-gray-100">Auto-Present</div>
                     <div className="text-xs text-gray-600 dark:text-gray-400">
-                      Assumes guards are present at shift start. Review the attendance list and mark no-shows absent.
+                      Assumes guards are present within 10 minutes of shift start, starts shift monitoring, and
+                      completes linked standby coverage.
                     </div>
                   </div>
                   <input

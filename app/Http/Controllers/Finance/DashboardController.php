@@ -383,6 +383,16 @@ class DashboardController extends Controller
     }
 
     /**
+     * Users holding a role, counted without requiring the role row to exist.
+     * `User::role('x')` throws RoleDoesNotExist when the role was never created,
+     * which took the whole finance dashboard down on a fresh or partly seeded install.
+     */
+    private function usersWithRole(string $role): int
+    {
+        return User::query()->whereHas('roles', fn ($query) => $query->where('name', $role))->count();
+    }
+
+    /**
      * Incentive summary for the current month.
      *
      * @return array<string, mixed>
@@ -393,8 +403,8 @@ class DashboardController extends Controller
         $month = now()->month;
 
         return [
-            'total_supervisors' => User::role('supervisor')->count(),
-            'total_sergeants' => User::role('sergeant')->count(),
+            'total_supervisors' => $this->usersWithRole('supervisor'),
+            'total_sergeants' => $this->usersWithRole('sergeant'),
             'active_profiles' => IncentiveProfile::where('is_active', true)->count(),
             'pending_count' => IncentiveRecord::forPeriod($year, $month)->where('status', 'pending')->count(),
             'approved_count' => IncentiveRecord::forPeriod($year, $month)->where('status', 'approved')->count(),

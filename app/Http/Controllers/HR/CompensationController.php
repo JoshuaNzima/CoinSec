@@ -6,12 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\Guards\Guard;
 use App\Models\HR\HrCompChange;
 use App\Models\HR\HrSalaryBand;
+use App\Models\PayProfile;
+use App\Models\PayrollRun;
+use App\Models\Setting;
+use App\Support\Finance\PayrollGroups;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Notification;
 use App\Notifications\GenericDbNotification;
 use App\Models\User;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class CompensationController extends Controller
 {
@@ -66,7 +72,97 @@ class CompensationController extends Controller
             'changes' => $changes,
             'guards' => $guards,
             'filters' => [ 'q' => $q, 'active' => $active, 'perPage' => $perPage ],
+            'payrollGroups' => PayrollGroups::definitions(),
+            'promotionRoles' => PayrollGroups::PROMOTION_ROLES,
+            'canManagePayroll' => ($request->user()?->hasAnyRole(['hr', 'hr_manager', 'super_admin']) ?? false)
+                || ($request->user()?->can('hr.employees.manage') ?? false),
         ]);
+    }
+
+    public function updatePayrollGroups(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        abort_unless(
+            $request->user()?->hasAnyRole(['hr', 'hr_manager', 'super_admin'])
+                || $request->user()?->can('hr.employees.manage'),
+            403,
+        );
+
+        $data = $request->validate([
+            'groups' => ['required', 'array', 'min:1', 'max:50'],
+            'groups.*.key' => ['nullable', 'string', 'max:64', 'regex:/^[a-z0-9_]+$/'],
+            'groups.*.label' => ['required', 'string', 'max:120'],
+            'groups.*.base_salary' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'groups.*.is_position' => ['sometimes', 'boolean'],
+            'groups.*.hierarchy' => ['nullable', 'string', 'max:80'],
+            'groups.*.level' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'groups.*.access_role' => ['nullable', 'string', Rule::in(array_keys(PayrollGroups::PROMOTION_ROLES))],
+        ]);
+
+        $currentDefinitions = PayrollGroups::definitions();
+        $currentKeys = array_keys($currentDefinitions);
+        $submittedKeys = [];
+        $groups = [];
+
+        foreach ($data['groups'] as $index => $group) {
+            $key = $group['key'] ?? null;
+            if ($key !== null && ! in_array($key, $currentKeys, true)) {
+                throw ValidationException::withMessages([
+                    "groups.{$index}.key" => 'This payroll group is no longer available. Refresh and try again.',
+                ]);
+            }
+
+            $key ??= PayrollGroups::keyForLabel($group['label'], array_merge($currentKeys, $submittedKeys));
+            if (isset($groups[$key])) {
+                throw ValidationException::withMessages([
+                    "groups.{$index}.label" => 'This group name creates a duplicate group key.',
+                ]);
+            }
+
+            $isPosition = (bool) ($group['is_position'] ?? false);
+            $hierarchy = trim((string) ($group['hierarchy'] ?? ''));
+            $level = $group['level'] ?? null;
+            $accessRole = $group['access_role'] ?? null;
+            if ($isPosition && ($hierarchy === '' || $level === null)) {
+                throw ValidationException::withMessages([
+                    "groups.{$index}.hierarchy" => 'Every position needs a hierarchy and level.',
+                ]);
+            }
+
+            $submittedKeys[] = $key;
+            $groups[$key] = [
+                'label' => trim($group['label']),
+                'base_salary' => (float) $group['base_salary'],
+                'is_position' => $isPosition,
+                'hierarchy' => $isPosition ? $hierarchy : null,
+                'level' => $isPosition ? (int) $level : null,
+                'access_role' => $isPosition ? $accessRole : null,
+            ];
+        }
+
+        $removedKeys = array_diff($currentKeys, array_keys($groups));
+        foreach ($removedKeys as $key) {
+            if (PayProfile::query()->where('payroll_group', $key)->exists()
+                || PayrollRun::query()->where('payroll_group', $key)->exists()
+                || Guard::query()->where('position_paygroup', $key)->exists()) {
+                throw ValidationException::withMessages([
+                    'groups' => 'Groups assigned to payees, guard positions, or existing payroll runs cannot be removed.',
+                ]);
+            }
+        }
+
+        foreach ($currentDefinitions as $key => $definition) {
+            if ($definition['is_position']
+                && ! ($groups[$key]['is_position'] ?? false)
+                && Guard::query()->where('position_paygroup', $key)->exists()) {
+                throw ValidationException::withMessages([
+                    'groups' => 'A group assigned as a guard position cannot be changed to a non-position group.',
+                ]);
+            }
+        }
+
+        Setting::setValue('finance.payroll.groups', $groups, 'finance');
+
+        return back()->withSuccess('Pay groups, salaries, and position hierarchies updated.');
     }
 
     public function storeBand(Request $request): \Illuminate\Http\RedirectResponse {

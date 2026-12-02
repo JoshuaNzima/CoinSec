@@ -38,7 +38,7 @@ export interface GuardAttendanceApi {
     guard: GuardRow,
     fallbackSiteId: number | null,
     activeScan: ActiveScanLock | null,
-    standbyGuardId?: number | null,
+    submission?: { standbyGuardId: number | null; makePermanent: boolean; defaultOffDay: number | null },
   ) => void;
   bulkCover: (target: BulkCoverTarget) => void;
   importGuards: (submission: ImportSubmission, onDone: () => void) => void;
@@ -110,10 +110,10 @@ export default function useGuardAttendance(mode: GuardsMode = 'view-only'): Guar
       guard: GuardRow,
       fallbackSiteId: number | null,
       activeScan: ActiveScanLock | null,
-      standbyGuardId?: number | null,
+      submission?: { standbyGuardId: number | null; makePermanent: boolean; defaultOffDay: number | null },
     ) => {
       setSubmitting(true);
-      actions.quickAbsent(guard, resolveSiteId(activeScan, fallbackSiteId), settled, standbyGuardId);
+      actions.quickAbsent(guard, resolveSiteId(activeScan, fallbackSiteId), settled, submission);
     },
     [actions, settled],
   );

@@ -1,84 +1,107 @@
 import { safeRoute } from '@/utils/route';
 import React from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import IconMapper from '@/Components/IconMapper';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
+import SuperAdminActionCard from '@/Pages/SuperAdmin/SuperAdminActionCard';
 
 export default function HRIndex() {
   const cards = [
-    { title: 'Manage HR', icon: 'Wrench', href: safeRoute('superadmin.hr.manage') },
-    { title: 'Users', icon: 'Users2', href: safeRoute('superadmin.users') },
-    { title: 'Roles & Permissions', icon: 'Key', href: safeRoute('superadmin.roles.index') },
-    { title: 'Guards', icon: 'ShieldCheck', href: safeRoute('superadmin.guards') },
-    { title: 'Drivers', icon: 'Truck', href: safeRoute('superadmin.drivers') },
-    { title: 'Settings', icon: 'Settings', href: safeRoute('superadmin.settings') },
+    {
+      title: 'Manage HR',
+      description: 'Open workforce administration tools.',
+      iconName: 'Wrench',
+      href: safeRoute('superadmin.hr.manage'),
+    },
+    {
+      title: 'Users',
+      description: 'Manage user identities and access.',
+      iconName: 'Users2',
+      href: safeRoute('superadmin.users'),
+    },
+    {
+      title: 'Roles & Permissions',
+      description: 'Define role access and system capabilities.',
+      iconName: 'Key',
+      href: safeRoute('superadmin.roles.index'),
+    },
+    {
+      title: 'Guards',
+      description: 'Manage guard profiles and assignments.',
+      iconName: 'ShieldCheck',
+      href: safeRoute('superadmin.guards'),
+    },
+    {
+      title: 'Drivers',
+      description: 'Manage driver records and coverage.',
+      iconName: 'Truck',
+      href: safeRoute('superadmin.drivers'),
+    },
+    {
+      title: 'Settings',
+      description: 'Configure HR and workforce defaults.',
+      iconName: 'Settings',
+      href: safeRoute('superadmin.settings'),
+    },
   ];
 
   return (
     <AuthenticatedLayout header="HR">
       <Head title="Super Admin • HR" />
       <PageContainer>
-        <PageHeader title={'HR'} />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">HR</h1>
-          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">Super Admin HR oversight</p>
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {cards.map((c, i) => (
-              <Link
-                key={i}
-                href={c.href}
-                className="rounded-xl border dark:border-gray-700 p-4 bg-white dark:bg-gray-800 hover:border-coin-600 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <IconMapper name={c.icon} size={22} className="text-coin-700" />
-                  <div className="text-gray-900 dark:text-gray-100 font-medium">{c.title}</div>
-                </div>
-              </Link>
-            ))}
-          </div>
-
-          <div className="mt-10">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Actions</h2>
-            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <Link
-                href={safeRoute('superadmin.roles.index')}
-                className="rounded-xl border dark:border-gray-700 p-4 bg-white dark:bg-gray-800 hover:border-coin-600 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <IconMapper name="Key" size={22} className="text-coin-700" />
-                  <div className="text-gray-900 dark:text-gray-100 font-medium">Roles & Permissions</div>
-                </div>
-              </Link>
-              <Link
-                href={safeRoute('superadmin.users')}
-                className="rounded-xl border dark:border-gray-700 p-4 bg-white dark:bg-gray-800 hover:border-coin-600 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <IconMapper name="Users2" size={22} className="text-coin-700" />
-                  <div className="text-gray-900 dark:text-gray-100 font-medium">Manage Users</div>
-                </div>
-              </Link>
-              <Link
-                href={safeRoute('admin.qr-codes.download-bulk')}
-                className="rounded-xl border dark:border-gray-700 p-4 bg-white dark:bg-gray-800 hover:border-coin-600 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <IconMapper name="QrCode" size={22} className="text-coin-700" />
-                  <div className="text-gray-900 dark:text-gray-100 font-medium">Download Supervisor QRs (Bulk)</div>
-                </div>
-              </Link>
-              <Link
-                href={safeRoute('superadmin.audit')}
-                className="rounded-xl border dark:border-gray-700 p-4 bg-white dark:bg-gray-800 hover:border-coin-600 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <IconMapper name="Search" size={22} className="text-coin-700" />
-                  <div className="text-gray-900 dark:text-gray-100 font-medium">Audit</div>
-                </div>
-              </Link>
+          <div className="space-y-6">
+            <SuperAdminPageHeader
+              title="Human Resources"
+              description="People, guard and access administration."
+              iconName="Users2"
+              eyebrow="WORKFORCE"
+            />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {cards.map((c, i) => (
+                <SuperAdminActionCard key={i} {...c} />
+              ))}
             </div>
+
+            <section className="space-y-4">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Workforce tools</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Shortcuts for access management, onboarding and oversight.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <SuperAdminActionCard
+                  title="Role administration"
+                  description="Review role capabilities and permission assignments."
+                  iconName="Key"
+                  href={safeRoute('superadmin.roles.index')}
+                  category="ACCESS CONTROL"
+                />
+                <SuperAdminActionCard
+                  title="User administration"
+                  description="Open the system user directory."
+                  iconName="Users2"
+                  href={safeRoute('superadmin.users')}
+                  category="IDENTITY"
+                />
+                <SuperAdminActionCard
+                  title="Supervisor QR codes"
+                  description="Download QR codes for supervisor onboarding."
+                  iconName="QrCode"
+                  href={safeRoute('admin.qr-codes.download-bulk')}
+                  category="ONBOARDING"
+                />
+                <SuperAdminActionCard
+                  title="Audit trail"
+                  description="Review changes made across workforce records."
+                  iconName="Search"
+                  href={safeRoute('superadmin.audit')}
+                  category="OVERSIGHT"
+                />
+              </div>
+            </section>
           </div>
         </div>
       </PageContainer>

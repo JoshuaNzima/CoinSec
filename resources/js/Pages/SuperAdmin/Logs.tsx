@@ -4,7 +4,7 @@ import { Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 
 interface Props {
   auth?: any;
@@ -44,16 +44,13 @@ const Logs: React.FC<Props> = ({ auth, logLines = [] }) => {
     <AuthenticatedLayout header="System Logs" user={auth?.user}>
       <Head title="System Logs" />
       <PageContainer>
-        <PageHeader title={'System Logs'} />
-
         <div className="max-w-6xl mx-auto p-6 space-y-6">
-          <div className="bg-gradient-to-r from-red-700 via-rose-600 to-pink-600 rounded-2xl shadow p-6 text-white">
-            <div className="flex items-center gap-3">
-              <IconMapper name="ClipboardList" size={28} />
-              <h1 className="text-2xl font-bold">System Logs</h1>
-            </div>
-            <p className="mt-2 text-sm text-red-100">View recent application logs.</p>
-          </div>
+          <SuperAdminPageHeader
+            title="System Logs"
+            description="Inspect recent application events and export diagnostic records."
+            iconName="ClipboardList"
+            eyebrow="OBSERVABILITY"
+          />
 
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-red-100 dark:border-gray-700 p-5">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">

@@ -1,0 +1,1 @@
+import{r as t,J as r}from"./vendor-react-CzwW9fSu.js";function e(){return{toast:t.useCallback(t=>{const e=`${t.title?t.title+"\n":""}${t.description??""}`.trim();e&&("destructive"===t.variant?r.error(e):r(e))},[])}}export{e as u};

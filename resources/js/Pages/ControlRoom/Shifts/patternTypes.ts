@@ -60,6 +60,7 @@ export interface PatternReliefBundle {
   name: string;
   reliever_guard_id: number;
   reliever_name: string | null;
+  shift_time: PatternShiftTemplateOption | null;
   sites: PatternSiteOption[];
 }
 
@@ -127,7 +128,6 @@ export interface PatternFormData {
   guard_id: number | '';
   schedule_shift_id: number | '';
   client_site_id: number | '';
-  off_day_mode: 'rota_template' | 'weekly';
   default_off_day: number | '';
   shift_type: string;
   effective_from: string;

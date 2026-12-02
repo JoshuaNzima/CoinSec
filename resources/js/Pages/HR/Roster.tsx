@@ -14,12 +14,14 @@ import { EditOffDayModal } from '@/Components/HR/Roster/EditOffDayModal';
 import { EditLeaveModal } from '@/Components/HR/Roster/EditEmployeeLeaveModal';
 import type { Employee, EventItem } from '@/Pages/HR/Roster/types';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 
 interface RosterPageProps extends PageProps {
   employees?: Employee[];
   initial_month?: string;
+  roster_week_start?: 'sunday' | 'monday';
+  require_leave_reason?: boolean;
 }
 
 type AttendanceWarning = {
@@ -51,15 +53,16 @@ function endOfMonth(d: Date) {
   nd.setHours(23, 59, 59, 999);
   return nd;
 }
-function getCalendarRange(d: Date) {
+function getCalendarRange(d: Date, weekStart: 'sunday' | 'monday') {
   const start = startOfMonth(d);
   const end = endOfMonth(d);
-  const startDay = start.getDay(); // 0=Sun..6=Sat
+  const firstDay = weekStart === 'monday' ? 1 : 0;
+  const startOffset = (start.getDay() - firstDay + 7) % 7;
   const gridStart = new Date(start);
-  gridStart.setDate(start.getDate() - startDay); // start from Sunday
-  const endDay = end.getDay();
+  gridStart.setDate(start.getDate() - startOffset);
+  const endOffset = (firstDay + 6 - end.getDay() + 7) % 7;
   const gridEnd = new Date(end);
-  gridEnd.setDate(end.getDate() + (6 - endDay));
+  gridEnd.setDate(end.getDate() + endOffset);
   // Ensure 6 weeks (42 days)
   const days = Math.round((gridEnd.getTime() - gridStart.getTime()) / (1000 * 60 * 60 * 24)) + 1;
   if (days < 42) gridEnd.setDate(gridEnd.getDate() + (42 - days));
@@ -67,7 +70,14 @@ function getCalendarRange(d: Date) {
 }
 
 export default function Roster() {
-  const { auth, employees = [], initial_month } = usePage<RosterPageProps>().props;
+  const {
+    auth,
+    employees = [],
+    initial_month,
+    roster_week_start = 'monday',
+    require_leave_reason = false,
+  } = usePage<RosterPageProps>().props;
+  const weekStart = roster_week_start === 'sunday' ? 'sunday' : 'monday';
   const [currentMonth, setCurrentMonth] = useState<Date>(() => {
     if (initial_month) {
       const d = new Date(initial_month);
@@ -87,7 +97,7 @@ export default function Roster() {
   const [editLeaveOpen, setEditLeaveOpen] = useState(false);
   const [editOffDayOpen, setEditOffDayOpen] = useState(false);
 
-  const { gridStart, gridEnd } = useMemo(() => getCalendarRange(currentMonth), [currentMonth]);
+  const { gridStart, gridEnd } = useMemo(() => getCalendarRange(currentMonth, weekStart), [currentMonth, weekStart]);
 
   const refreshEvents = useCallback(async () => {
     setLoading(true);
@@ -226,45 +236,32 @@ export default function Roster() {
     <AuthenticatedLayout header="Leave Management" user={auth?.user}>
       <Head title="Leave Management" />
       <PageContainer>
-        <PageHeader title={"Leave Management"} />
-      <div className="min-h-screen bg-red-50 dark:bg-gray-900">
-        {/* Hero Header */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-red-800 via-red-700 to-rose-800 text-white">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20" />
-
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-white/10 rounded-xl backdrop-blur-sm">
-                  <IconMapper name="Calendar" size={28} />
-                </div>
-                <div>
-                  <h1 className="text-2xl md:text-3xl font-bold">Roster & Calendar</h1>
-                  <p className="text-red-100 text-sm mt-1">Manage leave, holidays, and attendance</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setCurrentMonth((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
-                  className="border-white/20 text-white hover:bg-white/10"
-                >
-                  <IconMapper name="ChevronLeft" size={20} />
-                </Button>
-                <span className="text-lg font-semibold min-w-[140px] text-center">{monthLabel}</span>
-                <Button
-                  variant="outline"
-                  onClick={() => setCurrentMonth((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
-                  className="border-white/20 text-white hover:bg-white/10"
-                >
-                  <IconMapper name="ChevronRight" size={20} />
-                </Button>
-              </div>
+        <HRPageHeader
+          title="Leave & Roster"
+          description="Coordinate employee leave, holidays, and roster coverage."
+          actions={
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                aria-label="Previous month"
+                onClick={() => setCurrentMonth((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
+              >
+                <IconMapper name="ChevronLeft" size={20} />
+              </Button>
+              <span className="min-w-[140px] text-center text-sm font-semibold text-gray-700 dark:text-gray-200">
+                {monthLabel}
+              </span>
+              <Button
+                variant="outline"
+                aria-label="Next month"
+                onClick={() => setCurrentMonth((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
+              >
+                <IconMapper name="ChevronRight" size={20} />
+              </Button>
             </div>
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+          }
+        />
+        <div className="space-y-6">
           {/* Stats Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Card className="p-5 border-l-4 border-l-red-500">
@@ -409,7 +406,10 @@ export default function Roster() {
           {/* Calendar Grid */}
           <Card className="overflow-hidden">
             <div className="grid grid-cols-7 bg-gray-50 dark:bg-gray-900/50 border-b dark:border-gray-800">
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+              {(weekStart === 'monday'
+                ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+                : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+              ).map((d) => (
                 <div
                   key={d}
                   className="text-xs sm:text-sm font-semibold text-gray-600 dark:text-gray-400 px-2 py-3 text-center"
@@ -502,6 +502,7 @@ export default function Roster() {
             setAddLeaveOpen(false);
             refreshEvents();
           }}
+          requireReason={require_leave_reason}
         />
 
         <EditLeaveModal
@@ -530,8 +531,6 @@ export default function Roster() {
           }}
           event={selectedEvent?.entity === 'off_day' ? selectedEvent : null}
         />
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );

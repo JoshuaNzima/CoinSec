@@ -15,7 +15,7 @@ import { QuickOffDayModal, type OffDayFormData } from '@/Components/HR/Modals/Qu
 import { QuickInterviewModal } from '@/Components/HR/Modals/QuickInterviewModal';
 import { QuickChecklistAssignModal } from '@/Components/HR/Modals/QuickChecklistAssignModal';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 
 // ===================================================================
@@ -134,53 +134,21 @@ export default function HRDashboard() {
     <AuthenticatedLayout header="HR Dashboard" user={auth?.user}>
       <Head title="HR Dashboard" />
       <PageContainer>
-        <PageHeader title={"HR Dashboard"} />
-
-      {/* Hero Header */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-red-900 via-red-800 to-red-900 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.03%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold text-white">HR Dashboard</h1>
-              <p className="text-red-200 dark:text-gray-400 mt-1">
-                Human resources overview • {formatTime(currentTime)}
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-sm font-medium border border-emerald-500/30">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 mr-2 animate-pulse" />
-                System Active
-              </span>
-            </div>
-          </div>
-
-          {/* Quick Stats Row */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20">
-              <p className="text-red-200 dark:text-gray-400 text-sm">Total Guards</p>
-              <p className="text-2xl font-bold text-white">{counts.total_guards || 0}</p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20">
-              <p className="text-red-200 dark:text-gray-400 text-sm">On Duty Now</p>
-              <p className="text-2xl font-bold text-emerald-400">{counts.on_duty_now || 0}</p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20">
-              <p className="text-red-200 dark:text-gray-400 text-sm">New Hires</p>
-              <p className="text-2xl font-bold text-blue-400">{counts.hires_window || 0}</p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20">
-              <p className="text-red-200 dark:text-gray-400 text-sm">Present Today</p>
-              <p className="text-2xl font-bold text-emerald-400">{attendance.present_today || 0}</p>
-            </div>
-          </div>
-        </div>
-      </div>
+        <HRPageHeader
+          title="HR Dashboard"
+          description={`A clear overview of workforce activity and HR priorities · ${formatTime(currentTime)}`}
+          actions={
+            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <span className="mr-2 h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+              System Active
+            </span>
+          }
+        />
 
       <DashboardNav active="overview" />
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="space-y-6">
         <div className="space-y-6 animate-slideUp">
           {/* Quick Stats */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

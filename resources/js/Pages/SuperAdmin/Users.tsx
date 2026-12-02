@@ -6,7 +6,7 @@ import IconMapper from '@/Components/IconMapper';
 import useNotification from '@/Providers/useNotifications';
 import UserDetailsModal from '@/Components/Users/UserDetailsModal';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 import UserCreateDialog from './Users/UserCreateDialog';
 import UserDirectory from './Users/UserDirectory';
 import UserEditDialog from './Users/UserEditDialog';
@@ -209,24 +209,22 @@ export default function SuperAdminUsers({ users, filters, roles, zones }: UsersI
     <AuthenticatedLayout header="Users Management">
       <Head title="Users" />
       <PageContainer>
-        <PageHeader title={'Users Management'} />
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          {/* Hero Header */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-700 via-red-600 to-rose-600 text-white shadow-2xl">
-            <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20" />
-            <div className="relative p-6 sm:p-8">
-              <div className="flex items-center gap-4">
-                <div className="p-4 bg-white/10 rounded-xl backdrop-blur-sm">
-                  <IconMapper name="Users" size={32} />
-                </div>
-                <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold">Users Management</h1>
-                  <p className="text-red-100 mt-1">Create, edit and manage system users and their roles</p>
-                </div>
-              </div>
-            </div>
-          </div>
+          <SuperAdminPageHeader
+            title="User Directory"
+            description="Create accounts, manage roles and control system access."
+            iconName="Users"
+            eyebrow="IDENTITY & ACCESS"
+            actions={
+              <button
+                onClick={() => setShowAdd(true)}
+                className="inline-flex items-center gap-2 rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-800"
+              >
+                <IconMapper name="Plus" size={18} />
+                Add user
+              </button>
+            }
+          />
 
           {/* Stats Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -283,16 +281,9 @@ export default function SuperAdminUsers({ users, filters, roles, zones }: UsersI
           {/* Search and Add */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">User Directory</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Directory results</h2>
               <p className="text-sm text-gray-500 dark:text-gray-400">Manage system users and their access</p>
             </div>
-            <button
-              onClick={() => setShowAdd(true)}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold shadow-md transition-all transform hover:scale-105"
-            >
-              <IconMapper name="Plus" size={20} />
-              Add User
-            </button>
           </div>
 
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">

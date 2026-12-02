@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use App\Models\HR\EmployeeLeave;
 use App\Models\User;
 use App\Models\Guards\Guard;
+use App\Support\HRSettings;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 
@@ -94,13 +95,14 @@ class EmployeeLeaveController extends Controller
     }
 
     public function store(Request $request): \Illuminate\Http\RedirectResponse {
+        $reasonRule = HRSettings::all()['require_leave_reason'] ? 'required' : 'nullable';
         $validated = $request->validate([
             'employee_type' => ['required', 'string', 'in:App\Models\User,App\Models\Guards\Guard'],
             'employee_id' => ['required', 'integer'],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'type' => ['required', 'in:off_day,sick_leave,annual_leave,unpaid_leave,maternity_leave,paternity_leave,bereavement_leave'],
-            'reason' => ['nullable', 'string', 'max:255'],
+            'reason' => [$reasonRule, 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
             'status' => ['nullable', 'in:pending,approved,rejected'],
         ]);

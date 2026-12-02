@@ -5,6 +5,9 @@ namespace App\Http\Controllers\ControlRoom;
 use App\Http\Controllers\Controller;
 use App\Models\Guards\Guard;
 use App\Models\Guards\GuardAssignment;
+use App\Services\Roster\GuardPostSync;
+use App\Services\Roster\GuardScheduleService;
+use App\Services\Roster\SupervisionBinding;
 use App\Models\Guards\ClientSite;
 use App\Models\PayProfile;
 use App\Models\User;
@@ -56,7 +59,13 @@ class GuardManageController extends Controller
             'children_names' => 'nullable|string',
             'photo' => 'nullable|image|max:5120',
             'client_site_id' => 'nullable|exists:client_sites,id',
+            'schedule_shift_id' => 'nullable|exists:schedule_shifts,id',
+            'default_off_day' => 'nullable|integer|between:0,6',
         ]);
+
+        // Not guard columns: they describe the post the guard is put on below.
+        $scheduleShiftId = $validated['schedule_shift_id'] ?? null;
+        unset($validated['schedule_shift_id']);
 
         if (empty($validated['hire_date'])) {
             $validated['hire_date'] = now()->toDateString();
@@ -94,7 +103,28 @@ class GuardManageController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Guard created.');
+        // A permanent guard with a site, a shift and an off day is on a post: the
+        // schedule is what rosters them, so create it rather than leaving them
+        // "assigned" but never scheduled.
+        $rosterNote = '';
+        if (
+            $guard->guard_type === 'permanent'
+            && ! empty($validated['client_site_id'])
+            && $scheduleShiftId !== null
+            && array_key_exists('default_off_day', $validated)
+            && $validated['default_off_day'] !== null
+        ) {
+            $report = app(GuardScheduleService::class)->set(
+                $guard,
+                (int) $validated['client_site_id'],
+                (int) $scheduleShiftId,
+                GuardPostSync::isoOffDay((int) $validated['default_off_day']),
+                auth()->id(),
+            );
+            $rosterNote = ' Roster updated: '.$report->summary();
+        }
+
+        return back()->with('success', 'Guard created.'.$rosterNote);
     }
 
     public function update(Request $request, Guard $guard)
@@ -161,6 +191,10 @@ class GuardManageController extends Controller
 
         $payrollGroup = $validated['payroll_group'] ?? null;
         unset($validated['payroll_group']);
+        $positionMovement = PayrollGroups::movementBetween(
+            $guard->position_paygroup,
+            $validated['position_paygroup'] ?? $guard->position_paygroup,
+        );
 
         if ($request->hasFile('photo')) {
             $validated['photo'] = $request->file('photo')->store('guards', 'public');
@@ -169,26 +203,54 @@ class GuardManageController extends Controller
         // Increment edit count
         $validated['edit_count'] = ($guard->edit_count ?? 0) + 1;
 
+        $rosterNote = '';
+        if (
+            array_key_exists('default_off_day', $validated)
+            && $guard->guard_type === 'permanent'
+            && ($validated['default_off_day'] === null ? null : (int) $validated['default_off_day'])
+                !== ($guard->default_off_day === null ? null : (int) $guard->default_off_day)
+        ) {
+            // The roster schedule is the source of truth for the off day. Writing the
+            // column alone would leave the planner saying one day and this form another.
+            try {
+                $report = app(GuardScheduleService::class)->changeOffDay(
+                    $guard,
+                    $validated['default_off_day'] === null ? null : (int) $validated['default_off_day'],
+                    auth()->id(),
+                );
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                // The planner refuses a change that would break the guard's relief group.
+                // Report it on the field the user just edited, which the form displays.
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'default_off_day' => $e->errors()['relief'] ?? ['That off day cannot be set right now.'],
+                ]);
+            }
+            $rosterNote = $report === null ? '' : ' Roster updated: '.$report->summary();
+        }
+
         $guard->update($validated);
 
         $remaining = 3 - $guard->edit_count;
         $this->savePayrollGroup($guard, $payrollGroup);
-        return back()->with('success', "Guard updated. {$remaining} edit(s) remaining.");
+        $movementMessage = match ($positionMovement) {
+            'promotion' => ' Position change recognized as a promotion.',
+            'demotion' => ' Position change recognized as a demotion.',
+            'lateral' => ' Position change recognized as a lateral or parallel-track move.',
+            'assignment' => ' Position assigned.',
+            'removal' => ' Position removed.',
+            default => '',
+        };
+        return back()->with('success', "Guard updated. {$remaining} edit(s) remaining.".$movementMessage.$rosterNote);
     }
 
     private function authorizePayrollGroupChange(Request $request): void
     {
         abort_if(
-            $request->exists('payroll_group') && ! $request->user()->hasAnyRole([
-                'super_admin',
-                'finance_officer',
-                'accountant',
-                'finance',
-                'accounting',
-                'finance_manager',
-            ]),
+            $request->exists('payroll_group')
+                && ! $request->user()->hasAnyRole(['super_admin', 'hr', 'hr_manager'])
+                && ! $request->user()->can('hr.employees.manage'),
             403,
-            'You are not authorized to change a guard payroll group.',
+            'Only HR can change a guard payroll group.',
         );
     }
 
@@ -223,8 +285,9 @@ class GuardManageController extends Controller
             return back()->with('error', 'Selected guard is not a supervisor or sergeant.');
         }
 
-        Guard::whereIn('id', $validated['guard_ids'])
-            ->update(['reports_to_guard_id' => $validated['leader_id']]);
+        // Sets the reporting line AND the leader's account, so the guards also appear
+        // in the leader's own screens (those are scoped by supervisor_id).
+        app(SupervisionBinding::class)->assignToLeader($leader, $validated['guard_ids']);
 
         return back()->with('success', ucfirst($leader->position) . ' assigned to ' . count($validated['guard_ids']) . ' guards.');
     }
@@ -236,8 +299,7 @@ class GuardManageController extends Controller
             'guard_ids.*' => 'exists:guards,id',
         ]);
 
-        Guard::whereIn('id', $validated['guard_ids'])
-            ->update(['reports_to_guard_id' => null]);
+        app(SupervisionBinding::class)->unassign($validated['guard_ids']);
 
         return back()->with('success', 'Leader unassigned.');
     }
@@ -259,8 +321,14 @@ class GuardManageController extends Controller
             ->where('is_active', true)
             ->whereNull('end_date')
             ->exists();
+        $assignmentType = $validated['assignment_type'] ?? 'permanent';
+        $postedGuard = Guard::findOrFail($validated['guard_id']);
+
         if ($alreadyAssigned) {
-            return back()->with('success', 'Guard already assigned to this site.');
+            // Repairs a schedule that still says another site.
+            $report = app(GuardScheduleService::class)->siteAssigned($postedGuard, (int) $validated['client_site_id'], $assignmentType, auth()->id());
+
+            return back()->with('success', 'Guard already assigned to this site.'.($report ? ' Roster updated: '.$report->summary() : ''));
         }
 
         GuardAssignment::where('guard_id', $validated['guard_id'])
@@ -274,12 +342,16 @@ class GuardManageController extends Controller
             'assigned_by' => auth()->id(),
             'start_date' => $startDate,
             'end_date' => null,
-            'assignment_type' => $validated['assignment_type'] ?? 'permanent',
+            'assignment_type' => $assignmentType,
             'notes' => $validated['notes'] ?? null,
             'is_active' => true,
         ]);
 
-        return back()->with('success', 'Guard assigned to site.');
+        // A permanent posting moves the guard's roster schedule to the new site too,
+        // so the roster stops generating shifts at the old one.
+        $report = app(GuardScheduleService::class)->siteAssigned($postedGuard, (int) $validated['client_site_id'], $assignmentType, auth()->id());
+
+        return back()->with('success', 'Guard assigned to site.'.($report ? ' Roster updated: '.$report->summary() : ''));
     }
 
     public function unassignFromSite(Request $request)
@@ -292,7 +364,10 @@ class GuardManageController extends Controller
             ->whereNull('end_date')
             ->update(['end_date' => now()->toDateString(), 'is_active' => false]);
 
-        return back()->with('success', 'Guard unassigned from site.');
+        // No site, no post: the roster stops generating shifts for them.
+        $report = app(GuardScheduleService::class)->siteUnassigned(Guard::findOrFail($validated['guard_id']));
+
+        return back()->with('success', 'Guard unassigned from site.'.($report ? ' Roster updated: '.$report->summary() : ''));
     }
 
     public function suspend(Guard $guard)
@@ -626,7 +701,7 @@ class GuardManageController extends Controller
 
     public function updateCompliance(Request $request, Guard $guard)
     {
-        $this->authorize('update', $guard);
+        $this->authorize('updateCompliance', $guard);
 
         $validated = $request->validate([
             'fingerprint_registered' => 'nullable|boolean',
@@ -634,6 +709,11 @@ class GuardManageController extends Controller
             'equipment_issued' => 'nullable|array',
             'equipment_issued.*' => 'string|max:100',
         ]);
+
+        if (array_key_exists('equipment_issued', $validated)) {
+            // The checklist posts the whole list; keep it free of duplicates and gaps.
+            $validated['equipment_issued'] = array_values(array_unique($validated['equipment_issued'] ?? []));
+        }
 
         $guard->update($validated);
 

@@ -5,9 +5,12 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use App\Models\Guards\Shift;
 use App\Models\Guards\Attendance;
+use App\Models\Guards\Guard;
+use App\Models\Guards\GuardCoverageAssignment;
 use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class AutoMarkAbsentAttendance extends Command
 {
@@ -65,7 +68,8 @@ class AutoMarkAbsentAttendance extends Command
 
         Shift::query()
             ->whereDate('date', $dateString)
-            ->whereNotIn('status', ['cancelled'])
+            ->whereIn('status', ['scheduled', 'in_progress'])
+            ->whereHas('guardRelation', fn ($query) => $query->whereIn('status', Guard::ACTIVE_STATUSES))
             ->orderBy('id')
             ->chunkById(200, function ($shifts) use ($dateString, $systemUserId, &$createdCount, &$updatedShifts) {
                 $byGuard = $shifts->groupBy('guard_id');
@@ -75,47 +79,81 @@ class AutoMarkAbsentAttendance extends Command
                         continue;
                     }
 
-                    // Skip if an attendance record (present/late/leave/absent/etc.) already exists for this guard/date
-                    $hasAttendance = Attendance::where('guard_id', $guardId)
-                        ->whereDate('date', $dateString)
-                        ->exists();
-
-                    if ($hasAttendance) {
+                    if ($guardShifts->contains(fn (Shift $shift) => $shift->actual_start_time !== null)) {
                         continue;
                     }
 
-                    /** @var \App\Models\Guards\Shift $firstShift */
-                    $firstShift = $guardShifts->sortBy('start_time')->first();
-
-                    $attendance = new Attendance([
-                        'guard_id' => $guardId,
-                        'supervisor_id' => $systemUserId,
-                        'client_site_id' => $firstShift?->client_site_id,
-                        'date' => $dateString,
-                        'check_in_time' => null,
-                        'check_out_time' => null,
-                        'hours_worked' => 0,
-                        'overtime_hours' => 0,
-                        'status' => 'absent',
-                        'check_in_notes' => 'Auto-marked absent based on scheduled shift.',
-                        'check_out_notes' => null,
-                        'backdated' => false,
-                        'backdated_reason' => null,
-                        'source' => 'auto_absent_shift',
-                    ]);
-
-                    $attendance->save();
-                    $createdCount++;
-
-                    // Mark shifts as missed for better reporting
-                    foreach ($guardShifts as $shift) {
-                        if (in_array($shift->status, ['scheduled', 'in_progress']) && !$shift->actual_start_time) {
-                            $shift->status = 'missed';
-                            $shift->reason_for_cancellation = trim(($shift->reason_for_cancellation ?: '').' Auto-marked as missed due to no attendance.');
-                            $shift->save();
-                            $updatedShifts++;
+                    [$attendance, $missedCount] = DB::transaction(function () use ($guardId, $guardShifts, $dateString, $systemUserId) {
+                        $guard = Guard::query()->lockForUpdate()->find($guardId);
+                        if (!$guard || !in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+                            return [null, 0];
                         }
+
+                        $lockedShifts = Shift::query()
+                            ->whereIn('id', $guardShifts->pluck('id'))
+                            ->whereIn('status', ['scheduled', 'in_progress'])
+                            ->lockForUpdate()
+                            ->get();
+                        if ($lockedShifts->isEmpty() || $lockedShifts->contains(fn (Shift $shift) => $shift->actual_start_time !== null)) {
+                            return [null, 0];
+                        }
+
+                        $hasAttendance = Attendance::query()
+                            ->where('guard_id', $guardId)
+                            ->whereDate('date', $dateString)
+                            ->lockForUpdate()
+                            ->exists();
+                        if ($hasAttendance) {
+                            return [null, 0];
+                        }
+
+                        $firstShift = $lockedShifts->sortBy('start_time')->first();
+                        $attendance = new Attendance([
+                            'guard_id' => $guardId,
+                            'supervisor_id' => $systemUserId,
+                            'client_site_id' => $firstShift?->client_site_id,
+                            'date' => $dateString,
+                            'check_in_time' => null,
+                            'check_out_time' => null,
+                            'hours_worked' => 0,
+                            'overtime_hours' => 0,
+                            'status' => 'absent',
+                            'check_in_notes' => 'Auto-marked absent based on scheduled shift.',
+                            'check_out_notes' => null,
+                            'backdated' => false,
+                            'backdated_reason' => null,
+                            'source' => 'auto_absent_shift',
+                        ]);
+                        $attendance->save();
+
+                        $missedShiftIds = [];
+                        foreach ($lockedShifts as $shift) {
+                            if (!in_array($shift->status, ['scheduled', 'in_progress'], true) || $shift->actual_start_time) {
+                                continue;
+                            }
+                            $missedShiftIds[] = $shift->id;
+                            Shift::query()
+                                ->whereKey($shift->id)
+                                ->update([
+                                    'status' => 'missed',
+                                    'reason_for_cancellation' => trim(($shift->reason_for_cancellation ?: '').' Auto-marked as missed due to no attendance.'),
+                                ]);
+                        }
+
+                        if ($missedShiftIds !== []) {
+                            GuardCoverageAssignment::query()
+                                ->whereIn('shift_id', $missedShiftIds)
+                                ->where('status', 'scheduled')
+                                ->update(['status' => 'missed']);
+                        }
+
+                        return [$attendance, count($missedShiftIds)];
+                    });
+                    if (!$attendance) {
+                        continue;
                     }
+                    $createdCount++;
+                    $updatedShifts += $missedCount;
 
                     // Fire event so dashboards/alerts pick up the new absent record
                     try {

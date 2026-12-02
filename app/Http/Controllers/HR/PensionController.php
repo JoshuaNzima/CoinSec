@@ -41,11 +41,11 @@ class PensionController extends Controller
             ])
             ->withQueryString();
 
-        $enrollments = HrPensionEnrollment::with(['scheme:id,name','guard:id,name,employee_id'])
+        $enrollments = HrPensionEnrollment::with(['scheme:id,name','guardRelation:id,name,employee_id'])
             ->when($filterSchemeId > 0, fn($q) => $q->where('hr_pension_scheme_id', $filterSchemeId))
             ->when($memberStatus !== '', fn($q) => $q->where('status', $memberStatus))
             ->when($memberSearch !== '', function ($q) use ($memberSearch) {
-                $q->whereHas('guard', function ($qq) use ($memberSearch) {
+                $q->whereHas('guardRelation', function ($qq) use ($memberSearch) {
                     $qq->where('name', 'like', "%$memberSearch%")
                        ->orWhere('employee_id', 'like', "%$memberSearch%");
                 });
@@ -60,7 +60,7 @@ class PensionController extends Controller
                     'start_date' => optional($m->start_date)->toDateString(),
                     'end_date' => optional($m->end_date)->toDateString(),
                     'scheme' => $m->scheme ? [ 'id' => $m->scheme->id, 'name' => $m->scheme->name ] : null,
-                    'guard' => $m->guard ? [ 'id' => $m->guard->id, 'name' => $m->guard->name, 'employee_id' => $m->guard->employee_id ] : null,
+                    'guard' => $m->guardRelation ? [ 'id' => $m->guardRelation->id, 'name' => $m->guardRelation->name, 'employee_id' => $m->guardRelation->employee_id ] : null,
                     'created_at' => optional($m->created_at)->toDateTimeString(),
                 ];
             })
@@ -132,10 +132,10 @@ class PensionController extends Controller
                 $recipients = User::role('super_admin')->get();
             }
             if ($recipients->isNotEmpty()) {
-                $enrollment->loadMissing(['scheme:id,name','guard:id,name,employee_id']);
+                $enrollment->loadMissing(['scheme:id,name','guardRelation:id,name,employee_id']);
                 $payload = [
                     'title' => 'New Pension Enrollment',
-                    'message' => sprintf('%s enrolled to %s', optional($enrollment->guard)->name ?? 'Guard', optional($enrollment->scheme)->name ?? 'Scheme'),
+                    'message' => sprintf('%s enrolled to %s', optional($enrollment->guardRelation)->name ?? 'Guard', optional($enrollment->scheme)->name ?? 'Scheme'),
                     'url' => route('hr.pensions.index'),
                 ];
                 Notification::send($recipients, new GenericDbNotification($payload));
@@ -162,10 +162,10 @@ class PensionController extends Controller
                 $recipients = User::role('super_admin')->get();
             }
             if ($recipients->isNotEmpty()) {
-                $enrollment->loadMissing(['scheme:id,name','guard:id,name,employee_id']);
+                $enrollment->loadMissing(['scheme:id,name','guardRelation:id,name,employee_id']);
                 $payload = [
                     'title' => 'Pension Enrollment Updated',
-                    'message' => sprintf('%s enrollment on %s updated', optional($enrollment->guard)->name ?? 'Guard', optional($enrollment->scheme)->name ?? 'Scheme'),
+                    'message' => sprintf('%s enrollment on %s updated', optional($enrollment->guardRelation)->name ?? 'Guard', optional($enrollment->scheme)->name ?? 'Scheme'),
                     'url' => route('hr.pensions.index'),
                 ];
                 Notification::send($recipients, new GenericDbNotification($payload));
@@ -186,11 +186,11 @@ class PensionController extends Controller
         $memberStatus = (string) $request->query('member_status', '');
         $memberSearch = (string) $request->query('member_search', '');
 
-        $items = HrPensionEnrollment::with(['scheme:id,name','guard:id,name,employee_id'])
+        $items = HrPensionEnrollment::with(['scheme:id,name','guardRelation:id,name,employee_id'])
             ->when($filterSchemeId > 0, fn($q) => $q->where('hr_pension_scheme_id', $filterSchemeId))
             ->when($memberStatus !== '', fn($q) => $q->where('status', $memberStatus))
             ->when($memberSearch !== '', function ($q) use ($memberSearch) {
-                $q->whereHas('guard', function ($qq) use ($memberSearch) {
+                $q->whereHas('guardRelation', function ($qq) use ($memberSearch) {
                     $qq->where('name', 'like', "%$memberSearch%")
                        ->orWhere('employee_id', 'like', "%$memberSearch%");
                 });
@@ -205,8 +205,8 @@ class PensionController extends Controller
             $rows[] = [
                 $m->id,
                 optional($m->scheme)->name,
-                optional($m->guard)->employee_id,
-                optional($m->guard)->name,
+                optional($m->guardRelation)->employee_id,
+                optional($m->guardRelation)->name,
                 $m->member_no,
                 $m->status,
                 optional($m->start_date)->toDateString(),

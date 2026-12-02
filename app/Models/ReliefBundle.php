@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\Guards\Guard;
+use App\Models\Shift;
 use App\Models\Zone;
 
 class ReliefBundle extends Model
@@ -16,6 +17,7 @@ class ReliefBundle extends Model
     protected $fillable = [
         'name',
         'reliever_guard_id',
+        'schedule_shift_id',
         'zone_id',
         'supervisor_id',
         'created_by',
@@ -24,6 +26,11 @@ class ReliefBundle extends Model
     public function reliever(): BelongsTo
     {
         return $this->belongsTo(Guard::class, 'reliever_guard_id');
+    }
+
+    public function shiftTime(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class, 'schedule_shift_id');
     }
 
     public function sites(): HasMany

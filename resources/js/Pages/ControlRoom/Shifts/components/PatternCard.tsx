@@ -1,13 +1,13 @@
 import React from 'react';
 import IconMapper from '@/Components/IconMapper';
-import { guardTypeBadgeClass, guardTypeLabel } from '../shiftDisplay';
-import { patternWindow } from '../patternDisplay';
+import { patternShiftTypeLabel, patternWindow } from '../patternDisplay';
 import type { ShiftPatternRow } from '../patternTypes';
 
 interface PatternCardProps {
   pattern: ShiftPatternRow;
   /** The guard's weekly off day, already turned into a name. */
   offDayLabel: string;
+  canManage: boolean;
   onEdit: (pattern: ShiftPatternRow) => void;
   onDelete: (pattern: ShiftPatternRow) => void;
 }
@@ -17,13 +17,14 @@ interface PatternCardProps {
  *
  * The card states the four things that decide what the scheduler will write: the
  * shift times (from the template), the site (pinned or the guard's assignment),
- * how the guard's days off are decided (their rota template and weekly off day),
+ * the guard's recurring weekly off day,
  * and from when the pattern applies. An operator reading a row can therefore
  * tell why a guard is or is not on the roster without opening three other pages.
  */
 export default function PatternCard({
   pattern,
   offDayLabel,
+  canManage,
   onEdit,
   onDelete,
 }: PatternCardProps) {
@@ -39,13 +40,6 @@ export default function PatternCard({
             <span className="truncate font-semibold text-gray-900 dark:text-gray-100">
               {pattern.guard_name ?? 'Unknown guard'}
             </span>
-            {pattern.guard_type && (
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${guardTypeBadgeClass(pattern.guard_type)}`}
-              >
-                {guardTypeLabel(pattern.guard_type)}
-              </span>
-            )}
             {!pattern.is_active && (
               <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
                 Inactive
@@ -54,6 +48,10 @@ export default function PatternCard({
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500 dark:text-gray-400">
+            <span className="font-medium text-gray-700 dark:text-gray-300">
+              {pattern.shift_name ?? 'No shift template'}
+            </span>
+            <span>{patternShiftTypeLabel(pattern.shift_type)}</span>
             <span className="flex items-center gap-1.5">
               <IconMapper name="Clock" size={14} />
               {patternWindow(pattern)}
@@ -79,7 +77,7 @@ export default function PatternCard({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 sm:justify-end">
+        {canManage && <div className="flex items-center gap-1.5 sm:justify-end">
           <button
             type="button"
             onClick={() => onEdit(pattern)}
@@ -96,7 +94,7 @@ export default function PatternCard({
           >
             <IconMapper name="Trash2" size={16} />
           </button>
-        </div>
+        </div>}
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import ProfilePage from '@/Components/Profile/ProfilePage';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageProps } from '@/types';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 
 interface UserData {
   id: number;
@@ -35,7 +35,12 @@ export default function SuperAdminProfile() {
     <>
       <Head title="Profile - Super Admin" />
       <PageContainer>
-        <PageHeader title={'Profile'} />
+        <SuperAdminPageHeader
+          title="Administrator Profile"
+          description="Manage your account details, preferences and security options."
+          iconName="UserRound"
+          eyebrow="ACCOUNT"
+        />
         <ProfilePage
           user={{
             ...user,

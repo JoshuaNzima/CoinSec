@@ -6,7 +6,7 @@ import IconMapper from '@/Components/IconMapper';
 import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 
 interface JobPosting {
@@ -106,14 +106,10 @@ export default function HRJobs() {
     <AuthenticatedLayout header="HR Careers" user={auth?.user}>
       <Head title="HR Careers" />
       <PageContainer>
-        <PageHeader title={"HR Careers"} />
-      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        <div className="px-4 py-6 sm:px-0">
+        <HRPageHeader title="Careers" description="Manage job postings and the candidate pipeline." />
+      <div className="w-full">
+        <div className="space-y-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
-            <div className="min-w-0">
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Careers</h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">Manage public job postings</p>
-            </div>
             <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2">
               <Link
                 href={safeRoute('hr.jobs.applicants')}
@@ -135,7 +131,7 @@ export default function HRJobs() {
               </a>
               <button
                 onClick={() => setOpenCreate(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-red-600 to-red-500 text-white rounded-lg font-medium"
+                className="inline-flex items-center gap-2 rounded-lg bg-coin-700 px-4 py-2 font-medium text-white hover:bg-coin-800"
               >
                 <IconMapper name="Plus" className="w-4 h-4" />
                 New Job
@@ -357,7 +353,7 @@ export default function HRJobs() {
               <button
                 type="submit"
                 disabled={createForm.processing}
-                className="px-4 py-2 rounded-md bg-gradient-to-r from-red-600 to-red-500 text-white"
+                className="rounded-md bg-coin-700 px-4 py-2 text-white hover:bg-coin-800"
               >
                 Save
               </button>
@@ -455,7 +451,7 @@ export default function HRJobs() {
               <button
                 type="submit"
                 disabled={editForm.processing}
-                className="px-4 py-2 rounded-md bg-gradient-to-r from-red-600 to-red-500 text-white"
+                className="rounded-md bg-coin-700 px-4 py-2 text-white hover:bg-coin-800"
               >
                 Save
               </button>

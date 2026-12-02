@@ -6,7 +6,7 @@ import Modal from '@/Components/Modal';
 import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 
 interface SafetyGuard {
@@ -111,31 +111,28 @@ export default function HRSafety() {
     <AuthenticatedLayout header="HR - Safety" user={auth?.user}>
       <Head title="Safety" />
       <PageContainer>
-        <PageHeader title={"HR - Safety"} />
-      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        <div className="px-4 py-6 sm:px-0 space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">Safety</h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">
-                Report incidents and near-misses. Track and resolve.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
+        <HRPageHeader
+          title="Workplace Safety"
+          description="Review safety incidents and follow up on employee wellbeing."
+          actions={
+            <>
               <button
                 onClick={() => setOpenNearMiss(true)}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-800 text-white"
+                className="inline-flex items-center gap-2 rounded-lg bg-gray-700 px-3 py-2 text-white hover:bg-gray-800"
               >
-                <IconMapper name="AlertCircle" className="w-4 h-4" /> Near-miss
+                <IconMapper name="AlertCircle" className="h-4 w-4" /> Near-miss
               </button>
               <button
                 onClick={() => setOpenIncident(true)}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white"
+                className="inline-flex items-center gap-2 rounded-lg bg-coin-700 px-3 py-2 text-white hover:bg-coin-800"
               >
-                <IconMapper name="OctagonAlert" className="w-4 h-4" /> Incident
+                <IconMapper name="OctagonAlert" className="h-4 w-4" /> Incident
               </button>
-            </div>
-          </div>
+            </>
+          }
+        />
+      <div className="w-full">
+        <div className="space-y-6">
 
           <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

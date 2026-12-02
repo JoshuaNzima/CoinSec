@@ -182,14 +182,8 @@ class GuardsController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name', 'employee_id']),
             'payrollGroups' => PayrollGroups::definitions(),
-            'canManagePayrollGroup' => $request->user()->hasAnyRole([
-                'super_admin',
-                'finance_officer',
-                'accountant',
-                'finance',
-                'accounting',
-                'finance_manager',
-            ]),
+            'canManagePayrollGroup' => $request->user()->hasAnyRole(['super_admin', 'hr', 'hr_manager'])
+                || $request->user()->can('hr.employees.manage'),
         ]);
     }
 
@@ -224,8 +218,7 @@ class GuardsController extends Controller
         $onDuty = $today
             && !$today->check_out_time
             && ($today->check_in_time || in_array($today->status, ['present', 'late'], true));
-        $isScheduledOff = ($guard->guard_type ?? 'permanent') === 'permanent'
-            && !$onDuty
+        $isScheduledOff = !$onDuty
             && $rotaResolver->getDayStatus((int) $guard->id, today()->toDateString())['is_off'];
         $dutyStatus = $onDuty
             ? 'on_duty'
@@ -243,7 +236,9 @@ class GuardsController extends Controller
             $assignedOnDuty = $coveringAttendance
                 && !$coveringAttendance->check_out_time
                 && ($coveringAttendance->check_in_time || in_array($coveringAttendance->status, ['present', 'late'], true));
-            $coverageGuards = $assignedCoverage && $coveringGuard
+            $coverageGuards = $assignedCoverage
+                && $assignedCoverage->status !== 'missed'
+                && $coveringGuard
                 ? [[
                     'id' => (int) $coveringGuard->id,
                     'name' => (string) $coveringGuard->name,
@@ -265,6 +260,7 @@ class GuardsController extends Controller
             'phone' => $guard->phone,
             'status' => $guard->status,
             'guard_type' => $guard->guard_type ?? 'permanent',
+            'default_off_day' => $guard->default_off_day,
             'is_on_duty' => (bool) $onDuty,
             'duty_status' => $dutyStatus,
             'coverage' => $coverage,

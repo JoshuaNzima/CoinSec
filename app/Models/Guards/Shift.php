@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use App\Services\StandbyCoverageService;
 use Illuminate\Validation\ValidationException;
 
 class Shift extends Model
@@ -316,19 +318,22 @@ class Shift extends Model
             $supervisorId = (int) Auth::id();
         }
 
-        $this->status = 'in_progress';
-        $this->actual_start_time = now();
-        $this->save();
+        DB::transaction(function () use ($supervisorId): void {
+            $this->status = 'in_progress';
+            $this->actual_start_time = now();
+            $this->save();
 
-        // Create attendance record
-        $this->attendance()->create([
-            'guard_id' => $this->guard_id,
-            'client_site_id' => $this->client_site_id,
-            'supervisor_id' => $supervisorId,
-            'date' => $this->date,
-            'check_in_time' => now(),
-            'status' => $this->is_late ? 'late' : 'present',
-        ]);
+            $attendance = $this->attendance()->create([
+                'guard_id' => $this->guard_id,
+                'client_site_id' => $this->client_site_id,
+                'supervisor_id' => $supervisorId,
+                'date' => $this->date,
+                'check_in_time' => now(),
+                'status' => $this->is_late ? 'late' : 'present',
+            ]);
+
+            app(StandbyCoverageService::class)->recordCheckIn($attendance);
+        });
 
         return true;
     }

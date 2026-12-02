@@ -612,10 +612,12 @@ class PatrolController extends Controller
      */
     private function scanMeta(): array
     {
+        $scannerSettings = \App\Models\Setting::getOperationalSettings()['scanner'];
+
         return [
-            'require_gps' => (bool) config('scanner.require_gps', true),
-            'checkpoint_radius_meters' => (int) config('scanner.checkpoint_radius_meters', 100),
-            'lock_minutes' => (int) config('scanner.lock_minutes', 120),
+            'require_gps' => $scannerSettings['require_gps'],
+            'checkpoint_radius_meters' => $scannerSettings['checkpoint_radius_meters'],
+            'lock_minutes' => $scannerSettings['lock_minutes'],
             'scan_url' => route('scan.checkpoint'),
             'clear_url' => route('scan.clear'),
         ];

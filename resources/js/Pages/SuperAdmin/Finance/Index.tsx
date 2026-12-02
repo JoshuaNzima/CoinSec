@@ -1,74 +1,87 @@
 import { safeRoute } from '@/utils/route';
 import React from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import IconMapper from '@/Components/IconMapper';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
+import SuperAdminActionCard from '@/Pages/SuperAdmin/SuperAdminActionCard';
 
 export default function FinanceIndex() {
   const cards = [
-    { title: 'Manage Finance', icon: 'Wrench', href: safeRoute('superadmin.finance.manage') },
-    { title: 'Requisitions', icon: 'ClipboardList', href: safeRoute('requisitions.index') },
-    { title: 'Control Room', icon: 'Monitor', href: safeRoute('control-room.dashboard') },
-    { title: 'Settings', icon: 'Settings', href: safeRoute('superadmin.settings') },
+    {
+      title: 'Manage Finance',
+      description: 'Open approvals, requisition and finance tools.',
+      iconName: 'Wrench',
+      href: safeRoute('superadmin.finance.manage'),
+    },
+    {
+      title: 'Requisitions',
+      description: 'Review spending requests and purchasing activity.',
+      iconName: 'ClipboardList',
+      href: safeRoute('requisitions.index'),
+    },
+    {
+      title: 'Control Room',
+      description: 'Open live operations and attendance monitoring.',
+      iconName: 'Monitor',
+      href: safeRoute('control-room.dashboard'),
+    },
+    {
+      title: 'Settings',
+      description: 'Configure payroll and finance defaults.',
+      iconName: 'Settings',
+      href: safeRoute('superadmin.settings'),
+    },
   ];
 
   return (
     <AuthenticatedLayout header="Finance">
       <Head title="Super Admin • Finance" />
       <PageContainer>
-        <PageHeader title={'Finance'} />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Finance</h1>
-          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">Super Admin finance oversight</p>
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+          <SuperAdminPageHeader
+            title="Finance Overview"
+            description="Approvals, payroll operations and spending oversight."
+            iconName="Wallet"
+            eyebrow="FINANCE"
+          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {cards.map((c, i) => (
-              <Link
-                key={i}
-                href={c.href}
-                className="rounded-xl border dark:border-gray-700 p-4 bg-white dark:bg-gray-800 hover:border-coin-600 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <IconMapper name={c.icon} size={22} className="text-coin-700" />
-                  <div className="text-gray-900 dark:text-gray-100 font-medium">{c.title}</div>
-                </div>
-              </Link>
+              <SuperAdminActionCard key={i} {...c} />
             ))}
           </div>
 
-          <div className="mt-10">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Actions</h2>
-            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <Link
-                href={safeRoute('admin.approvals.index')}
-                className="rounded-xl border dark:border-gray-700 p-4 bg-white dark:bg-gray-800 hover:border-coin-600 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <IconMapper name="CheckCircle2" size={22} className="text-coin-700" />
-                  <div className="text-gray-900 dark:text-gray-100 font-medium">Approvals</div>
-                </div>
-              </Link>
-              <Link
-                href={safeRoute('superadmin.audit')}
-                className="rounded-xl border dark:border-gray-700 p-4 bg-white dark:bg-gray-800 hover:border-coin-600 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <IconMapper name="Search" size={22} className="text-coin-700" />
-                  <div className="text-gray-900 dark:text-gray-100 font-medium">Audit</div>
-                </div>
-              </Link>
-              <Link
-                href={safeRoute('superadmin.logs')}
-                className="rounded-xl border dark:border-gray-700 p-4 bg-white dark:bg-gray-800 hover:border-coin-600 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <IconMapper name="FileText" size={22} className="text-coin-700" />
-                  <div className="text-gray-900 dark:text-gray-100 font-medium">Logs</div>
-                </div>
-              </Link>
+          <section className="space-y-4">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Audit & approvals</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Jump directly into review and tracking workflows.
+              </p>
             </div>
-          </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <SuperAdminActionCard
+                title="Approvals"
+                description="Review submitted requests and finance approvals."
+                iconName="CheckCircle2"
+                href={safeRoute('admin.approvals.index')}
+                category="REVIEW"
+              />
+              <SuperAdminActionCard
+                title="Audit trail"
+                description="Inspect tracked finance and administrative changes."
+                iconName="Search"
+                href={safeRoute('superadmin.audit')}
+                category="OVERSIGHT"
+              />
+              <SuperAdminActionCard
+                title="System logs"
+                description="Investigate recent application activity."
+                iconName="FileText"
+                href={safeRoute('superadmin.logs')}
+                category="OVERSIGHT"
+              />
+            </div>
+          </section>
         </div>
       </PageContainer>
     </AuthenticatedLayout>

@@ -7,7 +7,7 @@ import DashboardNav from '@/Components/HR/DashboardNav';
 import { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 
 interface CompliancePageProps extends PageProps {
@@ -77,10 +77,9 @@ export default function Compliance() {
     <AuthenticatedLayout header="HR Compliance" user={auth?.user}>
       <Head title="HR Compliance" />
       <PageContainer>
-        <PageHeader title={"HR Compliance"} />
+        <HRPageHeader title="Compliance" description="Monitor workforce compliance, training, and required records." />
       <DashboardNav active="compliance" />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Compliance</h1>
+      <div className="space-y-6">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <StatCard
             icon={<IconMapper name="Phone" size={20} />}

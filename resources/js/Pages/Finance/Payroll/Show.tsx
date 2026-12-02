@@ -11,7 +11,6 @@ import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { StatCard } from '@/Components/ui/StatCard';
 import { Table } from '@/Components/ui/table';
-import { Pagination } from '@/Components/ui/Pagination';
 
 interface Entry {
   id: number;
@@ -81,6 +80,7 @@ interface LocationPayee {
   payee_id: number;
   payee_name: string | null;
   employee_id: string | null;
+  entry: Entry;
   days_worked: number;
   gross: number;
   deductions: number;
@@ -90,6 +90,7 @@ interface LocationPayee {
 interface PayrollLocation {
   zone_id: number | null;
   zone_name: string | null;
+  site_id: number | null;
   client_name: string | null;
   site_name: string | null;
   payees: LocationPayee[];
@@ -192,14 +193,6 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
     );
   };
 
-  const sumManual = (lines?: ManualLine[]) => (lines || []).reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
-  const wholeDays = (days?: number) => Math.floor(Number(days) || 0);
-  const sumDeductions = (deductions?: Entry['deductions']) =>
-    Number(deductions?.advance ?? 0) +
-    Number(deductions?.absence ?? 0) +
-    Number(deductions?.lecture_absence ?? 0) +
-    Number(deductions?.uniform_deposit ?? 0) +
-    sumManual(deductions?.manual_deductions);
   const workbookFormula = run.payroll_group !== 'all';
   const hasEntryFilters = Boolean(filters.search || filters.type);
   const locationsByZone = new Map<string, { name: string; locations: PayrollLocation[] }>();
@@ -319,104 +312,6 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
           </div>
         )}
 
-        {zoneGroups.length > 0 && (
-          <section className="space-y-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-            <div>
-              <h2 className="font-semibold text-gray-900 dark:text-gray-100">Payees by zone and client site</h2>
-              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                Review each zone’s client sites and assigned payees. Guard pay is allocated by worked attendance days;
-                pay without a resolvable attendance site is listed as unassigned.
-              </p>
-            </div>
-            {zoneGroups.map((zone) => {
-              const totals = zone.locations.reduce(
-                (sum, location) => ({
-                  days_worked: sum.days_worked + Number(location.days_worked || 0),
-                  gross: sum.gross + Number(location.gross || 0),
-                  deductions: sum.deductions + Number(location.deductions || 0),
-                  net: sum.net + Number(location.net || 0),
-                }),
-                { days_worked: 0, gross: 0, deductions: 0, net: 0 },
-              );
-
-              return (
-                <section key={zone.key} className="space-y-2">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{zone.name}</h3>
-                  <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
-                    <Table className="min-w-[1000px]">
-                      <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
-                        <tr>
-                          {['Client site', 'Guard / payee', 'Employee ID', 'Days worked', 'Gross', 'Deductions', 'Net pay'].map(
-                            (label) => (
-                              <th
-                                key={label}
-                                className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
-                              >
-                                {label}
-                              </th>
-                            ),
-                          )}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                        {zone.locations.flatMap((location) =>
-                          location.payees.map((payee) => (
-                            <tr key={`${location.site_name}-${payee.payee_type}-${payee.payee_id}`}>
-                              <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
-                                <span className="block font-medium">{location.site_name || 'Unassigned site'}</span>
-                                <span className="block text-xs text-gray-500 dark:text-gray-400">
-                                  {location.client_name || 'Unassigned client'}
-                                </span>
-                              </td>
-                              <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
-                                {payee.payee_name || `${payee.payee_type} #${payee.payee_id}`}
-                              </td>
-                              <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
-                                {payee.employee_id || `${payee.payee_type} #${payee.payee_id}`}
-                              </td>
-                              <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
-                                {Number(payee.days_worked || 0).toLocaleString()}
-                              </td>
-                              <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
-                                {formatCurrencyMWK(Number(payee.gross || 0))}
-                              </td>
-                              <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                                {formatCurrencyMWK(Number(payee.deductions || 0))}
-                              </td>
-                              <td className="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-100">
-                                {formatCurrencyMWK(Number(payee.net || 0))}
-                              </td>
-                            </tr>
-                          )),
-                        )}
-                      </tbody>
-                      <tfoot className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-gray-800 dark:bg-gray-950">
-                        <tr>
-                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100" colSpan={3}>
-                            Zone total
-                          </td>
-                          <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
-                            {totals.days_worked.toLocaleString()}
-                          </td>
-                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
-                            {formatCurrencyMWK(totals.gross)}
-                          </td>
-                          <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                            {formatCurrencyMWK(totals.deductions)}
-                          </td>
-                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
-                            {formatCurrencyMWK(totals.net)}
-                          </td>
-                        </tr>
-                      </tfoot>
-                    </Table>
-                  </div>
-                </section>
-              );
-            })}
-          </section>
-        )}
-
         {(run.entries.total > 0 || hasEntryFilters) && (
           <form
             onSubmit={applyEntryFilters}
@@ -459,7 +354,117 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
           </form>
         )}
 
-        {run.entries.total === 0 ? (
+        {zoneGroups.length > 0 ? (
+          <section className="space-y-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+            <div>
+              <h2 className="font-semibold text-gray-900 dark:text-gray-100">Payees by zone and client site</h2>
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                Review each zone’s client sites and assigned payees. Guard pay is allocated by worked attendance days;
+                pay without a resolvable attendance site is listed as unassigned.
+              </p>
+            </div>
+            {zoneGroups.map((zone) => {
+              const totals = zone.locations.reduce(
+                (sum, location) => ({
+                  days_worked: sum.days_worked + Number(location.days_worked || 0),
+                  gross: sum.gross + Number(location.gross || 0),
+                  deductions: sum.deductions + Number(location.deductions || 0),
+                  net: sum.net + Number(location.net || 0),
+                }),
+                { days_worked: 0, gross: 0, deductions: 0, net: 0 },
+              );
+
+              return (
+                <section key={zone.key} className="space-y-2">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{zone.name}</h3>
+                  <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
+                    <Table className="min-w-[1000px]">
+                      <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
+                        <tr>
+                          {['Client site', 'Guard / payee', 'Employee ID', 'Days worked', 'Gross', 'Deductions', 'Net pay', ''].map(
+                            (label) => (
+                              <th
+                                key={label}
+                                className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+                              >
+                                {label}
+                              </th>
+                            ),
+                          )}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+                        {zone.locations.flatMap((location) =>
+                          location.payees.map((payee) => (
+                            <tr key={`${location.site_id ?? 'unassigned'}-${payee.payee_type}-${payee.payee_id}`}>
+                              <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                                <span className="block font-medium">{location.site_name || 'Unassigned site'}</span>
+                                <span className="block text-xs text-gray-500 dark:text-gray-400">
+                                  {location.client_name || 'Unassigned client'}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                                {payee.payee_name || `${payee.payee_type} #${payee.payee_id}`}
+                              </td>
+                              <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                                {payee.employee_id || `${payee.payee_type} #${payee.payee_id}`}
+                              </td>
+                              <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                                {Number(payee.days_worked || 0).toLocaleString()}
+                              </td>
+                              <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                                {formatCurrencyMWK(Number(payee.gross || 0))}
+                              </td>
+                              <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
+                                {formatCurrencyMWK(Number(payee.deductions || 0))}
+                              </td>
+                              <td className="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-100">
+                                {formatCurrencyMWK(Number(payee.net || 0))}
+                              </td>
+                              <td className="px-3 py-2 text-right text-sm">
+                                {canEditPayroll && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSaveError(null);
+                                      setEditingEntry(payee.entry);
+                                    }}
+                                    className="font-medium text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
+                                  >
+                                    Edit
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          )),
+                        )}
+                      </tbody>
+                      <tfoot className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-gray-800 dark:bg-gray-950">
+                        <tr>
+                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100" colSpan={3}>
+                            Zone total
+                          </td>
+                          <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                            {totals.days_worked.toLocaleString()}
+                          </td>
+                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                            {formatCurrencyMWK(totals.gross)}
+                          </td>
+                          <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
+                            {formatCurrencyMWK(totals.deductions)}
+                          </td>
+                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                            {formatCurrencyMWK(totals.net)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </Table>
+                  </div>
+                </section>
+              );
+            })}
+          </section>
+        ) : (
           <div className="rounded-lg border border-dashed border-gray-300 p-6 text-center dark:border-gray-700">
             <p className="font-medium text-gray-900 dark:text-gray-100">
               {hasEntryFilters ? 'No matching payees' : 'No payroll entries yet'}
@@ -470,176 +475,6 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
                 : 'Generate payroll entries to review each payee’s amounts and adjustments.'}
             </p>
           </div>
-        ) : (
-          <>
-            <div className="space-y-3 lg:hidden">
-              {run.entries.data.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900/60"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="break-words font-semibold text-gray-900 dark:text-gray-100">
-                        {entry.payee_name || `${entry.payee_type} #${entry.payee_id}`}
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        {entry.employee_id || `${entry.payee_type} #${entry.payee_id}`}
-                      </div>
-                    </div>
-                    {canEditPayroll && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSaveError(null);
-                          setEditingEntry(entry);
-                        }}
-                        className="shrink-0 rounded-md px-3 py-2 text-sm font-medium text-coin-700 hover:bg-gray-100 dark:text-coin-300 dark:hover:bg-gray-800"
-                      >
-                        Edit
-                      </button>
-                    )}
-                  </div>
-                  <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-gray-200 pt-3 text-sm dark:border-gray-800">
-                    <div>
-                      <dt className="text-gray-500 dark:text-gray-400">
-                        {workbookFormula ? 'Rounded day pay' : 'Base pay'}
-                      </dt>
-                      <dd className="font-medium text-gray-900 dark:text-gray-100">
-                        {formatCurrencyMWK(Number(entry.base_amount || 0))}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-gray-500 dark:text-gray-400">
-                        {workbookFormula ? 'Days (worked / HLD / OT / absent)' : 'Overtime'}
-                      </dt>
-                      <dd className="font-medium text-gray-900 dark:text-gray-100">
-                        {workbookFormula
-                          ? `${wholeDays(entry.days_worked)} / ${wholeDays(entry.holiday_days)} / ${wholeDays(entry.overtime_days)} / ${wholeDays(entry.absent_days)}`
-                          : formatCurrencyMWK(Number(entry.allowances?.overtime ?? 0))}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-gray-500 dark:text-gray-400">Additions</dt>
-                      <dd className="font-medium text-emerald-700 dark:text-emerald-300">
-                        {formatCurrencyMWK(sumManual(entry.allowances?.manual_additions))}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-gray-500 dark:text-gray-400">Deductions</dt>
-                      <dd className="font-medium text-red-700 dark:text-red-300">
-                        {formatCurrencyMWK(sumDeductions(entry.deductions))}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-gray-500 dark:text-gray-400">Gross</dt>
-                      <dd className="font-semibold text-gray-900 dark:text-gray-100">
-                        {formatCurrencyMWK(Number(entry.gross || 0))}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-gray-500 dark:text-gray-400">Net pay</dt>
-                      <dd className="font-semibold text-gray-900 dark:text-gray-100">
-                        {formatCurrencyMWK(Number(entry.net || 0))}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              ))}
-            </div>
-            <div className="hidden overflow-x-auto rounded-lg border border-gray-200 bg-white shadow dark:border-gray-800 dark:bg-gray-900 lg:block">
-              <Table className="min-w-[1000px]">
-                <thead className="bg-red-50 dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Payee
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Base
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      {workbookFormula ? 'Days (W / HLD / OT / Abs)' : 'Overtime'}
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Manual Additions
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Total Deductions
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Gross
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Net
-                    </th>
-                    <th className="px-6 py-3 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                  {run.entries.data.map((e) => {
-                    const overtime = Number(e.allowances?.overtime ?? 0);
-                    const manualAdditionsSum = sumManual(e.allowances?.manual_additions);
-                    const deductionsSum = sumDeductions(e.deductions);
-                    return (
-                      <tr key={e.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/60">
-                        <td className="px-6 py-3 text-sm text-gray-900 dark:text-gray-100">
-                          <span className="block">{e.payee_name || `${e.payee_type} #${e.payee_id}`}</span>
-                          <span className="block text-xs text-gray-500 dark:text-gray-400">
-                            {e.employee_id || `${e.payee_type} #${e.payee_id}`}
-                          </span>
-                        </td>
-                        <td className="px-6 py-3 text-sm text-gray-900 dark:text-gray-100">
-                          {formatCurrencyMWK(Number(e.base_amount || 0))}
-                        </td>
-                        <td className="px-6 py-3 text-sm text-gray-900 dark:text-gray-100">
-                          {workbookFormula
-                            ? `${wholeDays(e.days_worked)} / ${wholeDays(e.holiday_days)} / ${wholeDays(e.overtime_days)} / ${wholeDays(e.absent_days)}`
-                            : formatCurrencyMWK(overtime)}
-                        </td>
-                        <td className="px-6 py-3 text-sm text-emerald-600 dark:text-emerald-400">
-                          {formatCurrencyMWK(manualAdditionsSum)}
-                        </td>
-                        <td className="px-6 py-3 text-sm text-red-600 dark:text-red-400">
-                          {formatCurrencyMWK(deductionsSum)}
-                        </td>
-                        <td className="px-6 py-3 text-sm text-gray-900 dark:text-gray-100">
-                          {formatCurrencyMWK(Number(e.gross || 0))}
-                        </td>
-                        <td className="px-6 py-3 text-sm font-medium text-gray-900 dark:text-gray-100">
-                          {formatCurrencyMWK(Number(e.net || 0))}
-                        </td>
-                        <td className="px-6 py-3 text-sm text-right">
-                          {canEditPayroll && (
-                            <button
-                              onClick={() => {
-                                setSaveError(null);
-                                setEditingEntry(e);
-                              }}
-                              className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
-                            >
-                              Edit
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </Table>
-            </div>
-            <Pagination
-              currentPage={run.entries.current_page}
-              lastPage={run.entries.last_page}
-              total={run.entries.total}
-              perPage={run.entries.per_page}
-              from={run.entries.from ?? 0}
-              to={run.entries.to ?? 0}
-              baseUrl={safeRoute('finance.payroll.show', run.id)}
-              filters={{ search: filters.search, type: filters.type }}
-            />
-          </>
         )}
 
         {editingEntry && canEditPayroll && (

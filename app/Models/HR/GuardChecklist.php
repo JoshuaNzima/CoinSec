@@ -28,7 +28,7 @@ class GuardChecklist extends Model
 
     public function guardRelation(): BelongsTo
     {
-        return $this->belongsTo(Guard::class);
+        return $this->belongsTo(Guard::class, 'guard_id');
     }
 
     public function template(): BelongsTo

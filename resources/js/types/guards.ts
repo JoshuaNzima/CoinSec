@@ -74,6 +74,7 @@ export interface GuardRow {
   phone?: string | null;
   status: string;
   guard_type?: 'permanent' | 'reliever' | 'standby';
+  default_off_day?: number | null;
   is_on_duty?: boolean;
   duty_status?: 'on_duty' | 'scheduled_off' | 'absent' | 'off_duty';
   coverage?: GuardCoverage | null;

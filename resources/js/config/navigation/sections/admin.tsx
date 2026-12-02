@@ -43,15 +43,9 @@ export function getAdminSections(ctx: LayoutContext): NavSection[] {
       title: 'Operations',
       collapsible: true,
       items: [
-        { name: 'Operations Overview', href: safeRoute('admin.dashboard.operations'), icon: <IconMapper name="Activity" size={20} /> },
         { name: 'Control Room', href: safeRoute('admin.control-room.dashboard'), icon: <IconMapper name="Monitor" size={20} /> },
         { name: 'Guard Coverage', href: safeRoute('admin.guards.dashboard'), icon: <IconMapper name="ShieldCheck" size={20} /> },
         { name: 'Guards', href: safeRoute('admin.guards.index'), icon: <IconMapper name="ShieldCheck" size={20} /> },
-        {
-          name: 'Client Dashboard',
-          href: safeRoute('admin.clients.dashboard'),
-          icon: <IconMapper name="BarChart3" size={20} />,
-        },
         { name: 'Clients', href: safeRoute('admin.clients.index'), icon: <IconMapper name="Building2" size={20} /> },
         { name: 'Services', href: safeRoute('admin.services.index'), icon: <IconMapper name="Package" size={20} /> },
         {
@@ -77,7 +71,6 @@ export function getAdminSections(ctx: LayoutContext): NavSection[] {
       title: 'Finance',
       collapsible: true,
       items: [
-        { name: 'Finance Overview', href: safeRoute('admin.dashboard.finance-snapshot'), icon: <IconMapper name="Wallet" size={20} /> },
         { name: 'Finance Workspace', href: safeRoute('finance.dashboard'), icon: <IconMapper name="ChartNoAxesCombined" size={20} /> },
         { name: 'Payments', href: safeRoute('admin.payments.index'), icon: <IconMapper name="Wallet" size={20} /> },
         {
@@ -152,9 +145,6 @@ export function getAdminSections(ctx: LayoutContext): NavSection[] {
       title: 'People & Management',
       collapsible: true,
       items: [
-        { name: 'HR Overview', href: safeRoute('admin.dashboard.hr-metrics'), icon: <IconMapper name="Users" size={20} /> },
-        { name: 'Analytics', href: safeRoute('admin.dashboard.analytics'), icon: <IconMapper name="ChartNoAxesCombined" size={20} /> },
-        { name: 'Incentives', href: safeRoute('admin.dashboard.incentives'), icon: <IconMapper name="Award" size={20} /> },
         { name: 'Users', href: safeRoute('admin.users.index'), icon: <IconMapper name="Users" size={20} /> },
         { name: 'Modules', href: safeRoute('admin.modules.index'), icon: <IconMapper name="Blocks" size={20} /> },
         ...(ctx.isSuperAdmin

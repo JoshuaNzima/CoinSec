@@ -57,7 +57,12 @@ export interface GuardAttendanceActions {
   bulkCheckIn(guardIds: number[], submission: BulkCheckInSubmission, settled?: GuardSettled): void;
   bulkCheckOut(guardIds: number[], submission: BulkCheckOutSubmission, settled?: GuardSettled): void;
   quickPresent(guard: GuardRow, siteId: number | null, settled?: GuardSettled): void;
-  quickAbsent(guard: GuardRow, siteId: number | null, settled?: GuardSettled, standbyGuardId?: number | null): void;
+  quickAbsent(
+    guard: GuardRow,
+    siteId: number | null,
+    settled?: GuardSettled,
+    submission?: { standbyGuardId: number | null; makePermanent: boolean; defaultOffDay: number | null },
+  ): void;
   bulkCover(target: BulkCoverTarget, settled?: GuardSettled): void;
   importGuards(submission: ImportSubmission, onDone: () => void): void;
 }
@@ -72,6 +77,7 @@ function attendanceOptions(settled?: GuardSettled) {
   return {
     preserveScroll: true,
     preserveState: true,
+    onSuccess: () => router.reload(),
     onFinish: () => settled?.(),
   };
 }
@@ -152,7 +158,7 @@ export function guardAttendanceActions(mode: GuardsMode): GuardAttendanceActions
       router.post(safeRoute(routes.checkIn), body, { ...attendanceOptions(settled), forceFormData: true });
     },
 
-    quickAbsent: (guard, siteId, settled, standbyGuardId) => {
+    quickAbsent: (guard, siteId, settled, submission) => {
       if (!has(routes.manualAttendance)) return;
 
       // Control Room's mark-absent takes the guard and nothing else: it writes
@@ -160,7 +166,12 @@ export function guardAttendanceActions(mode: GuardsMode): GuardAttendanceActions
       if (isControlRoom) {
         router.post(
           safeRoute(routes.manualAttendance),
-          { guard_id: guard.id, standby_guard_id: standbyGuardId ?? undefined },
+          {
+            guard_id: guard.id,
+            standby_guard_id: submission?.standbyGuardId ?? undefined,
+            make_permanent: submission?.makePermanent ? 1 : 0,
+            default_off_day: submission?.defaultOffDay ?? undefined,
+          },
           attendanceOptions(settled),
         );
         return;

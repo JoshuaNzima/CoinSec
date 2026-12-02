@@ -275,8 +275,8 @@ class SupervisorIncentiveBalanceService
     protected function findResponsibleSupervisor(Down $down): ?int
     {
         // If guard has a supervisor assigned
-        if ($down->guard?->supervisor_id) {
-            return $down->guard->supervisor_id;
+        if ($down->guardRelation?->supervisor_id) {
+            return $down->guardRelation->supervisor_id;
         }
 
         // If site has a supervisor
@@ -438,7 +438,7 @@ class SupervisorIncentiveBalanceService
             ->whereDate('created_at', today())
             ->where('affects_incentive', true)
             ->whereNull('incentive_deducted_at')
-            ->with(['guard', 'site'])
+            ->with(['guardRelation', 'site'])
             ->get();
 
         return [

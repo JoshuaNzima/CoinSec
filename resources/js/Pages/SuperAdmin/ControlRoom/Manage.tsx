@@ -3,11 +3,11 @@ import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
-import { Card } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
+import SuperAdminActionCard from '@/Pages/SuperAdmin/SuperAdminActionCard';
 
 export default function ControlRoomManage() {
   const [zonesOpen, setZonesOpen] = React.useState(false);
@@ -16,61 +16,50 @@ export default function ControlRoomManage() {
     <AuthenticatedLayout header="Control Room">
       <Head title="Super Admin • Manage Control Room" />
       <PageContainer>
-        <PageHeader title={'Control Room'} />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Manage Control Room</h1>
-              <p className="text-sm text-gray-600 dark:text-gray-300">Monitoring, incidents, alerts and zones</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" asChild>
-                <Link href={safeRoute('superadmin.control-room.index')}>
-                  <IconMapper name="ArrowLeft" className="mr-2" />
-                  Back
-                </Link>
-              </Button>
-              <Button onClick={() => setZonesOpen(true)} className="flex items-center gap-2">
-                <IconMapper name="Settings" />
-                Zone Quick Controls
-              </Button>
-            </div>
-          </div>
+          <SuperAdminPageHeader
+            title="Control Room Operations"
+            description="Monitoring, incident response, alerts and operational zones."
+            iconName="Monitor"
+            eyebrow="OPERATIONS"
+            actions={
+              <>
+                <Button variant="outline" asChild>
+                  <Link href={safeRoute('superadmin.control-room.index')}>
+                    <IconMapper name="ArrowLeft" className="mr-2" />
+                    Back
+                  </Link>
+                </Button>
+                <Button onClick={() => setZonesOpen(true)} className="flex items-center gap-2">
+                  <IconMapper name="Settings" />
+                  Zone Quick Controls
+                </Button>
+              </>
+            }
+          />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
-              <div className="flex items-center gap-3">
-                <IconMapper name="Monitor" />
-                <div className="font-medium text-gray-900 dark:text-gray-100">Monitoring</div>
-              </div>
-              <div className="mt-3">
-                <Button asChild>
-                  <Link href={safeRoute('control-room.monitoring')}>Open</Link>
-                </Button>
-              </div>
-            </Card>
-            <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
-              <div className="flex items-center gap-3">
-                <IconMapper name="AlertTriangle" />
-                <div className="font-medium text-gray-900 dark:text-gray-100">Incidents</div>
-              </div>
-              <div className="mt-3">
-                <Button asChild>
-                  <Link href={safeRoute('control-room.incidents.index')}>Open</Link>
-                </Button>
-              </div>
-            </Card>
-            <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
-              <div className="flex items-center gap-3">
-                <IconMapper name="MapPin" />
-                <div className="font-medium text-gray-900 dark:text-gray-100">Zones</div>
-              </div>
-              <div className="mt-3">
-                <Button asChild>
-                  <Link href={safeRoute('control-room.zones.index')}>Open</Link>
-                </Button>
-              </div>
-            </Card>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <SuperAdminActionCard
+              title="Monitoring"
+              description="Track live site and guard operations."
+              iconName="Monitor"
+              href={safeRoute('control-room.monitoring')}
+              category="LIVE OPERATIONS"
+            />
+            <SuperAdminActionCard
+              title="Incidents"
+              description="Review active and resolved incidents."
+              iconName="AlertTriangle"
+              href={safeRoute('control-room.incidents.index')}
+              category="RESPONSE"
+            />
+            <SuperAdminActionCard
+              title="Zones"
+              description="Manage operational regions and assignments."
+              iconName="MapPin"
+              href={safeRoute('control-room.zones.index')}
+              category="CONFIGURATION"
+            />
           </div>
         </div>
         <Dialog open={zonesOpen} onOpenChange={setZonesOpen}>

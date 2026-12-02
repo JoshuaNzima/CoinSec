@@ -37,7 +37,6 @@ type GuardGrade = {
   code: string;
   name: string;
   description?: string | null;
-  base_salary?: number | string;
   overtime_multiplier?: number | string | null;
   allowances?: unknown;
   absence_deduction_per_day?: number | string | null;
@@ -82,7 +81,6 @@ export default function SettingsIndex() {
     code: '',
     name: '',
     description: '',
-    base_salary: 0,
     overtime_multiplier: 1.5,
     allowances: [],
     absence_deduction_per_day: 0,
@@ -99,7 +97,6 @@ export default function SettingsIndex() {
       code: '',
       name: '',
       description: '',
-      base_salary: 0,
       overtime_multiplier: 1.5,
       allowances: [],
       absence_deduction_per_day: 0,
@@ -301,13 +298,16 @@ export default function SettingsIndex() {
                 </Button>
               }
             >
+              <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+                Guard grades describe staff classification. Payroll monthly rates are managed by Finance payroll
+                groups, with individual pay-profile salaries used only as overrides.
+              </p>
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
                   <thead className="bg-gray-50 dark:bg-gray-950/40">
                     <tr className="text-left text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-gray-800">
                       <th className="px-4 py-3 font-medium">Code</th>
                       <th className="px-4 py-3 font-medium">Name</th>
-                      <th className="px-4 py-3 font-medium">Base Salary</th>
                       <th className="px-4 py-3 font-medium">OT Multiplier</th>
                       <th className="px-4 py-3 font-medium">Absence/Day</th>
                       <th className="px-4 py-3 font-medium">Actions</th>
@@ -316,7 +316,7 @@ export default function SettingsIndex() {
                   <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                     {(guardGrades ?? []).length === 0 && (
                       <tr>
-                        <td colSpan={6} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                        <td colSpan={5} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
                           No guard grades defined yet
                         </td>
                       </tr>
@@ -328,7 +328,6 @@ export default function SettingsIndex() {
                       >
                         <td className="px-4 py-3 font-medium">{g.code}</td>
                         <td className="px-4 py-3">{g.name}</td>
-                        <td className="px-4 py-3">{formatCurrencyMWK(Number(g.base_salary ?? 0))}</td>
                         <td className="px-4 py-3">{Number(g.overtime_multiplier ?? 1.5).toFixed(2)}x</td>
                         <td className="px-4 py-3">{formatCurrencyMWK(Number(g.absence_deduction_per_day ?? 0))}</td>
                         <td className="px-4 py-3">
@@ -388,19 +387,6 @@ export default function SettingsIndex() {
                       rows={2}
                       value={gradeForm.description ?? ''}
                       onChange={(e) => setGradeForm((f) => ({ ...f, description: e.target.value }))}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Base Salary (MWK)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      className={inputClassName}
-                      value={Number(gradeForm.base_salary ?? 0)}
-                      onChange={(e) => setGradeForm((f) => ({ ...f, base_salary: Number(e.target.value) }))}
-                      required
                     />
                   </div>
                   <div>

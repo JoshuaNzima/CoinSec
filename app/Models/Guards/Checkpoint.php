@@ -2,6 +2,7 @@
 
 namespace App\Models\Guards;
 
+use App\Models\Setting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -75,6 +76,8 @@ class Checkpoint extends Model
      */
     public function verifyLocation($latitude, $longitude, $accuracy = null): array
     {
+        $scannerSettings = Setting::getOperationalSettings()['scanner'];
+
         if (!$this->latitude || !$this->longitude) {
             return [
                 'verified' => true, // No GPS check if checkpoint has no coordinates
@@ -93,16 +96,16 @@ class Checkpoint extends Model
 
         $radiusMeters = (int) ($this->scan_radius_meters ?: 0);
         if ($radiusMeters <= 0) {
-            $radiusMeters = (int) config('scanner.checkpoint_radius_meters', 100);
+            $radiusMeters = $scannerSettings['checkpoint_radius_meters'];
         }
 
         // Add GPS accuracy buffer if enabled and accuracy provided
         $effectiveRadius = $radiusMeters;
         $accuracyUsed = null;
 
-        if ($accuracy !== null && config('scanner.gps_accuracy_buffer_enabled', true)) {
-            $maxAccuracy = (float) config('scanner.gps_accuracy_max_meters', 100);
-            $multiplier = (float) config('scanner.gps_accuracy_min_multiplier', 1.0);
+        if ($accuracy !== null && $scannerSettings['gps_accuracy_buffer_enabled']) {
+            $maxAccuracy = $scannerSettings['gps_accuracy_max_meters'];
+            $multiplier = $scannerSettings['gps_accuracy_min_multiplier'];
 
             // Cap accuracy at max allowed
             $cappedAccuracy = min($accuracy, $maxAccuracy);

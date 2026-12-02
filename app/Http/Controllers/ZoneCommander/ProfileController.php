@@ -36,12 +36,12 @@ class ProfileController extends Controller
             ->whereNotNull('resolved_at')
             ->orderByDesc('resolved_at')
             ->limit(10)
-            ->with(['guard', 'site'])
+            ->with(['guardRelation', 'site'])
             ->get()
             ->map(function ($down) {
                 return [
                     'id' => $down->id,
-                    'guard_name' => $down->guard?->name ?? 'Unknown',
+                    'guard_name' => $down->guardRelation?->name ?? 'Unknown',
                     'site_name' => $down->site?->name ?? 'Unknown',
                     'resolved_at' => $down->resolved_at->toISOString(),
                     'incentive_preserved' => $down->incentive_preserved ?? false,

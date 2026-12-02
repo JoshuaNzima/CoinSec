@@ -409,6 +409,10 @@ class GuardController extends Controller
         $validated = $request->validate($rules);
         $payrollGroup = $validated['payroll_group'] ?? null;
         unset($validated['payroll_group']);
+        $positionMovement = PayrollGroups::movementBetween(
+            $guard->position_paygroup,
+            $validated['position_paygroup'] ?? $guard->position_paygroup,
+        );
         
         if ($request->hasFile('photo')) {
             if ($guard->photo) {
@@ -425,8 +429,17 @@ class GuardController extends Controller
 
         $this->savePayrollGroup($guard, $payrollGroup);
 
+        $movementMessage = match ($positionMovement) {
+            'promotion' => ' Position change recognized as a promotion.',
+            'demotion' => ' Position change recognized as a demotion.',
+            'lateral' => ' Position change recognized as a lateral or parallel-track move.',
+            'assignment' => ' Position assigned.',
+            'removal' => ' Position removed.',
+            default => '',
+        };
+
         return redirect()->back()
-            ->withSuccess('Guard updated successfully.');
+            ->withSuccess('Guard updated successfully.'.$movementMessage);
     }
 
     public function suspend(Request $request, Guard $guard): \Illuminate\Http\RedirectResponse
@@ -629,16 +642,11 @@ class GuardController extends Controller
     private function authorizePayrollGroupChange(Request $request): void
     {
         abort_if(
-            $request->exists('payroll_group') && ! $request->user()->hasAnyRole([
-                'super_admin',
-                'finance_officer',
-                'accountant',
-                'finance',
-                'accounting',
-                'finance_manager',
-            ]),
+            $request->exists('payroll_group')
+                && ! $request->user()->hasAnyRole(['super_admin', 'hr', 'hr_manager'])
+                && ! $request->user()->can('hr.employees.manage'),
             403,
-            'You are not authorized to change a guard payroll group.',
+            'Only HR can change a guard payroll group.',
         );
     }
 
@@ -903,9 +911,9 @@ class GuardController extends Controller
         }
     }
 
-    public function updateCompliance(Request $request, Guard $guard): \Illuminate\Http\RedirectResponse
+    public function updateCompliance(Request $request, Guard $guard): \Illuminate\Http\JsonResponse
     {
-        $this->authorize('update', $guard);
+        $this->authorize('updateCompliance', $guard);
 
         $validated = $request->validate([
             'fingerprint_registered' => 'nullable|boolean',
@@ -913,6 +921,11 @@ class GuardController extends Controller
             'equipment_issued' => 'nullable|array',
             'equipment_issued.*' => 'string|max:100',
         ]);
+
+        if (array_key_exists('equipment_issued', $validated)) {
+            // The checklist posts the whole list; keep it free of duplicates and gaps.
+            $validated['equipment_issued'] = array_values(array_unique($validated['equipment_issued'] ?? []));
+        }
 
         $guard->update($validated);
 

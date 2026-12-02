@@ -170,11 +170,26 @@ class PayrollRunController extends Controller
             'payrollGroups' => PayrollGroups::options(),
             'groupBaseSalaries' => collect($groupDefinitions)
                 ->map(fn (array $definition): float => $definition['base_salary']),
+            'canManage' => $request->routeIs('hr.payroll.profiles')
+                && (($request->user()?->hasAnyRole(['hr', 'hr_manager', 'super_admin']) ?? false)
+                    || ($request->user()?->can('hr.employees.manage') ?? false)),
+            'routePrefix' => $request->routeIs('hr.payroll.profiles')
+                ? 'hr.payroll.profiles'
+                : 'finance.payroll.profiles',
+            'backRouteName' => $request->routeIs('hr.payroll.profiles')
+                ? 'hr.compensation.index'
+                : 'finance.payroll.index',
         ]);
     }
 
     public function updateProfile(string $payeeType, int $payeeId, Request $request)
     {
+        abort_unless(
+            $request->user()?->hasAnyRole(['hr', 'hr_manager', 'super_admin'])
+                || $request->user()?->can('hr.employees.manage'),
+            403,
+        );
+
         abort_unless(in_array($payeeType, ['guard', 'user'], true), 404);
 
         $data = $request->validate([
@@ -254,8 +269,9 @@ class PayrollRunController extends Controller
             });
         }
 
+        $entriesQuery->when($filters['type'] ?? null, fn ($query, string $type) => $query->where('payee_type', $type));
+        $locationEntries = (clone $entriesQuery)->orderBy('id')->get();
         $entries = $entriesQuery
-            ->when($filters['type'] ?? null, fn ($query, string $type) => $query->where('payee_type', $type))
             ->orderBy('id')
             ->paginate(15)
             ->withQueryString();
@@ -277,7 +293,7 @@ class PayrollRunController extends Controller
 
         return Inertia::render('Finance/Payroll/Show', [
             'run' => $payroll,
-            'locationSummary' => $this->locationSummary($payroll),
+            'locationSummary' => $this->locationSummary($locationEntries),
             'canManagePayProfiles' => $this->canManagePayProfiles(),
             'canEditPayroll' => $payroll->status === 'draft' || $this->isSuperAdmin(),
             'filters' => [
@@ -422,10 +438,7 @@ class PayrollRunController extends Controller
                 }
             }
 
-            $profileSalary = (float) $profile->monthly_salary;
-            $monthlySalary = $profileSalary > 0
-                ? $profileSalary
-                : (float) ($groupDefinitions[$profile->payroll_group]['base_salary'] ?? 0);
+            $monthlySalary = $this->monthlySalaryFor($profile, $groupDefinitions);
             $dailyRate = $calculator->dailyRate($monthlySalary);
             $holidayDays = 0.0;
             $overtimeDays = 0.0;
@@ -591,10 +604,9 @@ class PayrollRunController extends Controller
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function locationSummary(PayrollRun $payroll): array
+    private function locationSummary(Collection $entries): array
     {
         $summary = [];
-        $entries = $payroll->entries()->get();
         $guardIds = $entries->where('payee_type', 'guard')->pluck('payee_id')->unique();
         $userIds = $entries->where('payee_type', 'user')->pluck('payee_id')->unique();
         $payeesByType = [
@@ -648,6 +660,24 @@ class PayrollRunController extends Controller
                     'payee_id' => (int) $entry->payee_id,
                     'payee_name' => $payee?->name,
                     'employee_id' => $payee?->employee_id,
+                    'entry' => [
+                        'id' => (int) $entry->id,
+                        'payee_type' => $entry->payee_type,
+                        'payee_id' => (int) $entry->payee_id,
+                        'payee_name' => $payee?->name,
+                        'employee_id' => $payee?->employee_id,
+                        'base_amount' => $entry->base_amount,
+                        'days_worked' => $entry->days_worked,
+                        'holiday_days' => $entry->holiday_days,
+                        'overtime_days' => $entry->overtime_days,
+                        'absent_days' => $entry->absent_days,
+                        'daily_rate' => $entry->daily_rate,
+                        'allowances' => $entry->allowances,
+                        'deductions' => $entry->deductions,
+                        'gross' => $entry->gross,
+                        'net' => $entry->net,
+                        'notes' => $entry->notes,
+                    ],
                     'days_worked' => 0.0,
                     'gross' => 0.0,
                     'deductions' => 0.0,
@@ -711,8 +741,14 @@ class PayrollRunController extends Controller
                     'deductions' => (float) $entry->gross - (float) $entry->net,
                     'net' => (float) $entry->net,
                 ]];
+            $deductionComponents = $this->payrollDeductionComponents($entry);
+            $totalLocationDays = array_sum(array_map(
+                static fn (array $allocation): float => max(0, (float) ($allocation['days_worked'] ?? 0)),
+                $allocations,
+            ));
+            $allocatedComponents = [];
 
-            foreach ($allocations as $allocation) {
+            foreach ($allocations as $allocationIndex => $allocation) {
                 $location = [
                     'zone_id' => $allocation['zone_id'] ?? null,
                     'zone_name' => $allocation['zone_name'] ?? null,
@@ -721,16 +757,43 @@ class PayrollRunController extends Controller
                     'site_id' => $allocation['site_id'] ?? null,
                     'site_name' => $allocation['site_name'] ?? null,
                 ];
-                $key = json_encode($location, JSON_THROW_ON_ERROR);
-                $groups[$key] ??= [
-                    ...$location,
-                    'rows' => [],
+                $zoneKey = $location['zone_id'] === null ? 'unassigned' : 'zone:'.$location['zone_id'];
+                $locationKey = json_encode([
+                    'client_id' => $location['client_id'],
+                    'site_id' => $location['site_id'],
+                ], JSON_THROW_ON_ERROR);
+                $groups[$zoneKey] ??= [
+                    'zone_id' => $location['zone_id'],
+                    'zone_name' => $location['zone_name'],
+                    'locations' => [],
                     'days_worked' => 0.0,
                     'gross' => 0.0,
                     'deductions' => 0.0,
                     'net' => 0.0,
                 ];
-                $groups[$key]['rows'][] = [
+                $groups[$zoneKey]['locations'][$locationKey] ??= [
+                    'client_name' => $location['client_name'],
+                    'site_name' => $location['site_name'],
+                    'rows' => [],
+                ];
+
+                $deductionBreakdown = [];
+                foreach ($deductionComponents as $componentKey => $component) {
+                    $share = $allocationIndex === array_key_last($allocations)
+                        ? round($component['amount'] - ($allocatedComponents[$componentKey] ?? 0), 2)
+                        : ($totalLocationDays > 0
+                            ? round($component['amount'] * max(0, (float) ($allocation['days_worked'] ?? 0)) / $totalLocationDays, 2)
+                            : ($allocationIndex === 0 ? $component['amount'] : 0.0));
+                    $allocatedComponents[$componentKey] = ($allocatedComponents[$componentKey] ?? 0) + $share;
+                    if ($share > 0) {
+                        $deductionBreakdown[] = [
+                            'label' => $component['label'],
+                            'amount' => $share,
+                        ];
+                    }
+                }
+
+                $row = [
                     'payee_name' => $entry->payee_name,
                     'payee_id' => (int) $entry->payee_id,
                     'employee_id' => $entry->employee_id,
@@ -738,27 +801,87 @@ class PayrollRunController extends Controller
                     'days_worked' => (float) ($allocation['days_worked'] ?? 0),
                     'gross' => (float) ($allocation['gross'] ?? 0),
                     'deductions' => (float) ($allocation['deductions'] ?? 0),
+                    'deduction_breakdown' => $deductionBreakdown,
                     'net' => (float) ($allocation['net'] ?? 0),
                 ];
-                $groups[$key]['days_worked'] += (float) ($allocation['days_worked'] ?? 0);
-                $groups[$key]['gross'] += (float) ($allocation['gross'] ?? 0);
-                $groups[$key]['deductions'] += (float) ($allocation['deductions'] ?? 0);
-                $groups[$key]['net'] += (float) ($allocation['net'] ?? 0);
+                $groups[$zoneKey]['locations'][$locationKey]['rows'][] = $row;
+                foreach (['days_worked', 'gross', 'deductions', 'net'] as $amount) {
+                    $groups[$zoneKey][$amount] += $row[$amount];
+                }
             }
         }
 
         $groups = array_values($groups);
-        usort($groups, static fn (array $a, array $b): int => [
-            $a['zone_name'] ?? 'Unassigned',
-            $a['client_name'] ?? 'Unassigned',
-            $a['site_name'] ?? 'Unassigned',
-        ] <=> [
-            $b['zone_name'] ?? 'Unassigned',
-            $b['client_name'] ?? 'Unassigned',
-            $b['site_name'] ?? 'Unassigned',
-        ]);
+        foreach ($groups as &$zone) {
+            $zone['locations'] = array_values($zone['locations']);
+            foreach ($zone['locations'] as &$location) {
+                usort($location['rows'], static fn (array $a, array $b): int => [
+                    $a['payee_name'] ?? '',
+                    $a['employee_id'] ?? '',
+                    $a['payee_id'],
+                ] <=> [
+                    $b['payee_name'] ?? '',
+                    $b['employee_id'] ?? '',
+                    $b['payee_id'],
+                ]);
+            }
+            unset($location);
+            usort($zone['locations'], static fn (array $a, array $b): int => [
+                $a['client_name'] ?? '',
+                $a['site_name'] ?? '',
+            ] <=> [
+                $b['client_name'] ?? '',
+                $b['site_name'] ?? '',
+            ]);
+        }
+        unset($zone);
+        usort($groups, static fn (array $a, array $b): int => ($a['zone_name'] ?? 'Unassigned') <=> ($b['zone_name'] ?? 'Unassigned'));
 
         return $groups;
+    }
+
+    /**
+     * @return array<string, array{label: string, amount: float}>
+     */
+    private function payrollDeductionComponents(PayrollEntry $entry): array
+    {
+        $deductions = is_array($entry->deductions) ? $entry->deductions : [];
+        $components = [];
+        foreach ([
+            'absence' => 'Absenteeism',
+            'lecture_absence' => 'Training lectures',
+            'uniform_deposit' => 'Uniform deposit (refundable)',
+            'advance' => 'Advance pay',
+        ] as $key => $label) {
+            $amount = (float) ($deductions[$key] ?? 0);
+            if ($amount > 0) {
+                $components[$key] = ['label' => $label, 'amount' => $amount];
+            }
+        }
+
+        $manualDeductions = is_array($deductions['manual_deductions'] ?? null)
+            ? $deductions['manual_deductions']
+            : [];
+        foreach ($manualDeductions as $index => $line) {
+            $amount = (float) ($line['amount'] ?? 0);
+            if ($amount > 0) {
+                $key = 'manual_'.$index;
+                $components[$key] = [
+                    'label' => trim((string) ($line['label'] ?? '')) ?: 'Other deduction',
+                    'amount' => $amount,
+                ];
+            }
+        }
+
+        $unclassifiedAmount = max(
+            0,
+            round((float) $entry->gross - (float) $entry->net - array_sum(array_column($components, 'amount')), 2),
+        );
+        if ($unclassifiedAmount > 0) {
+            $components['other'] = ['label' => 'Other deductions', 'amount' => $unclassifiedAmount];
+        }
+
+        return $components;
     }
 
     private function processLegacyRun(PayrollRun $payroll)
@@ -791,10 +914,7 @@ class PayrollRunController extends Controller
         foreach ($profiles as $profile) {
             $payeeType = $profile->payee_type; // 'guard' | 'user'
             $payeeId = $profile->payee_id;
-            $profileSalary = (float) $profile->monthly_salary;
-            $monthly = $profileSalary > 0
-                ? $profileSalary
-                : (float) ($groupDefinitions[$profile->payroll_group]['base_salary'] ?? 0);
+            $monthly = $this->monthlySalaryFor($profile, $groupDefinitions);
             $otMultiplier = (float) ($profile->overtime_multiplier ?: ($defaults['overtime_multiplier_default'] ?? 1.5));
             $advance = (float) ($profile->advance_amount ?: 0);
             $allowancesRaw = $profile->allowances ?? [];
@@ -1147,6 +1267,20 @@ class PayrollRunController extends Controller
             'accounting',
             'finance_manager',
         ]) ?? false;
+    }
+
+    /**
+     * Paygroup settings provide the default rate; a saved positive profile salary is an explicit override.
+     *
+     * @param array<string, array{label: string, base_salary: float, is_position: bool, hierarchy: string|null, level: int|null}> $groupDefinitions
+     */
+    private function monthlySalaryFor(PayProfile $profile, array $groupDefinitions): float
+    {
+        $individualOverride = (float) $profile->monthly_salary;
+
+        return $individualOverride > 0
+            ? $individualOverride
+            : (float) ($groupDefinitions[$profile->payroll_group]['base_salary'] ?? 0);
     }
 
     private function isSuperAdmin(): bool

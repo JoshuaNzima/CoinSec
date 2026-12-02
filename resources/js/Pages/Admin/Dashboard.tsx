@@ -69,21 +69,13 @@ interface DashboardProps {
 
 const dashboardSections = [
   { title: 'Operations', description: 'Attendance, deployment and coverage', icon: 'Activity', route: 'admin.dashboard.operations', color: 'bg-emerald-600' },
+  { title: 'Client Portfolio', description: 'Growth, revenue and account health', icon: 'Building2', route: 'admin.clients.dashboard', color: 'bg-blue-600' },
   { title: 'Human Resources', description: 'Guard and user workforce metrics', icon: 'Users', route: 'admin.dashboard.hr-metrics', color: 'bg-purple-600' },
   { title: 'Finance', description: 'Collections and financial health', icon: 'Wallet', route: 'admin.dashboard.finance-snapshot', color: 'bg-blue-600' },
   { title: 'Control Room', description: 'Incidents, scans and live operations', icon: 'Monitor', route: 'admin.dashboard.control-room', color: 'bg-red-600' },
   { title: 'Assets', description: 'Asset categories and maintenance', icon: 'Boxes', route: 'admin.dashboard.assets', color: 'bg-amber-600' },
   { title: 'Incentives', description: 'Supervisor incentives and rewards', icon: 'Award', route: 'admin.dashboard.incentives', color: 'bg-cyan-600' },
   { title: 'Analytics', description: 'Cross-module indicators and reports', icon: 'BarChart3', route: 'admin.dashboard.analytics', color: 'bg-indigo-600' },
-];
-
-const quickActions = [
-  { title: 'Clients', description: 'Manage client accounts', icon: 'Building2', route: 'admin.clients.index' },
-  { title: 'Services', description: 'Manage security services', icon: 'Package', route: 'admin.services.index' },
-  { title: 'Users', description: 'Manage system users', icon: 'Users', route: 'admin.users.index' },
-  { title: 'Approvals', description: 'Review pending approvals', icon: 'CheckCircle', route: 'admin.approvals.index' },
-  { title: 'Payments', description: 'Check client payments', icon: 'DollarSign', route: 'admin.payments.index' },
-  { title: 'Settings', description: 'Configure system settings', icon: 'Settings', route: 'admin.settings.index' },
 ];
 
 export default function Dashboard({
@@ -268,23 +260,6 @@ export default function Dashboard({
                     <span className="block font-medium">{item.title}</span>
                     <span className="mt-1 block text-sm text-gray-500 dark:text-gray-400">{item.description}</span>
                   </span>
-                </Link>
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <h2 className="mb-4 text-lg font-semibold">Quick Actions</h2>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-              {quickActions.map((action) => (
-                <Link
-                  key={action.route}
-                  href={safeRoute(action.route)}
-                  className="rounded-lg border border-gray-200 bg-white p-4 transition hover:border-coin-500 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-coin-400"
-                >
-                  <IconMapper name={action.icon} size={20} className="mb-3 text-coin-700 dark:text-coin-300" />
-                  <span className="block font-medium">{action.title}</span>
-                  <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">{action.description}</span>
                 </Link>
               ))}
             </div>

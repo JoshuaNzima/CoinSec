@@ -91,76 +91,25 @@ Route::middleware(['auth'])->group(function () {
 		Route::post('alerts/{alert}/resolve', [\App\Http\Controllers\ControlRoom\AlertController::class, 'resolve'])->name('alerts.resolve');
 		Route::post('alerts/send-emergency', [\App\Http\Controllers\ControlRoom\AlertController::class, 'sendEmergency'])->name('alerts.send-emergency');
 		
-		// Shift Management
-		Route::get('shifts/required-guards', [\App\Http\Controllers\ControlRoom\ShiftController::class, 'requiredGuards'])->name('shifts.required-guards');
-		Route::resource('shifts', \App\Http\Controllers\ControlRoom\ShiftController::class);
-		Route::get('shifts/{shift}/schedule', [\App\Http\Controllers\ControlRoom\ShiftController::class, 'schedule'])->name('shifts.schedule');
-		Route::prefix('guard-shifts')->name('guard-shifts.')->middleware(['role_or_permission:control_room_operator|operations_officer|supervisor|sergeant|super_admin|zone_commander'])->group(function () {
-			Route::get('/{shift}', [\App\Http\Controllers\ControlRoom\GuardShiftController::class, 'show'])->name('show');
-			Route::put('/{shift}', [\App\Http\Controllers\ControlRoom\GuardShiftController::class, 'update'])->name('update');
-			Route::post('/{shift}/cancel', [\App\Http\Controllers\ControlRoom\GuardShiftController::class, 'cancel'])->name('cancel');
-			Route::post('/bulk', [\App\Http\Controllers\ControlRoom\GuardShiftController::class, 'bulk'])->name('bulk');
+		// Shift times are configured as part of the single Shift Setup flow.
+		Route::get('shifts', [\App\Http\Controllers\ControlRoom\ShiftController::class, 'index'])->name('shifts.index');
+		Route::middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])->group(function () {
+			Route::post('shifts', [\App\Http\Controllers\ControlRoom\ShiftController::class, 'store'])->name('shifts.store');
+			Route::put('shifts/{shift}', [\App\Http\Controllers\ControlRoom\ShiftController::class, 'update'])->name('shifts.update');
+			Route::delete('shifts/{shift}', [\App\Http\Controllers\ControlRoom\ShiftController::class, 'destroy'])->name('shifts.destroy');
 		});
 
-		// Roster (Control Room manages guard off-days; holidays visible via events)
+		// Legacy roster URLs redirect to the simplified setup; historical shifts stay stored.
 		Route::prefix('roster')->name('roster.')->group(function () {
 			Route::get('/', [\App\Http\Controllers\ControlRoom\RosterController::class, 'index'])->name('index');
 			Route::get('/weekly', [\App\Http\Controllers\ControlRoom\RosterController::class, 'weekly'])->name('weekly');
-			Route::get('/weekly/data', [\App\Http\Controllers\ControlRoom\RosterController::class, 'weeklyData'])->name('weekly.data');
-			Route::get('/weekly/plan', [\App\Http\Controllers\ControlRoom\RosterController::class, 'weeklyPlan'])->name('weekly.plan');
-
-			// Bulk rota-template + exception controls (for weekly planner UI)
-			Route::post('/bulk-apply-template', [\App\Http\Controllers\ControlRoom\RosterController::class, 'bulkApplyRotaTemplate'])
-				->middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])
-				->name('bulk.apply-template');
-			Route::post('/bulk-preview-template', [\App\Http\Controllers\ControlRoom\RosterController::class, 'bulkPreviewRotaTemplate'])
-				->middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])
-				->name('bulk.preview-template');
-			Route::post('/bulk-upsert-exceptions', [\App\Http\Controllers\ControlRoom\RosterController::class, 'bulkUpsertRotaExceptions'])
-				->middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])
-				->name('bulk.upsert-exceptions');
-			Route::post('/bulk-clear-exceptions', [\App\Http\Controllers\ControlRoom\RosterController::class, 'bulkClearRotaExceptions'])
-				->middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])
-				->name('bulk.clear-exceptions');
-
-			Route::post('/weekly/plan/entry', [\App\Http\Controllers\ControlRoom\RosterController::class, 'upsertWeeklyPlanEntry'])
-				->middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])
-				->name('weekly.plan.entry');
-			Route::post('/weekly/plan/save', [\App\Http\Controllers\ControlRoom\RosterController::class, 'saveWeeklyPlanDraft'])
-				->middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])
-				->name('weekly.plan.save');
-			Route::post('/weekly/plan/publish', [\App\Http\Controllers\ControlRoom\RosterController::class, 'publishWeeklyPlan'])
-				->middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])
-				->name('weekly.plan.publish');
-			Route::post('/manual-shifts/upsert', [\App\Http\Controllers\ControlRoom\RosterController::class, 'upsertManualShift'])
-				->middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])
-				->name('manual-shifts.upsert');
-			Route::post('/manual-shifts/delete', [\App\Http\Controllers\ControlRoom\RosterController::class, 'deleteManualShift'])
-				->middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])
-				->name('manual-shifts.delete');
-			Route::post('/weekly/reuse', [\App\Http\Controllers\ControlRoom\RosterController::class, 'reuseWeeklyRelief'])->name('weekly.reuse');
 			Route::get('/events', [\App\Http\Controllers\HR\LeaveController::class, 'events'])->name('events');
-			Route::post('/off-days', [\App\Http\Controllers\HR\LeaveController::class, 'storeOffDay'])->name('off-days.store');
-			Route::put('/off-days/{offDay}', [\App\Http\Controllers\HR\LeaveController::class, 'updateOffDay'])->name('off-days.update');
-			Route::delete('/off-days/{offDay}', [\App\Http\Controllers\HR\LeaveController::class, 'destroyOffDay'])->name('off-days.destroy');
-			Route::post('/generate-shifts', [\App\Http\Controllers\ControlRoom\RosterController::class, 'generateShifts'])->name('generate-shifts');
-			Route::post('/relief', [\App\Http\Controllers\ControlRoom\RosterController::class, 'assignRelief'])->name('relief.assign');
-			Route::post('/relief/bulk', [\App\Http\Controllers\ControlRoom\RosterController::class, 'assignReliefBulk'])->name('relief.assign-bulk');
-			Route::post('/relief/delete', [\App\Http\Controllers\ControlRoom\RosterController::class, 'deleteRelief'])->name('relief.delete');
-			Route::post('/off-days/bulk', [\App\Http\Controllers\ControlRoom\RosterController::class, 'offDaysBulk'])->name('off-days.bulk');
-			Route::post('/manual-entry', [\App\Http\Controllers\ControlRoom\RosterController::class, 'manualEntry'])
-				->middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])
-				->name('manual-entry');
-			Route::post('/manual-entry-bulk', [\App\Http\Controllers\ControlRoom\RosterController::class, 'manualEntryBulk'])
-				->middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])
-				->name('manual-entry-bulk');
-
-			// Relief bundles (6 sites + 1 reliever)
-			Route::get('/bundles', [\App\Http\Controllers\ControlRoom\RosterController::class, 'bundles'])->name('bundles');
-			Route::post('/bundles', [\App\Http\Controllers\ControlRoom\RosterController::class, 'storeBundle'])->name('bundles.store');
-			Route::put('/bundles/{bundle}', [\App\Http\Controllers\ControlRoom\RosterController::class, 'updateBundle'])->name('bundles.update');
-			Route::delete('/bundles/{bundle}', [\App\Http\Controllers\ControlRoom\RosterController::class, 'destroyBundle'])->name('bundles.destroy');
-			Route::post('/bundles/{bundle}/apply-week', [\App\Http\Controllers\ControlRoom\RosterController::class, 'applyBundleWeek'])->name('bundles.apply-week');
+			Route::get('/bundles', [\App\Http\Controllers\ControlRoom\ReliefBundleController::class, 'index'])->name('bundles');
+			Route::middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])->group(function () {
+				Route::post('/bundles', [\App\Http\Controllers\ControlRoom\ReliefBundleController::class, 'store'])->name('bundles.store');
+				Route::put('/bundles/{bundle}', [\App\Http\Controllers\ControlRoom\ReliefBundleController::class, 'update'])->name('bundles.update');
+				Route::delete('/bundles/{bundle}', [\App\Http\Controllers\ControlRoom\ReliefBundleController::class, 'destroy'])->name('bundles.destroy');
+			});
 		});
 		
 		        // Control Room specific management routes (decoupled from Supervisor controllers)
@@ -392,5 +341,30 @@ Route::middleware([
         Route::put('/{pattern}', [\App\Http\Controllers\ControlRoom\GuardShiftPatternController::class, 'update'])->name('update');
         Route::delete('/{pattern}', [\App\Http\Controllers\ControlRoom\GuardShiftPatternController::class, 'destroy'])->name('destroy');
         Route::post('/materialise', [\App\Http\Controllers\ControlRoom\GuardShiftPatternController::class, 'materialise'])->name('materialise');
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Roster Planner - guards on posts, relief groups, and what each site needs
+// ---------------------------------------------------------------------------
+// Everything here writes to the schedule tables and then regenerates the roster,
+// so nobody builds shifts by hand. Same role split as the patterns page: many
+// roles can look, three can change.
+Route::middleware([
+    'auth',
+    'role_or_permission:control_room_operator|operations_officer|supervisor|sergeant|admin|super_admin|zone_commander|control.dashboard.view',
+])->prefix('control-room/roster/planner')->name('control-room.roster.planner.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\ControlRoom\RosterPlannerController::class, 'index'])->name('index');
+    Route::get('/suggestions', [\App\Http\Controllers\ControlRoom\RosterPlannerController::class, 'suggestions'])->name('suggestions');
+
+    Route::middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])->group(function () {
+        Route::post('/schedules', [\App\Http\Controllers\ControlRoom\RosterPlannerController::class, 'storeSchedule'])->name('schedules.store');
+        Route::delete('/schedules/{schedule}', [\App\Http\Controllers\ControlRoom\RosterPlannerController::class, 'destroySchedule'])->name('schedules.destroy');
+        Route::post('/groups', [\App\Http\Controllers\ControlRoom\RosterPlannerController::class, 'storeGroup'])->name('groups.store');
+        Route::put('/groups/{group}', [\App\Http\Controllers\ControlRoom\RosterPlannerController::class, 'updateGroup'])->name('groups.update');
+        Route::delete('/groups/{group}', [\App\Http\Controllers\ControlRoom\RosterPlannerController::class, 'destroyGroup'])->name('groups.destroy');
+        Route::put('/sites/{site}/requirements', [\App\Http\Controllers\ControlRoom\RosterPlannerController::class, 'saveRequirements'])->name('sites.requirements');
+        Route::post('/generate', [\App\Http\Controllers\ControlRoom\RosterPlannerController::class, 'generate'])->name('generate');
+        Route::post('/binding/repair', [\App\Http\Controllers\ControlRoom\RosterPlannerController::class, 'repairBinding'])->name('binding.repair');
     });
 });

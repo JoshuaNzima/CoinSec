@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Guards\Checkpoint;
 use App\Models\Guards\CheckpointScan;
 use App\Models\SiteScanLock;
+use App\Models\Setting;
 use Carbon\Carbon;
 
 class SiteScanLockService
@@ -36,7 +37,7 @@ class SiteScanLockService
         ?int $scanId = null,
         ?int $ttlMinutes = null
     ): SiteScanLock {
-        $ttlMinutes = $ttlMinutes ?? (int) config('scanner.lock_minutes', 120);
+        $ttlMinutes = $ttlMinutes ?? Setting::getOperationalSettings()['scanner']['lock_minutes'];
 
         // Clean up expired locks for this user first
         SiteScanLock::where('user_id', $userId)

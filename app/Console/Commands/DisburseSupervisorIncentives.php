@@ -70,7 +70,7 @@ class DisburseSupervisorIncentives extends Command
         $disburseCount = 0;
 
         foreach ($balances as $balance) {
-            $guardName = $balance->guard?->name ?? 'Unknown';
+            $guardName = $balance->guardRelation?->name ?? 'Unknown';
             $amount = $balance->current_balance;
 
             if ($amount <= 0) {

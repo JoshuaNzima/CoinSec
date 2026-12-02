@@ -1,1 +1,0 @@
-const a={guard_id:"",start_date:"",end_date:"",reason:""};function t(t){return{...a,guard_id:t[0]?.id??""}}function d(a,d){return a&&"off_day"===a.type?{guard_id:a.meta?.guard_id??d[0]?.id??"",start_date:a.meta?.start_date??a.date??"",end_date:a.meta?.end_date??"",reason:a.meta?.reason??""}:t(d)}export{a as E,t as b,d as o};

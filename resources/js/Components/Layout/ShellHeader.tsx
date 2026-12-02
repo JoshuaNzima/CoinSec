@@ -1,7 +1,6 @@
 import React from 'react';
 import IconMapper from '@/Components/IconMapper';
 import NotificationBell from '@/Components/Common/NotificationBell';
-import QuickStats from '@/Components/Layout/QuickStats';
 import { useTheme } from '@/Providers/ThemeProvider';
 import { Link } from '@inertiajs/react';
 
@@ -27,7 +26,6 @@ export default function ShellHeader({
   const { theme, toggle } = useTheme();
   const isLightVariant = variant !== 'default';
   const isHrVariant = variant === 'hr';
-  const isAdminVariant = variant === 'admin';
 
   return (
     <div
@@ -58,21 +56,21 @@ export default function ShellHeader({
               {title}
             </h1>
           </div>
-          <div className="flex items-center justify-end gap-1 sm:gap-3">
-            <QuickStats />
+          <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
             <NotificationBell />
             {extraActions}
             {superAdminLink}
             <button
               onClick={toggle}
-              className={`rounded-lg px-2 py-1.5 text-xs transition-colors sm:px-3 sm:text-sm touch-target-min ${
+              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:hover:bg-gray-800 ${
                 isLightVariant
-                  ? `bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 ${isHrVariant ? 'focus-visible:ring-2 focus-visible:ring-amber-500' : isAdminVariant ? 'focus-visible:ring-2 focus-visible:ring-red-700' : ''}`
-                  : 'bg-red-100 text-red-800 hover:bg-red-200 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700'
+                  ? 'text-gray-700 dark:text-gray-100'
+                  : 'text-red-800 dark:text-gray-100'
               }`}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             >
-              <span className="hidden sm:inline">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
-              <span className="sm:hidden">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+              <IconMapper name={theme === 'dark' ? 'Sun' : 'Moon'} size={18} />
             </button>
           </div>
         </div>

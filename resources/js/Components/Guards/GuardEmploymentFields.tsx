@@ -2,8 +2,18 @@ import IconMapper from '@/Components/IconMapper';
 import type { GuardFormFieldProps } from './GuardFormFields';
 
 interface GuardEmploymentFieldsProps extends GuardFormFieldProps {
-  payrollGroups?: Record<string, { label: string; base_salary: number; is_position: boolean }>;
+  payrollGroups?: Record<
+    string,
+    {
+      label: string;
+      base_salary: number;
+      is_position: boolean;
+      hierarchy?: string | null;
+      level?: number | null;
+    }
+  >;
   canManagePayrollGroup?: boolean;
+  currentPositionPaygroup?: string;
 }
 
 export default function GuardEmploymentFields({
@@ -15,8 +25,26 @@ export default function GuardEmploymentFields({
   openDatePicker,
   payrollGroups = {},
   canManagePayrollGroup = false,
+  currentPositionPaygroup = '',
 }: GuardEmploymentFieldsProps) {
   const positionGroups = Object.entries(payrollGroups).filter(([, group]) => group.is_position);
+  const selectedPositionKey = data.position_paygroup || '';
+  const currentPosition = payrollGroups[currentPositionPaygroup];
+  const selectedPosition = payrollGroups[selectedPositionKey];
+  const movementLabel =
+    selectedPositionKey === currentPositionPaygroup
+      ? null
+      : !currentPosition && selectedPosition
+        ? 'Position assignment'
+        : currentPosition && !selectedPosition
+          ? 'Position removal'
+          : currentPosition?.hierarchy !== selectedPosition?.hierarchy
+            ? 'Parallel hierarchy move'
+            : (selectedPosition?.level ?? 0) > (currentPosition?.level ?? 0)
+              ? 'Promotion'
+              : (selectedPosition?.level ?? 0) < (currentPosition?.level ?? 0)
+                ? 'Demotion'
+                : 'Lateral move';
 
   return (
     <>
@@ -55,11 +83,15 @@ export default function GuardEmploymentFields({
           {positionGroups.map(([key, group]) => (
             <option key={key} value={key}>
               {group.label}
+              {group.hierarchy && group.level ? ` — ${group.hierarchy}, Level ${group.level}` : ''}
             </option>
           ))}
         </select>
         {positionGroups.length === 0 && (
-          <p className="mt-1 text-xs text-gray-500">Finance has not marked any paygroups as positions.</p>
+          <p className="mt-1 text-xs text-gray-500">HR has not configured any pay groups as positions.</p>
+        )}
+        {movementLabel && (
+          <p className="mt-1 text-xs font-medium text-coin-700 dark:text-coin-300">Detected change: {movementLabel}</p>
         )}
         {error('position_paygroup') && <p className="text-red-600 text-sm mt-1">{error('position_paygroup')}</p>}
       </div>
@@ -132,7 +164,10 @@ export default function GuardEmploymentFields({
           <option value="5">Friday</option>
           <option value="6">Saturday</option>
         </select>
-        <p className="text-xs text-gray-500 mt-1">Regular off day for roster scheduling</p>
+        {error('default_off_day') && <p className="text-red-600 text-sm mt-1">{error('default_off_day')}</p>}
+        <p className="text-xs text-gray-500 mt-1">
+          Regular off day for roster scheduling. If the guard is already on a post in the Roster Planner, changing it here updates their roster.
+        </p>
       </div>
 
       <div className="md:col-span-2">

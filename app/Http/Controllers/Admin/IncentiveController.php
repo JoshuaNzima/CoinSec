@@ -170,18 +170,18 @@ class IncentiveController extends Controller
             ->where(function($query) use ($user) {
                 // For supervisors: downs under their guards
                 if ($user->hasRole('supervisor')) {
-                    $query->whereHas('guard', function($q) use ($user) {
+                    $query->whereHas('guardRelation', function($q) use ($user) {
                         $q->where('supervisor_id', $user->id);
                     });
                 }
                 // For sergeants: downs in their zone
                 elseif ($user->hasRole('sergeant') && $user->zone_id) {
-                    $query->whereHas('guard', function($q) use ($user) {
+                    $query->whereHas('guardRelation', function($q) use ($user) {
                         $q->where('zone_id', $user->zone_id);
                     });
                 }
             })
-            ->with(['guard', 'resolutions'])
+            ->with(['guardRelation', 'resolutions'])
             ->get();
 
         $penalties = [];

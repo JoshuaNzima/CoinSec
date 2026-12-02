@@ -19,7 +19,7 @@ class ChecklistPageController extends Controller
             $q->orderBy('sort_order');
         }])->orderBy('name')->get();
 
-        $assignments = GuardChecklist::with(['guard:id,name,employee_id', 'items:id,guard_checklist_id,title,status'])
+        $assignments = GuardChecklist::with(['guardRelation:id,name,employee_id', 'items:id,guard_checklist_id,title,status'])
             ->orderByDesc('created_at')
             ->limit(25)
             ->get()
@@ -33,10 +33,10 @@ class ChecklistPageController extends Controller
                     'start_date' => optional($c->start_date)->toDateString(),
                     'due_date' => optional($c->due_date)->toDateString(),
                     'completed_at' => optional($c->completed_at)->toDateTimeString(),
-                    'guard' => $c->guard ? [
-                        'id' => $c->guard->id,
-                        'name' => $c->guard->name,
-                        'employee_id' => $c->guard->employee_id,
+                    'guard' => $c->guardRelation ? [
+                        'id' => $c->guardRelation->id,
+                        'name' => $c->guardRelation->name,
+                        'employee_id' => $c->guardRelation->employee_id,
                     ] : null,
                     'progress' => [
                         'done' => $done,
@@ -66,12 +66,12 @@ class ChecklistPageController extends Controller
         $in7 = $today->copy()->addDays(7);
 
         $trackerQuery = GuardChecklist::query()
-            ->with(['guard:id,name,employee_id', 'items:id,guard_checklist_id,title,status,due_date'])
+            ->with(['guardRelation:id,name,employee_id', 'items:id,guard_checklist_id,title,status,due_date'])
             ->when(in_array($type, ['onboarding','offboarding']), function($qq) use ($type){ $qq->where('type', $type); })
             ->when(in_array($status, ['active','completed']), function($qq) use ($status){ $qq->where('status', $status); })
             ->when($guardId, function($qq) use ($guardId){ $qq->where('guard_id', $guardId); })
             ->when(strlen($q) > 0, function($qq) use ($q){
-                $qq->whereHas('guard', function($gq) use ($q){
+                $qq->whereHas('guardRelation', function($gq) use ($q){
                     $gq->where('name', 'like', "%$q%")
                        ->orWhere('employee_id', 'like', "%$q%");
                 });
@@ -106,10 +106,10 @@ class ChecklistPageController extends Controller
                 'start_date' => optional($c->start_date)->toDateString(),
                 'due_date' => optional($c->due_date)->toDateString(),
                 'completed_at' => optional($c->completed_at)->toDateTimeString(),
-                'guard' => $c->guard ? [
-                    'id' => $c->guard->id,
-                    'name' => $c->guard->name,
-                    'employee_id' => $c->guard->employee_id,
+                'guard' => $c->guardRelation ? [
+                    'id' => $c->guardRelation->id,
+                    'name' => $c->guardRelation->name,
+                    'employee_id' => $c->guardRelation->employee_id,
                 ] : null,
                 'progress' => [
                     'done' => $done,

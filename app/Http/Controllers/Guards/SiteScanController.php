@@ -9,6 +9,7 @@ use App\Models\Guards\Checkpoint;
 use App\Models\Guards\Attendance;
 use App\Models\AuditLog;
 use App\Models\GPSMismatchIncident;
+use App\Models\Setting;
 use App\Services\SiteScanLockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,8 +31,9 @@ class SiteScanController extends Controller
     {
         $user = Auth::user();
         $roleName = (string) ($user?->role ?? ($user?->getRoleNames()?->first() ?? ''));
-        $requireGps = config('scanner.require_gps', true);
-        $siteRadius = config('scanner.site_radius_meters', 10);
+        $scannerSettings = Setting::getOperationalSettings()['scanner'];
+        $requireGps = $scannerSettings['require_gps'];
+        $siteRadius = $scannerSettings['site_radius_meters'];
 
         // Support both route-model binding and query parameter
         if (!$site || !$site->exists) {
@@ -94,8 +96,8 @@ class SiteScanController extends Controller
             
             $this->logFailedScan($user, $site, 'GPS mismatch - ' . $distanceText . 'm from site', $latitude, $longitude, $distance);
 
-            $threshold = (int) config('scanner.gps_mismatch_alert_threshold', 3);
-            $windowMinutes = (int) config('scanner.gps_mismatch_alert_window_minutes', 10);
+            $threshold = $scannerSettings['gps_mismatch_alert_threshold'];
+            $windowMinutes = $scannerSettings['gps_mismatch_alert_window_minutes'];
             $cacheKey = 'gps_mismatch:' . (int) $user->id . ':' . (int) $site->id;
             $mismatchCount = (int) Cache::increment($cacheKey);
             Cache::put($cacheKey, $mismatchCount, now()->addMinutes($windowMinutes));
@@ -265,7 +267,7 @@ class SiteScanController extends Controller
             clientSiteId: $site->id,
             checkpointId: $checkpoint->id,
             scanId: $scan->id,
-            ttlMinutes: (int) config('scanner.lock_minutes', 120)
+            ttlMinutes: $scannerSettings['lock_minutes']
         );
 
         // Flash success message
@@ -437,7 +439,7 @@ class SiteScanController extends Controller
                         'lat' => $site?->latitude,
                         'lng' => $site?->longitude,
                     ],
-                    'required_radius' => config('scanner.site_radius_meters', 100),
+                    'required_radius' => Setting::getOperationalSettings()['scanner']['site_radius_meters'],
                 ],
                 'new_values' => [
                     'user_coordinates' => [

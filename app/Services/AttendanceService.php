@@ -8,6 +8,7 @@ use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Handles attendance check-in, check-out, bulk operations, and manual attendance.
@@ -61,18 +62,30 @@ class AttendanceService
         $backdateReason = $validated['backdate_reason'] ?? null;
         $source = $backdateRequested ? 'supervisor_backdate' : 'supervisor_manual';
 
-        $attendance = $this->persistCheckIn(
+        $attendance = DB::transaction(function () use (
             $existingAttendance,
-            $validated['guard_id'],
+            $validated,
             $siteId,
             $date,
             $checkInTime,
-            $request->input('notes'),
+            $request,
             $backdateRequested,
             $backdateReason,
             $source,
-            $request
-        );
+        ) {
+            return $this->persistCheckIn(
+                $existingAttendance,
+                (int) $validated['guard_id'],
+                $siteId,
+                $date,
+                $checkInTime,
+                $request->input('notes'),
+                $backdateRequested,
+                $backdateReason,
+                $source,
+                $request
+            );
+        });
 
         return ['success' => 'Guard checked in successfully', 'attendance_id' => $attendance->id];
     }
@@ -364,12 +377,13 @@ class AttendanceService
     {
         $backdateRequested = (bool) $request->input('backdate', false);
         $date = Carbon::today();
+        $backdateSettings = Setting::getOperationalSettings()['attendance']['backdate'];
 
-        if (!$backdateRequested || !config('attendance.backdate.enabled', true)) {
+        if (!$backdateRequested || !$backdateSettings['enabled']) {
             return [$date, false];
         }
 
-        $cutoff = config('attendance.backdate.cutoff', '06:00');
+        $cutoff = $backdateSettings['cutoff'];
         $cutoffTime = Carbon::today()->setTimeFromTimeString($cutoff);
 
         if (now()->greaterThan($cutoffTime)) {
@@ -431,6 +445,7 @@ class AttendanceService
             }
 
             $attendance->save();
+            app(StandbyCoverageService::class)->recordCheckIn($attendance);
             return $attendance;
         }
 
@@ -452,6 +467,7 @@ class AttendanceService
         }
 
         $attendance->save();
+        app(StandbyCoverageService::class)->recordCheckIn($attendance);
         return $attendance;
     }
 }

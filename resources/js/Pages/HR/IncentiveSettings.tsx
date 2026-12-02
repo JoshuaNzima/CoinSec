@@ -59,7 +59,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 
 interface IncentiveRule {
@@ -375,49 +375,44 @@ export default function IncentiveSettings({ types, settings, stats }: PageProps)
     <AuthenticatedLayout header="Incentive Settings">
       <Head title="Incentive Settings" />
       <PageContainer>
-        <PageHeader title={"Incentive Settings"} />
+        <HRPageHeader
+          title="Incentive Settings"
+          description="Configure incentive types, rules, and calculation settings."
+          actions={
+            <>
+              <Button variant="outline" onClick={() => setShowCalculateModal(true)}>
+                <Calculator className="mr-2 h-4 w-4" />
+                Calculate
+              </Button>
+              <Button
+                onClick={() => {
+                  setEditingType(null);
+                  setTypeForm({
+                    name: '',
+                    slug: '',
+                    description: '',
+                    category: 'performance',
+                    applies_to: 'all',
+                    requires_approval: true,
+                    default_config: {},
+                  });
+                  setShowTypeModal(true);
+                }}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Add Type
+              </Button>
+            </>
+          }
+        />
 
-      <div className="w-full px-4 py-6 space-y-6">
+      <div className="space-y-6">
         {/* Push Notifications */}
         <PushNotificationSettings />
 
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Incentive Management</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
-              Configure incentive types, rules, and calculation settings
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setShowCalculateModal(true)}>
-              <Calculator className="w-4 h-4 mr-2" />
-              Calculate
-            </Button>
-            <Button
-              onClick={() => {
-                setEditingType(null);
-                setTypeForm({
-                  name: '',
-                  slug: '',
-                  description: '',
-                  category: 'performance',
-                  applies_to: 'all',
-                  requires_approval: true,
-                  default_config: {},
-                });
-                setShowTypeModal(true);
-              }}
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Add Type
-            </Button>
-          </div>
-        </div>
-
         {/* Stats Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="bg-gradient-to-br from-red-900/20 to-red-800/10 border-red-900/30">
+          <Card className="border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-red-900/30">
@@ -431,7 +426,7 @@ export default function IncentiveSettings({ types, settings, stats }: PageProps)
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-blue-900/20 to-blue-800/10 border-blue-900/30">
+          <Card className="border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-blue-900/30">
@@ -445,7 +440,7 @@ export default function IncentiveSettings({ types, settings, stats }: PageProps)
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-yellow-900/20 to-yellow-800/10 border-yellow-900/30">
+          <Card className="border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-yellow-900/30">
@@ -459,7 +454,7 @@ export default function IncentiveSettings({ types, settings, stats }: PageProps)
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-green-900/20 to-green-800/10 border-green-900/30">
+          <Card className="border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-green-900/30">

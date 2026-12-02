@@ -7,7 +7,6 @@ import IconMapper from '@/Components/IconMapper';
 import useNotification from '@/Providers/useNotifications';
 import { Button } from '@/Components/ui/button';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
 import DirectoryControls from './Guards/DirectoryControls';
 import GuardDirectoryLists from './Guards/GuardDirectoryLists';
 import GuardManagementDialogs from './Guards/GuardManagementDialogs';
@@ -403,9 +402,7 @@ export default function SuperAdminGuards({
     <AuthenticatedLayout header="Guards Management">
       <Head title="Guards" />
       <PageContainer>
-        <PageHeader title={'Guards Management'} />
-
-        <div className="min-h-screen bg-red-50 dark:bg-gray-900">
+        <div className="space-y-6">
           <GuardsPageSummary
             stats={stats}
             onExport={handleExport}

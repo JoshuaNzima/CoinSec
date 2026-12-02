@@ -12,7 +12,7 @@ import axios from 'axios';
 import BulkImportClientsModal from '@/Components/Clients/BulkImportClientsModal';
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 
 interface Client {
   id: number;
@@ -176,36 +176,37 @@ export default function Manage({ clients, filters, services = [], zones = [] }: 
     <AuthenticatedLayout header="Clients">
       <Head title="Super Admin • Manage Clients" />
       <PageContainer>
-        <PageHeader title={'Clients'} />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           {bulkMessage && (
             <div className="rounded-md border border-green-500/40 bg-green-900/40 px-4 py-2 text-sm text-green-100">
               {bulkMessage}
             </div>
           )}
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Manage Clients</h1>
-              <p className="text-sm text-gray-600 dark:text-gray-300">Sites and services are managed via modals</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button onClick={() => setShowAddClient(true)} className="flex items-center gap-2">
-                <IconMapper name="Plus" />
-                Add Client
-              </Button>
-              <Button variant="outline" onClick={() => setShowBulkImport(true)} className="flex items-center gap-2">
-                <IconMapper name="FileUp" />
-                Bulk Import
-              </Button>
-              <Button variant="outline" onClick={() => setShowBulkSites(true)} className="flex items-center gap-2">
-                <IconMapper name="Settings" />
-                Bulk Site Ops
-              </Button>
-              <Button variant="outline" asChild>
-                <Link href={safeRoute('admin.clients.index')}>Open Admin View</Link>
-              </Button>
-            </div>
-          </div>
+          <SuperAdminPageHeader
+            title="Client & Site Management"
+            description="Maintain client profiles, manage sites and run bulk operations."
+            iconName="Building2"
+            eyebrow="CLIENTS"
+            actions={
+              <>
+                <Button onClick={() => setShowAddClient(true)} className="flex items-center gap-2">
+                  <IconMapper name="Plus" />
+                  Add Client
+                </Button>
+                <Button variant="outline" onClick={() => setShowBulkImport(true)} className="flex items-center gap-2">
+                  <IconMapper name="FileUp" />
+                  Bulk Import
+                </Button>
+                <Button variant="outline" onClick={() => setShowBulkSites(true)} className="flex items-center gap-2">
+                  <IconMapper name="Settings" />
+                  Bulk Site Ops
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link href={safeRoute('admin.clients.index')}>Open Admin View</Link>
+                </Button>
+              </>
+            }
+          />
 
           <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
             <div className="flex gap-3 flex-wrap items-center">

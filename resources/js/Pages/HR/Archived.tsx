@@ -4,7 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import ComingSoon from '@/Components/Shared/ComingSoon';
 import type { PageProps } from '@/types';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 
 type ArchivedProps = PageProps<Record<string, never>>;
@@ -15,7 +15,7 @@ export default function Archived() {
     <AuthenticatedLayout header="Archived Guards" user={auth?.user}>
       <Head title="Archived Guards" />
       <PageContainer>
-        <PageHeader title={"Archived Guards"} />
+        <HRPageHeader title="Archived Employees" description="Review records of employees who have left the organization." />
       <ComingSoon
         title="Archived Guards"
         description="View records of guards who have exited the organization, including resignation and termination details."

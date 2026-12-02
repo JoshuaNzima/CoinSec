@@ -6,13 +6,16 @@ import IconMapper from '@/Components/IconMapper';
 import { useTheme } from '@/Providers/ThemeProvider';
 import useToast from '@/Components/ui/use-toast';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 import AdditionalSettingsTabs from '@/Pages/SuperAdmin/Settings/AdditionalSettingsTabs';
 import GuardGradesPanel, { type GuardGrade } from '@/Pages/SuperAdmin/Settings/GuardGradesPanel';
 import FinanceSettingsPanel, {
   type FinanceDefaults,
   type PayProfile,
 } from '@/Pages/SuperAdmin/Settings/FinanceSettingsPanel';
+import OperationalSettingsPanel, {
+  type OperationalSettings,
+} from '@/Pages/SuperAdmin/Settings/OperationalSettingsPanel';
 
 type PageProps = {
   auth: {
@@ -50,22 +53,25 @@ type PageProps = {
       require_site_scan?: boolean;
     };
   };
+  operationalSettings: OperationalSettings;
 };
 
 const settingsTabs = [
+  { id: 'appearance', label: 'Appearance', icon: 'Sun' },
   { id: 'finance', label: 'Finance', icon: 'DollarSign' },
   { id: 'hr', label: 'HR', icon: 'Users2' },
   { id: 'attendance', label: 'Attendance', icon: 'Clock' },
+  { id: 'scanner', label: 'Scanning', icon: 'MapPin' },
   { id: 'notifications', label: 'Notifications', icon: 'Bell' },
   { id: 'system', label: 'System', icon: 'Server' },
 ] as const;
 
+type SettingsTab = (typeof settingsTabs)[number]['id'];
+
 export default function SuperAdminSettings() {
-  const { auth, system, finance, hr, attendance } = usePage<PageProps>().props;
+  const { auth, system, finance, hr, attendance, operationalSettings } = usePage<PageProps>().props;
   const { theme, toggle } = useTheme();
-  const [tab, setTab] = React.useState<'user' | 'finance' | 'hr' | 'system' | 'attendance' | 'notifications'>(
-    'finance',
-  );
+  const [tab, setTab] = React.useState<SettingsTab>('finance');
 
   // Loading states
   const [loading, setLoading] = React.useState<Record<string, boolean>>({});
@@ -88,6 +94,24 @@ export default function SuperAdminSettings() {
     auto_present: Boolean(attendance?.methods?.auto_present ?? false),
     require_site_scan: Boolean(attendance?.methods?.require_site_scan ?? false),
   }));
+
+  const [operations, setOperations] = React.useState(operationalSettings);
+
+  const submitOperationalSettings = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoadingState('operationalSettings', true);
+    setErrorState('operationalSettings', '');
+    router.put(safeRoute('superadmin.settings.operations.update'), operations, {
+      preserveScroll: true,
+      onFinish: () => setLoadingState('operationalSettings', false),
+      onSuccess: () => toast({ title: 'Operational settings saved' }),
+      onError: (errs: Record<string, string>) =>
+        setErrorState(
+          'operationalSettings',
+          (Object.values(errs)[0] as string) || 'Failed to save operational settings',
+        ),
+    });
+  };
 
   const submitAttendanceMethods = (e: React.FormEvent) => {
     e.preventDefault();
@@ -212,7 +236,6 @@ export default function SuperAdminSettings() {
     code: '',
     name: '',
     description: '',
-    base_salary: 0,
     overtime_multiplier: 1.5,
     allowances: [],
     absence_deduction_per_day: 0,
@@ -224,7 +247,6 @@ export default function SuperAdminSettings() {
       code: '',
       name: '',
       description: '',
-      base_salary: 0,
       overtime_multiplier: 1.5,
       allowances: [],
       absence_deduction_per_day: 0,
@@ -277,31 +299,27 @@ export default function SuperAdminSettings() {
     <AuthenticatedLayout header="System Settings" user={auth?.user}>
       <Head title="System Settings" />
       <PageContainer>
-        <PageHeader title={'System Settings'} />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          {/* Hero Header */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-700 via-red-600 to-rose-600 text-white shadow-2xl">
-            <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20" />
-            <div className="relative p-6 sm:p-8">
-              <div className="flex items-center gap-4">
-                <div className="p-4 bg-white/10 rounded-xl backdrop-blur-sm">
-                  <IconMapper name="Settings" size={32} />
-                </div>
-                <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold">System Settings</h1>
-                  <p className="text-red-100 mt-1">Configure core system parameters and defaults</p>
-                </div>
-              </div>
-            </div>
-          </div>
+          <SuperAdminPageHeader
+            title="System Settings"
+            description="Manage workforce, payroll, attendance, scanning and personal preferences."
+            iconName="Settings"
+            eyebrow="CONFIGURATION"
+          />
           {/* Tabs */}
           <div className="w-full overflow-x-auto">
-            <div className="inline-flex whitespace-nowrap rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-1 shadow-sm">
+            <div
+              role="group"
+              aria-label="Settings categories"
+              className="flex w-full flex-wrap gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+            >
               {settingsTabs.map((t) => (
                 <button
                   key={t.id}
+                  type="button"
+                  aria-pressed={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                  className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                     tab === t.id
                       ? 'bg-red-600 text-white shadow-sm'
                       : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
@@ -313,49 +331,120 @@ export default function SuperAdminSettings() {
               ))}
             </div>
           </div>
-          <AdditionalSettingsTabs
-            tab={tab}
-            attendanceMethods={attendanceMethods}
-            setAttendanceMethods={setAttendanceMethods}
-            submitAttendanceMethods={submitAttendanceMethods}
-            loading={loading}
-            errors={errors}
-            system={system}
-          />
-          {tab === 'hr' && (
-            <GuardGradesPanel
-              grades={hr?.guardGrades ?? []}
-              showGradeModal={showGradeModal}
-              editingGrade={editingGrade}
-              gradeForm={gradeForm}
+          <div>
+            {tab === 'appearance' && (
+              <section className="grid gap-4 lg:grid-cols-2">
+                <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Account</h2>
+                  <dl className="mt-4 space-y-3">
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        Name
+                      </dt>
+                      <dd className="mt-1 text-sm text-gray-900 dark:text-gray-100">{auth.user.name}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        Email
+                      </dt>
+                      <dd className="mt-1 text-sm text-gray-900 dark:text-gray-100">{auth.user.email}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        Roles
+                      </dt>
+                      <dd className="mt-2 flex flex-wrap gap-2">
+                        {auth.user.roles.map((role) => (
+                          <span
+                            key={role}
+                            className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200"
+                          >
+                            {role}
+                          </span>
+                        ))}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+                <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Appearance</h2>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Your theme is saved in this browser and applies across the app.
+                  </p>
+                  <label className="mt-5 flex items-center justify-between gap-4 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900">
+                    <span className="flex items-center gap-3">
+                      <IconMapper name={theme === 'dark' ? 'Moon' : 'Sun'} size={20} />
+                      <span>
+                        <span className="block text-sm font-medium text-gray-900 dark:text-gray-100">Dark mode</span>
+                        <span className="block text-xs text-gray-600 dark:text-gray-400">
+                          {theme === 'dark' ? 'Enabled' : 'Disabled'}
+                        </span>
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={theme === 'dark'}
+                      onChange={toggle}
+                      className="h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500"
+                    />
+                  </label>
+                </div>
+              </section>
+            )}
+            <AdditionalSettingsTabs
+              tab={tab}
+              attendanceMethods={attendanceMethods}
+              setAttendanceMethods={setAttendanceMethods}
+              submitAttendanceMethods={submitAttendanceMethods}
               loading={loading}
               errors={errors}
-              setShowGradeModal={setShowGradeModal}
-              setGradeForm={setGradeForm}
-              openNewGrade={openNewGrade}
-              openEditGrade={openEditGrade}
-              submitGrade={submitGrade}
-              deleteGrade={deleteGrade}
+              system={system}
             />
-          )}
-          {tab === 'finance' && (
-            <FinanceSettingsPanel
-              defaults={defaults}
-              setDefaults={setDefaults}
-              profiles={profiles}
-              setProfiles={setProfiles}
-              newProfile={newProfile}
-              setNewProfile={setNewProfile}
-              payeeOptions={finance?.payeeOptions}
-              payrollGroups={finance?.payrollGroups ?? {}}
-              loading={loading}
-              errors={errors}
-              submitDefaults={submitDefaults}
-              submitNewProfile={submitNewProfile}
-              updateProfile={updateProfile}
-              deleteProfile={deleteProfile}
-            />
-          )}{' '}
+            {(tab === 'attendance' || tab === 'scanner') && (
+              <OperationalSettingsPanel
+                section={tab === 'attendance' ? 'attendance' : 'scanner'}
+                settings={operations}
+                setSettings={setOperations}
+                onSubmit={submitOperationalSettings}
+                processing={!!loading.operationalSettings}
+                error={errors.operationalSettings}
+              />
+            )}
+            {tab === 'hr' && (
+              <GuardGradesPanel
+                grades={hr?.guardGrades ?? []}
+                showGradeModal={showGradeModal}
+                editingGrade={editingGrade}
+                gradeForm={gradeForm}
+                loading={loading}
+                errors={errors}
+                setShowGradeModal={setShowGradeModal}
+                setGradeForm={setGradeForm}
+                openNewGrade={openNewGrade}
+                openEditGrade={openEditGrade}
+                submitGrade={submitGrade}
+                deleteGrade={deleteGrade}
+              />
+            )}
+            {tab === 'finance' && (
+              <FinanceSettingsPanel
+                defaults={defaults}
+                setDefaults={setDefaults}
+                profiles={profiles}
+                setProfiles={setProfiles}
+                newProfile={newProfile}
+                setNewProfile={setNewProfile}
+                payeeOptions={finance?.payeeOptions}
+                payrollGroups={finance?.payrollGroups ?? {}}
+                loading={loading}
+                errors={errors}
+                submitDefaults={submitDefaults}
+                submitNewProfile={submitNewProfile}
+                updateProfile={updateProfile}
+                deleteProfile={deleteProfile}
+              />
+            )}
+          </div>
         </div>
       </PageContainer>
     </AuthenticatedLayout>

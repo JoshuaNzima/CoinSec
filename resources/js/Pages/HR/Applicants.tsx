@@ -7,7 +7,7 @@ import type { PageProps } from '@/types';
 import type { Paginated } from '@/types/supervisor';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 
 interface Applicant {
@@ -98,14 +98,10 @@ export default function Applicants() {
     <AuthenticatedLayout header="HR Applicants" user={auth?.user}>
       <Head title="HR Applicants" />
       <PageContainer>
-        <PageHeader title={"HR Applicants"} />
-      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        <div className="px-4 py-6 sm:px-0">
+        <HRPageHeader title="Applicants" description="Review candidates and manage the application pipeline." />
+      <div className="w-full">
+        <div className="space-y-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
-            <div className="min-w-0">
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Applicants</h1>
-              <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage candidates per job posting</div>
-            </div>
             <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2">
               <Link
                 href={safeRoute('hr.jobs.index')}
@@ -127,7 +123,7 @@ export default function Applicants() {
               </a>
               <button
                 onClick={() => setOpenCreate(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-red-600 to-red-500 text-white rounded-lg font-medium"
+                className="inline-flex items-center gap-2 rounded-lg bg-coin-700 px-4 py-2 font-medium text-white hover:bg-coin-800"
               >
                 <IconMapper name="Plus" className="w-4 h-4" />
                 Add Application
@@ -389,7 +385,7 @@ export default function Applicants() {
               <button
                 type="submit"
                 disabled={createForm.processing}
-                className="px-4 py-2 rounded-md bg-gradient-to-r from-red-600 to-red-500 text-white"
+                className="rounded-md bg-coin-700 px-4 py-2 text-white hover:bg-coin-800"
               >
                 Save
               </button>

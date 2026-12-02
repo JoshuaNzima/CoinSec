@@ -7,6 +7,12 @@ use Illuminate\Support\Str;
 
 final class PayrollGroups
 {
+    public const PROMOTION_ROLES = [
+        'sergeant' => 'Sergeant',
+        'supervisor' => 'Supervisor',
+        'zone_commander' => 'Zone Commander',
+    ];
+
     public const TROOPERS = 'troopers';
 
     public const DOG_HANDLERS = 'dog_handlers';
@@ -35,7 +41,7 @@ final class PayrollGroups
     }
 
     /**
-     * @return array<string, array{label: string, base_salary: float, is_position: bool}>
+     * @return array<string, array{label: string, base_salary: float, is_position: bool, hierarchy: string|null, level: int|null, access_role: string|null}>
      */
     public static function definitions(): array
     {
@@ -63,6 +69,15 @@ final class PayrollGroups
                 'label' => $definition['label'],
                 'base_salary' => (float) $definition['base_salary'],
                 'is_position' => (bool) ($definition['is_position'] ?? false),
+                'hierarchy' => ($definition['is_position'] ?? false)
+                    ? (string) ($definition['hierarchy'] ?? 'General')
+                    : null,
+                'level' => ($definition['is_position'] ?? false)
+                    ? max(1, (int) ($definition['level'] ?? 1))
+                    : null,
+                'access_role' => in_array($definition['access_role'] ?? null, array_keys(self::PROMOTION_ROLES), true)
+                    ? $definition['access_role']
+                    : null,
             ];
         }
 
@@ -107,6 +122,22 @@ final class PayrollGroups
         return array_keys(self::positionOptions());
     }
 
+    /**
+     * @return array<string, array{label: string, hierarchy: string|null, level: int|null, access_role: string|null}>
+     */
+    public static function positions(): array
+    {
+        return array_map(
+            static fn (array $definition): array => [
+                'label' => $definition['label'],
+                'hierarchy' => $definition['hierarchy'],
+                'level' => $definition['level'],
+                'access_role' => $definition['access_role'],
+            ],
+            array_filter(self::definitions(), static fn (array $definition): bool => $definition['is_position']),
+        );
+    }
+
     public static function label(?string $group): string
     {
         return self::options()[$group]
@@ -116,6 +147,30 @@ final class PayrollGroups
     public static function baseSalary(?string $group): float
     {
         return (float) (self::definitions()[$group]['base_salary'] ?? 0);
+    }
+
+    public static function movementBetween(?string $from, ?string $to): ?string
+    {
+        if ($from === $to) {
+            return 'unchanged';
+        }
+
+        $positions = self::definitions();
+        $previous = $from !== null ? ($positions[$from] ?? null) : null;
+        $next = $to !== null ? ($positions[$to] ?? null) : null;
+
+        if (! ($previous['is_position'] ?? false)) {
+            return ($next['is_position'] ?? false) ? 'assignment' : null;
+        }
+        if (! ($next['is_position'] ?? false)) {
+            return 'removal';
+        }
+        if ($previous['hierarchy'] !== $next['hierarchy']
+            || $previous['level'] === $next['level']) {
+            return 'lateral';
+        }
+
+        return $next['level'] > $previous['level'] ? 'promotion' : 'demotion';
     }
 
     public static function keyForLabel(string $label, array $usedKeys): string

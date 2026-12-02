@@ -71,16 +71,15 @@ export function getControlRoomSections(ctx: LayoutContext): NavSection[] {
       icon: <IconMapper name="Briefcase" size={20} />,
     },
     {
-      name: 'Shift Management',
-      href: safeRoute('control-room.shifts.index'),
-      icon: <IconMapper name="Clock" size={20} />,
+      name: 'Roster Planner',
+      href: safeRoute('control-room.roster.planner.index'),
+      icon: <IconMapper name="CalendarCog" size={20} />,
     },
     {
-      name: 'Shift Patterns',
+      name: 'Shift Setup',
       href: safeRoute('control-room.roster.patterns.index'),
-      icon: <IconMapper name="Repeat" size={20} />,
+      icon: <IconMapper name="Clock" size={20} />,
     },
-    { name: 'Roster', href: safeRoute('control-room.roster.index'), icon: <IconMapper name="Calendar" size={20} /> },
     {
       name: 'Attendance History',
       href: safeRoute('control-room.attendance.index'),

@@ -5,7 +5,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import IconMapper from '@/Components/IconMapper';
 import useToast from '@/Components/ui/use-toast';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 import ProviderSettingsGrid, { type AiProvider } from '@/Pages/SuperAdmin/AiSettings/ProviderSettingsGrid';
 
 type AiAssistant = {
@@ -229,7 +229,12 @@ export default function AiSettings() {
     <AuthenticatedLayout header="AI Settings" user={auth?.user}>
       <Head title="AI Settings" />
       <PageContainer>
-        <PageHeader title="AI Settings" description="Configure AI providers and assistants." />
+        <SuperAdminPageHeader
+          title="AI Settings"
+          description="Configure AI providers, active assistants and model behavior."
+          iconName="Bot"
+          eyebrow="PLATFORM SERVICES"
+        />
 
         {/* Active Provider Banner */}
         {activeProvider && (

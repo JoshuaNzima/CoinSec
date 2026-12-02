@@ -37,7 +37,15 @@ class SettingController extends Controller
 
         $guardGrades = [];
         try {
-            $guardGrades = \App\Models\Guards\GuardGrade::orderBy('name')->get();
+            $guardGrades = \App\Models\Guards\GuardGrade::orderBy('name')->get([
+                'id',
+                'code',
+                'name',
+                'description',
+                'overtime_multiplier',
+                'allowances',
+                'absence_deduction_per_day',
+            ]);
         } catch (\Throwable $e) {
             $guardGrades = [];
         }
@@ -91,7 +99,15 @@ class SettingController extends Controller
 
         $guardGrades = [];
         try {
-            $guardGrades = \App\Models\Guards\GuardGrade::orderBy('name')->get();
+            $guardGrades = \App\Models\Guards\GuardGrade::orderBy('name')->get([
+                'id',
+                'code',
+                'name',
+                'description',
+                'overtime_multiplier',
+                'allowances',
+                'absence_deduction_per_day',
+            ]);
         } catch (\Throwable $e) {
             $guardGrades = [];
         }
@@ -142,6 +158,7 @@ class SettingController extends Controller
 			'attendance' => [
 				'methods' => $attendanceMethods,
 			],
+            'operationalSettings' => \App\Models\Setting::getOperationalSettings(),
         ]);
     }
 }

@@ -1,4 +1,6 @@
 import React from 'react';
+import { Link } from '@inertiajs/react';
+import { safeRoute } from '@/utils/route';
 
 export type FinanceDefaults = {
   guard_absence_deduction_per_day: number;
@@ -56,7 +58,20 @@ export default function FinanceSettingsPanel({
   return (
     <section className="space-y-6">
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-6">
-        <h2 className="text-lg font-semibold mb-4">Payroll Defaults</h2>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Payroll Defaults</h2>
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+              Set the default deductions and overtime multiplier used by payroll runs.
+            </p>
+          </div>
+          <Link
+            href={safeRoute('finance.settings')}
+            className="inline-flex min-h-10 items-center rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            More finance settings
+          </Link>
+        </div>
         <form onSubmit={submitDefaults} className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -139,7 +154,8 @@ export default function FinanceSettingsPanel({
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-6">
         <h2 className="text-lg font-semibold mb-4">Pay Profiles</h2>
         <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
-          Each profile belongs to a payroll group. Payroll runs include only profiles in the selected group.
+          Paygroup rates are the default monthly salaries. A nonzero monthly salary saved on a pay profile is a manual
+          override; set it to 0 to use the paygroup default.
         </p>
         <form onSubmit={submitNewProfile} className="grid grid-cols-1 md:grid-cols-6 gap-3 mb-4">
           <div>
@@ -193,7 +209,9 @@ export default function FinanceSettingsPanel({
             </datalist>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Monthly Salary</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Monthly Salary Override (0 = paygroup default)
+            </label>
             <input
               type="number"
               step="0.01"
@@ -296,7 +314,7 @@ export default function FinanceSettingsPanel({
                 <th className="px-2 py-2">Type</th>
                 <th className="px-2 py-2">Payee</th>
                 <th className="px-2 py-2">Payroll Group</th>
-                <th className="px-2 py-2">Salary</th>
+                <th className="px-2 py-2">Salary Override</th>
                 <th className="px-2 py-2">OT</th>
                 <th className="px-2 py-2">Advance</th>
                 <th className="px-2 py-2">Absence</th>

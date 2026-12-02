@@ -7,7 +7,7 @@ import DashboardNav from '@/Components/HR/DashboardNav';
 import { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 
 interface OperationsPageProps extends PageProps {
@@ -57,10 +57,9 @@ export default function Operations() {
     <AuthenticatedLayout header="HR Operations" user={auth?.user}>
       <Head title="HR Operations" />
       <PageContainer>
-        <PageHeader title={"HR Operations"} />
+        <HRPageHeader title="HR Operations" description="Track onboarding, offboarding, and people operations." />
       <DashboardNav active="operations" />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">HR Operations</h1>
+      <div className="space-y-6">
         <Card className="p-5 dark:bg-gray-800 dark:border-gray-700">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">On/Offboarding Status</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">

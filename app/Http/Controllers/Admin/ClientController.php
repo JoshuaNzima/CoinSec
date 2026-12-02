@@ -871,14 +871,19 @@ class ClientController extends Controller
             'supervisor_id' => ['required', 'exists:users,id'],
         ]);
 
+        $previousSupervisorId = $client->supervisor_id === null ? null : (int) $client->supervisor_id;
         $client->supervisor_id = $data['supervisor_id'];
         $client->save();
 
+        // The guards posted at this client's sites who followed the old supervisor follow the new one.
+        $moved = app(\App\Services\Roster\SupervisionBinding::class)
+            ->clientSupervisorChanged((int) $client->id, $previousSupervisorId, (int) $data['supervisor_id']);
+
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['success' => true, 'message' => 'Supervisor assigned successfully.']);
+            return response()->json(['success' => true, 'message' => 'Supervisor assigned successfully.', 'guards_moved' => $moved]);
         }
 
-        return back()->with('success', 'Supervisor assigned to client.');
+        return back()->with('success', 'Supervisor assigned to client.'.($moved > 0 ? " {$moved} posted guard(s) moved to them." : ''));
     }
 
     public function unassignSupervisor(Request $request, Client $client): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse

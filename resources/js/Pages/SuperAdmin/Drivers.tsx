@@ -5,7 +5,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import useNotification from '@/Providers/useNotifications';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 import DriverFilters from '@/Pages/SuperAdmin/DriverFilters';
 import DriverTable, { type Guard } from '@/Pages/SuperAdmin/Drivers/DriverTable';
 import DriverManagementDialogs from '@/Pages/SuperAdmin/Drivers/DriverManagementDialogs';
@@ -364,36 +364,36 @@ export default function SuperAdminDrivers({
     <AuthenticatedLayout header="Drivers Management">
       <Head title="Drivers" />
       <PageContainer>
-        <PageHeader title={'Drivers Management'} />
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Drivers</h1>
-              <p className="text-gray-600 dark:text-gray-300">Manage drivers (subset of guards)</p>
-            </div>
-            <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2">
-              <button
-                type="button"
-                onClick={handleExport}
-                className="px-4 py-2 border dark:border-gray-700 rounded bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200"
-                title="Export CSV"
-                aria-label="Export CSV"
-              >
-                <IconMapper name="FileDown" size={18} />
-              </button>
-              <button
-                onClick={openAdd}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold shadow-md transition-all transform hover:scale-105"
-                title="Add Driver"
-                aria-label="Add Driver"
-              >
-                <IconMapper name="Plus" size={20} />
-                <span className="hidden sm:inline">Add Driver</span>
-                <span className="sm:hidden">Add</span>
-              </button>
-            </div>
-          </div>
+          <SuperAdminPageHeader
+            title="Driver Directory"
+            description="Manage driver profiles, status and field coverage."
+            iconName="Truck"
+            eyebrow="WORKFORCE"
+            actions={
+              <>
+                <button
+                  type="button"
+                  onClick={handleExport}
+                  className="px-4 py-2 border dark:border-gray-700 rounded bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200"
+                  title="Export CSV"
+                  aria-label="Export CSV"
+                >
+                  <IconMapper name="FileDown" size={18} />
+                </button>
+                <button
+                  onClick={openAdd}
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold shadow-md transition-all transform hover:scale-105"
+                  title="Add Driver"
+                  aria-label="Add Driver"
+                >
+                  <IconMapper name="Plus" size={20} />
+                  <span className="hidden sm:inline">Add Driver</span>
+                  <span className="sm:hidden">Add</span>
+                </button>
+              </>
+            }
+          />
 
           <DriverFilters
             search={search}

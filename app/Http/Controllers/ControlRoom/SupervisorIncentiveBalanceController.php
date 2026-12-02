@@ -82,7 +82,7 @@ class SupervisorIncentiveBalanceController extends Controller
                 'id' => $d->id,
                 'title' => $d->title,
                 'type' => $d->type,
-                'guard' => $d->guard ? ['name' => $d->guard->name] : null,
+                'guard' => $d->guardRelation ? ['name' => $d->guardRelation->name] : null,
                 'site' => $d->site ? ['name' => $d->site->name] : null,
                 'created_at' => $d->created_at,
                 'potential_deduction' => $d->incentive_deduction_amount ?? 5000.00,

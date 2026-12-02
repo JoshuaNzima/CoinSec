@@ -24,6 +24,7 @@ Route::middleware(['auth'])->group(function () {
 
 		// Employees & Training
 		Route::get('/employees', [\App\Http\Controllers\HR\EmployeeController::class, 'index'])->name('employees.index');
+		Route::get('/payroll/profiles', [\App\Http\Controllers\Finance\PayrollRunController::class, 'profiles'])->name('payroll.profiles');
 		Route::post('/guards/{guard}/promote', [\App\Http\Controllers\HR\EmployeeController::class, 'promote'])->name('guards.promote');
 		Route::get('/training', [\App\Http\Controllers\HR\TrainingController::class, 'index'])->name('training');
 		// Medical Schemes (view)
@@ -61,6 +62,12 @@ Route::middleware(['auth'])->group(function () {
 
 	// HR guard actions (suspension, reinstatement, dismissal)
 	Route::middleware(['permission:hr.employees.manage'])->prefix('hr')->name('hr.')->group(function () {
+		Route::post('/compensation/payroll-groups', [\App\Http\Controllers\HR\CompensationController::class, 'updatePayrollGroups'])->name('compensation.payroll-groups');
+		Route::put('/payroll/profiles/{payeeType}/{payeeId}', [\App\Http\Controllers\Finance\PayrollRunController::class, 'updateProfile'])
+			->whereIn('payeeType', ['guard', 'user'])
+			->name('payroll.profiles.update');
+		Route::get('/settings', [\App\Http\Controllers\HR\HRSettingsController::class, 'index'])->name('settings');
+		Route::post('/settings', [\App\Http\Controllers\HR\HRSettingsController::class, 'update'])->name('settings.update');
         // Training management
         Route::post('/training/courses', [\App\Http\Controllers\HR\TrainingController::class, 'storeCourse'])->name('training.courses.store');
         Route::put('/training/courses/{course}', [\App\Http\Controllers\HR\TrainingController::class, 'updateCourse'])->name('training.courses.update');

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import Modal from '@/Components/Modal';
@@ -8,7 +8,7 @@ import { Button } from '@/Components/ui/button';
 import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 
 interface SalaryBand {
@@ -57,6 +57,22 @@ interface CompensationPageProps extends PageProps {
   };
   guards: CompensationGuard[];
   filters: { q: string; active: string | null; perPage: number };
+  payrollGroups: Record<string, PayrollGroup>;
+  promotionRoles: Record<string, string>;
+  canManagePayroll: boolean;
+}
+
+interface PayrollGroup {
+  label: string;
+  base_salary: number;
+  is_position: boolean;
+  hierarchy: string | null;
+  level: number | null;
+  access_role: string | null;
+}
+
+interface PayrollGroupFormItem extends PayrollGroup {
+  key: string | null;
 }
 
 interface CompensationFilters {
@@ -86,10 +102,14 @@ interface CompensationChangeFormData {
 }
 
 export default function HRCompensation() {
-  const { auth, bands, changes, guards, filters } = usePage<CompensationPageProps>().props;
+  const { auth, bands, changes, guards, filters, payrollGroups, promotionRoles, canManagePayroll } =
+    usePage<CompensationPageProps>().props;
   const [openBand, setOpenBand] = React.useState(false);
   const [editingBand, setEditingBand] = React.useState<SalaryBand | null>(null);
   const [openRequest, setOpenRequest] = React.useState(false);
+  const payrollGroupsForm = useForm<{ groups: PayrollGroupFormItem[] }>({
+    groups: Object.entries(payrollGroups).map(([key, group]) => ({ key, ...group })),
+  });
 
   const [flt, setFlt] = React.useState<CompensationFilters>({
     q: filters.q,
@@ -121,43 +141,233 @@ export default function HRCompensation() {
     <AuthenticatedLayout header="HR - Compensation" user={auth?.user}>
       <Head title="Compensation" />
       <PageContainer>
-        <PageHeader title={"HR - Compensation"} />
-
-      {/* Hero Header */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-red-900 via-red-800 to-rose-900 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-white/10 rounded-xl backdrop-blur-sm">
-                <IconMapper name="DollarSign" size={28} />
-              </div>
-              <div>
-                <h1 className="text-2xl md:text-3xl font-bold text-white">Compensation</h1>
-                <p className="text-red-100 dark:text-gray-400 text-sm mt-1">
-                  Manage salary bands and approve change requests
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
+        <HRPageHeader
+          title="Compensation"
+          description="Manage salary bands and compensation change approvals."
+          actions={
+            <>
               <Button
                 onClick={() => {
                   setEditingBand(null);
                   setOpenBand(true);
                 }}
-                className="bg-indigo-600 hover:bg-indigo-700"
               >
                 <IconMapper name="FilePlus" size={16} className="mr-1" /> New Band
               </Button>
-              <Button onClick={() => setOpenRequest(true)} className="bg-slate-700 hover:bg-slate-800">
+              <Button variant="outline" onClick={() => setOpenRequest(true)}>
                 <IconMapper name="PlusCircle" size={16} className="mr-1" /> Request Change
               </Button>
-            </div>
-          </div>
-        </div>
-      </div>
+              {canManagePayroll && (
+                <Link
+                  href={safeRoute('hr.payroll.profiles')}
+                  className="inline-flex min-h-10 items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                >
+                  Manage employee salaries
+                </Link>
+              )}
+            </>
+          }
+        />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="space-y-6">
+        <p className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+          HR owns payroll group rates, employee salary overrides, and guard position hierarchies. Higher hierarchy
+          levels represent more senior positions; separate hierarchy names allow parallel career tracks.
+        </p>
+        <Card className="p-6 dark:bg-gray-800 dark:border-gray-700">
+          <div className="mb-5">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Pay groups and position hierarchy</h2>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              Set the default monthly salary for each pay group. Mark guard positions and give each one a hierarchy
+              and level. Levels are compared only within the same hierarchy.
+            </p>
+          </div>
+          {canManagePayroll ? (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                payrollGroupsForm.post(safeRoute('hr.compensation.payroll-groups'), { preserveScroll: true });
+              }}
+              className="space-y-4"
+            >
+              <div className="grid gap-4 lg:grid-cols-2">
+                {payrollGroupsForm.data.groups.map((group, index) => {
+                  const rowErrors = Object.entries(payrollGroupsForm.errors)
+                    .filter(([key]) => key.startsWith(`groups.${index}.`))
+                    .map(([, message]) => message);
+
+                  return (
+                    <Card key={group.key ?? `new-${index}`} className="p-4 sm:p-5 dark:border-gray-700 dark:bg-gray-900/50">
+                      <div className="mb-4 flex items-start justify-between gap-3">
+                        <div>
+                          <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+                            {group.label || 'New pay group'}
+                          </h3>
+                          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {group.is_position ? 'Position and pay group' : 'Pay group'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            payrollGroupsForm.setData(
+                              'groups',
+                              payrollGroupsForm.data.groups.filter((_, groupIndex) => groupIndex !== index),
+                            )
+                          }
+                          disabled={payrollGroupsForm.data.groups.length <= 1}
+                          className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Pay group name
+                          <input
+                            type="text"
+                            required
+                            maxLength={120}
+                            value={group.label}
+                            onChange={(event) => {
+                              const groups = [...payrollGroupsForm.data.groups];
+                              groups[index] = { ...group, label: event.target.value };
+                              payrollGroupsForm.setData('groups', groups);
+                            }}
+                            className="mt-1 w-full rounded-md border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                          />
+                        </label>
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Monthly base salary (MWK)
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            required
+                            value={group.base_salary}
+                            onChange={(event) => {
+                              const groups = [...payrollGroupsForm.data.groups];
+                              groups[index] = { ...group, base_salary: Number(event.target.value) };
+                              payrollGroupsForm.setData('groups', groups);
+                            }}
+                            className="mt-1 w-full rounded-md border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                          />
+                        </label>
+                        <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 sm:col-span-2">
+                          <input
+                            type="checkbox"
+                            checked={group.is_position}
+                            onChange={(event) => {
+                              const groups = [...payrollGroupsForm.data.groups];
+                              groups[index] = { ...group, is_position: event.target.checked };
+                              payrollGroupsForm.setData('groups', groups);
+                            }}
+                            className="rounded border-gray-300 text-coin-700 focus:ring-coin-600 dark:border-gray-700 dark:bg-gray-900"
+                          />
+                          Also use as a guard position
+                        </label>
+                        {group.is_position && (
+                          <>
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                              Hierarchy / career track
+                              <input
+                                type="text"
+                                required
+                                maxLength={80}
+                                value={group.hierarchy ?? ''}
+                                onChange={(event) => {
+                                  const groups = [...payrollGroupsForm.data.groups];
+                                  groups[index] = { ...group, hierarchy: event.target.value };
+                                  payrollGroupsForm.setData('groups', groups);
+                                }}
+                                placeholder="e.g. Field Operations"
+                                className="mt-1 w-full rounded-md border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                              />
+                            </label>
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                              Level (higher is more senior)
+                              <input
+                                type="number"
+                                min="1"
+                                max="100"
+                                required
+                                value={group.level ?? 1}
+                                onChange={(event) => {
+                                  const groups = [...payrollGroupsForm.data.groups];
+                                  groups[index] = { ...group, level: Number(event.target.value) };
+                                  payrollGroupsForm.setData('groups', groups);
+                                }}
+                                className="mt-1 w-full rounded-md border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                              />
+                            </label>
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-300 sm:col-span-2">
+                              App access role (optional)
+                              <select
+                                value={group.access_role ?? ''}
+                                onChange={(event) => {
+                                  const groups = [...payrollGroupsForm.data.groups];
+                                  groups[index] = { ...group, access_role: event.target.value || null };
+                                  payrollGroupsForm.setData('groups', groups);
+                                }}
+                                className="mt-1 w-full rounded-md border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                              >
+                                <option value="">No app access role</option>
+                                {Object.entries(promotionRoles).map(([role, label]) => (
+                                  <option key={role} value={role}>
+                                    {label}
+                                  </option>
+                                ))}
+                              </select>
+                              <span className="mt-1 block text-xs font-normal text-gray-500 dark:text-gray-400">
+                                Assigning this position will provision or update an app account with this role.
+                                Leave it blank for a position without app access.
+                              </span>
+                            </label>
+                          </>
+                        )}
+                      </div>
+                      {rowErrors.length > 0 && (
+                        <p className="mt-3 text-xs text-red-600 dark:text-red-400">{rowErrors.join(' ')}</p>
+                      )}
+                    </Card>
+                  );
+                })}
+              </div>
+              {payrollGroupsForm.errors.groups && (
+                <p className="text-sm text-red-600 dark:text-red-400">{payrollGroupsForm.errors.groups}</p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    payrollGroupsForm.setData('groups', [
+                      ...payrollGroupsForm.data.groups,
+                      {
+                        key: null,
+                        label: '',
+                        base_salary: 0,
+                        is_position: false,
+                        hierarchy: null,
+                        level: null,
+                        access_role: null,
+                      },
+                    ])
+                  }
+                >
+                  Add pay group
+                </Button>
+                <Button type="submit" disabled={payrollGroupsForm.processing}>
+                  {payrollGroupsForm.processing ? 'Saving…' : 'Save pay groups and hierarchy'}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              You can view compensation data, but only HR managers can change pay groups and position hierarchies.
+            </p>
+          )}
+        </Card>
         {/* Filter Card */}
         <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">

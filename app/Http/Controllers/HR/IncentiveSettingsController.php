@@ -186,7 +186,7 @@ class IncentiveSettingsController extends Controller
             'status' => 'nullable|in:pending,approved,paid,rejected',
         ]);
 
-        $entries = IncentiveEntry::with(['guard', 'incentiveType', 'incentiveRule'])
+        $entries = IncentiveEntry::with(['guardRelation', 'incentiveType', 'incentiveRule'])
             ->when(!empty($validated['period_start']), function($q) use ($validated) {
                 $q->where('period_start', '>=', $validated['period_start']);
             })
@@ -204,7 +204,13 @@ class IncentiveSettingsController extends Controller
             })
             ->orderBy('period_end', 'desc')
             ->orderBy('created_at', 'desc')
-            ->paginate(50);
+            ->paginate(50)
+            ->through(function (IncentiveEntry $entry) {
+                $entry->setRelation('guard', $entry->guardRelation);
+                $entry->unsetRelation('guardRelation');
+
+                return $entry;
+            });
 
         return response()->json(['success' => true, 'entries' => $entries]);
     }

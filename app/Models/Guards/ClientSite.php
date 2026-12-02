@@ -86,6 +86,12 @@ class ClientSite extends Model
         return $this->belongsTo(Guard::class, 'sergeant_id');
     }
 
+    /** What this site needs per shift (standing rows and dated special requests). */
+    public function shiftRequirements(): HasMany
+    {
+        return $this->hasMany(\App\Models\Roster\SiteShiftRequirement::class, 'client_site_id');
+    }
+
     public function shifts(): HasMany
     {
         return $this->hasMany(Shift::class);

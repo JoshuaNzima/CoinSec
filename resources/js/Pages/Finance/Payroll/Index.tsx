@@ -83,7 +83,7 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
                   href={safeRoute('finance.payroll.profiles')}
                   className="inline-flex min-h-10 items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
                 >
-                  Manage base salaries
+                  View employee salaries
                 </Link>
               )}
               <Link

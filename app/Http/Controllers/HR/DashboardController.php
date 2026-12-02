@@ -19,6 +19,7 @@ use App\Models\HR\HrCompChange;
 use App\Models\HR\HrSafetyIncident;
 use App\Models\HR\HrMedicalMembership;
 use App\Models\HR\HrPensionEnrollment;
+use App\Support\HRSettings;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
@@ -34,7 +35,10 @@ class DashboardController extends Controller
         $now = Carbon::now();
 
         // Filters
-        $windowParam = (string) $request->query('window', '30d');
+        $windowParam = (string) $request->query('window', HRSettings::all()['dashboard_window']);
+        if (!in_array($windowParam, ['7d', '30d', '90d'], true)) {
+            $windowParam = '30d';
+        }
         $windowDays = match ($windowParam) {
             '7d' => 7,
             '90d' => 90,
@@ -238,7 +242,7 @@ class DashboardController extends Controller
     {
         $today = Carbon::today();
         $in30 = $today->copy()->addDays(30);
-        $windowParam = match ($request->query('window', '30d')) {
+        $windowParam = match ($request->query('window', HRSettings::all()['dashboard_window'])) {
             '7d' => '7d',
             '90d' => '90d',
             default => '30d',
@@ -324,7 +328,10 @@ class DashboardController extends Controller
 
     public function compliance(Request $request): \Inertia\Response {
         $today = Carbon::today();
-        $windowParam = (string) $request->query('window', '30d');
+        $windowParam = (string) $request->query('window', HRSettings::all()['dashboard_window']);
+        if (!in_array($windowParam, ['7d', '30d', '90d'], true)) {
+            $windowParam = '30d';
+        }
         $windowDays = match ($windowParam) {
             '7d' => 7,
             '90d' => 90,
@@ -462,7 +469,7 @@ class DashboardController extends Controller
                 ->whereDate('due_date', '<', $today->toDateString())
                 ->count(),
             'due_items' => GuardChecklistItem::with([
-                'checklist.guard:id,name,employee_id',
+                'checklist.guardRelation:id,name,employee_id',
                 'checklist:id,guard_id,type',
             ])
                 ->where('status', 'pending')
@@ -477,10 +484,10 @@ class DashboardController extends Controller
                         'due_date' => optional($item->due_date)->toDateString(),
                         'checklist' => $item->checklist ? [
                             'type' => $item->checklist->type,
-                            'guard' => $item->checklist->guard ? [
-                                'id' => $item->checklist->guard->id,
-                                'name' => $item->checklist->guard->name,
-                                'employee_id' => $item->checklist->guard->employee_id,
+                            'guard' => $item->checklist->guardRelation ? [
+                                'id' => $item->checklist->guardRelation->id,
+                                'name' => $item->checklist->guardRelation->name,
+                                'employee_id' => $item->checklist->guardRelation->employee_id,
                             ] : null,
                         ] : null,
                     ];

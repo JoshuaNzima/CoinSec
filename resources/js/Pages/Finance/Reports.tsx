@@ -136,11 +136,11 @@ export default function FinanceReports(props: Props) {
   };
 
   const handleExportPdf = () => {
-    router.get(safeRoute('finance.reports.export'), {
+    window.open(safeRoute('finance.reports.export', {
       date_from: dateRangeFrom,
       date_to: dateRangeTo,
       format: 'pdf',
-    });
+    }), '_blank', 'noopener,noreferrer');
   };
 
   const handleEmailReport = () => {

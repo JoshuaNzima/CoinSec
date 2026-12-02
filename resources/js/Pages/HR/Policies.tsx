@@ -7,7 +7,7 @@ import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { assetUrl } from '@/utils/assetUrl';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 interface PolicyCategory {
   id: number;
@@ -132,37 +132,34 @@ export default function HRPolicies() {
     <AuthenticatedLayout header="HR - Policies" user={auth?.user}>
       <Head title="Policies" />
       <PageContainer>
-        <PageHeader title={'HR - Policies'} />
-        <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-          <div className="px-4 py-6 sm:px-0 space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">Policies</h1>
-                <p className="text-gray-600 dark:text-gray-400 mt-1">
-                  Manage internal policies and choose which ones are public.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
+        <HRPageHeader
+          title="Policies"
+          description="Maintain HR policies and keep employee guidance up to date."
+          actions={
+            <>
                 <button
                   onClick={() => {
                     setEditingCategory(null);
                     setOpenCategory(true);
                   }}
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-800 text-white"
+                  className="inline-flex items-center gap-2 rounded-lg bg-gray-700 px-3 py-2 text-white hover:bg-gray-800"
                 >
-                  <IconMapper name="FolderPlus" className="w-4 h-4" /> New Category
+                  <IconMapper name="FolderPlus" className="h-4 w-4" /> New Category
                 </button>
                 <button
                   onClick={() => {
                     setEditingPolicy(null);
                     setOpenPolicy(true);
                   }}
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white"
+                  className="inline-flex items-center gap-2 rounded-lg bg-coin-700 px-3 py-2 text-white hover:bg-coin-800"
                 >
-                  <IconMapper name="FilePlus2" className="w-4 h-4" /> New Policy
+                  <IconMapper name="FilePlus2" className="h-4 w-4" /> New Policy
                 </button>
-              </div>
-            </div>
+            </>
+          }
+        />
+        <div className="w-full">
+          <div className="space-y-6">
 
             <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

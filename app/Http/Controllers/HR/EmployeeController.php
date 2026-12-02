@@ -12,11 +12,21 @@ use App\Models\Zone;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
+use App\Support\HRSettings;
+use App\Support\Finance\PayrollGroups;
+use App\Models\PayProfile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class EmployeeController extends Controller
 {
     public function index(Request $request): \Inertia\Response {
-        $perPage = $request->input('per_page', 20);
+        $defaultPerPage = (int) HRSettings::all()['employee_page_size'];
+        if (!in_array($defaultPerPage, [10, 20, 50], true)) {
+            $defaultPerPage = 20;
+        }
+        $requestedPerPage = filter_var($request->input('per_page', $defaultPerPage), FILTER_VALIDATE_INT);
+        $perPage = in_array($requestedPerPage, [10, 20, 50], true) ? $requestedPerPage : $defaultPerPage;
         $view = $request->input('view') === 'inactive' ? 'inactive' : 'active';
         $viewStatuses = $view === 'inactive' ? Guard::INACTIVE_STATUSES : Guard::ACTIVE_STATUSES;
         $status = in_array($request->input('status'), $viewStatuses, true)
@@ -49,7 +59,8 @@ class EmployeeController extends Controller
         return Inertia::render('HR/Employees', [
             'guards' => $guards,
             'filters' => [
-                ...$request->only(['search', 'employee_role', 'per_page']),
+                ...$request->only(['search', 'employee_role']),
+                'per_page' => $perPage,
                 'status' => $status,
                 'view' => $view,
             ],
@@ -58,47 +69,135 @@ class EmployeeController extends Controller
                 'inactive' => Guard::query()->whereIn('status', Guard::INACTIVE_STATUSES)->count(),
             ],
             'zones' => $zones,
+            'positions' => PayrollGroups::positions(),
         ]);
     }
 
     public function promote(Request $request, Guard $guard): \Illuminate\Http\RedirectResponse {
         $validated = $request->validate([
-            'role' => ['required', Rule::in(['sergeant','supervisor','zone_commander'])],
-            'zone_id' => ['nullable', 'required_if:role,zone_commander', 'integer', 'exists:zones,id'],
+            'position_paygroup' => ['required', 'string', Rule::in(PayrollGroups::positionKeys())],
+            'zone_id' => ['nullable', 'integer', 'exists:zones,id'],
+            'email' => ['nullable', 'email', 'max:255'],
         ]);
-
-        // Generate unique email if guard doesn't have one
-        $email = $guard->email;
-        if (!$email) {
-            $email = 'guard.' . $guard->id . '@coinsecurity.local';
+        $position = PayrollGroups::positions()[$validated['position_paygroup']] ?? null;
+        if (! $position) {
+            throw ValidationException::withMessages([
+                'position_paygroup' => 'This position is no longer available. Refresh and try again.',
+            ]);
+        }
+        $accessRole = $position['access_role'];
+        if ($accessRole === 'zone_commander' && empty($validated['zone_id'])) {
+            throw ValidationException::withMessages([
+                'zone_id' => 'A zone is required for the Zone Commander access role.',
+            ]);
         }
 
-        $user = User::where('email', $email)->first();
+        $previousPosition = $guard->position_paygroup;
         $isNew = false;
-        if (!$user) {
-            $user = new User();
-            $user->name = $guard->name;
-            $user->email = $email;
-            $user->phone = $guard->phone;
-            if (!empty($validated['zone_id'])) {
-                $user->zone_id = $validated['zone_id'];
+        $generatedEmail = false;
+        DB::transaction(function () use ($guard, $validated, $accessRole, &$isNew, &$generatedEmail): void {
+            $user = null;
+            if ($accessRole !== null) {
+                $email = $validated['email'] ?? $guard->email;
+                if (! $email) {
+                    $email = $this->generatedGuardEmail($guard);
+                    $generatedEmail = true;
+                }
+
+                $user = User::query()
+                    ->where('employee_id', $guard->employee_id)
+                    ->first();
+                $emailUser = User::query()->where('email', $email)->first();
+                if ($emailUser && (! $user || $emailUser->isNot($user))) {
+                    if (! $user && $email === $guard->email && blank($emailUser->employee_id)) {
+                        $user = $emailUser;
+                    } else {
+                        throw ValidationException::withMessages([
+                            'email' => 'This email is already associated with another user account.',
+                        ]);
+                    }
+                }
+                if (! $user) {
+                    $user = new User();
+                    $user->name = $guard->name;
+                    $user->email = $email;
+                    $user->phone = $guard->phone;
+                    $user->employee_id = $guard->employee_id;
+                    $user->password = Str::random(12);
+                    $user->status = 'active';
+                    $isNew = true;
+                } elseif ($user->email !== $email) {
+                    $user->email = $email;
+                }
+                if ($user->employee_id && $user->employee_id !== $guard->employee_id) {
+                    throw ValidationException::withMessages([
+                        'email' => 'This email is already associated with another user account.',
+                    ]);
+                }
+                $user->employee_id = $guard->employee_id;
+                $guard->email = $email;
             }
-            $tempPassword = Str::random(12);
-            $user->password = $tempPassword;
-            $user->status = 'active';
-            $user->save();
-            $isNew = true;
-        } else {
-            if (!empty($validated['zone_id'])) {
-                $user->zone_id = $validated['zone_id'];
+
+            $legacyPromotionRoles = array_keys(PayrollGroups::PROMOTION_ROLES);
+            if ($user) {
+                $user->load('roles');
+                $user->zone_id = $accessRole === 'zone_commander' ? $validated['zone_id'] : null;
                 $user->save();
+
+                if ($accessRole !== null) {
+                    $user->roles
+                        ->whereIn('name', $legacyPromotionRoles)
+                        ->each(fn (Role $role) => $user->removeRole($role));
+                    Role::findOrCreate($accessRole, 'web');
+                    $user->assignRole($accessRole);
+                }
             }
+
+            $guard->position_paygroup = $validated['position_paygroup'];
+            $guard->position = match ($accessRole) {
+                'zone_commander' => 'supervisor',
+                null => 'guard',
+                default => $accessRole,
+            };
+            $guard->save();
+
+            PayProfile::query()->updateOrCreate(
+                ['payee_type' => 'guard', 'payee_id' => $guard->id],
+                ['payroll_group' => $validated['position_paygroup']],
+            );
+        });
+
+        $movement = PayrollGroups::movementBetween($previousPosition, $validated['position_paygroup']);
+        $movementMessage = match ($movement) {
+            'promotion' => 'promoted to',
+            'demotion' => 'moved down to',
+            'lateral' => 'moved laterally or across a parallel hierarchy to',
+            'unchanged' => 'remains in',
+            default => 'assigned to',
+        };
+
+        return back()->with(
+            'success',
+            $guard->name.' '.$movementMessage.' '.$position['label']
+                .($isNew ? ' and a login was created.' : '.')
+                .($generatedEmail ? ' Generated email: '.$guard->email.'.' : ''),
+        );
+    }
+
+    private function generatedGuardEmail(Guard $guard): string
+    {
+        $base = 'guard.'.$guard->id.'@coinsecurity.local';
+        if (! User::query()->where('email', $base)->exists()) {
+            return $base;
         }
 
-        Role::findOrCreate($validated['role'], 'web');
-        $user->assignRole($validated['role']);
+        $suffix = 2;
+        do {
+            $email = 'guard.'.$guard->id.'.'.$suffix.'@coinsecurity.local';
+            $suffix++;
+        } while (User::query()->where('email', $email)->exists());
 
-        return back()->with('success', 'Guard promoted to ' . str_replace('_', ' ', $validated['role']) . ($isNew ? ' and login created.' : '.'));
+        return $email;
     }
 
     public function store(Request $request): \Illuminate\Http\RedirectResponse {

@@ -30,6 +30,9 @@ interface Props {
   counts: { active: number; inactive: number };
   payrollGroups: Record<string, string>;
   groupBaseSalaries: Record<string, number>;
+  canManage: boolean;
+  routePrefix: string;
+  backRouteName: string;
 }
 
 const fieldClass =
@@ -39,10 +42,14 @@ function PayeeRow({
   payee,
   payrollGroups,
   groupBaseSalaries,
+  canManage,
+  routePrefix,
 }: {
   payee: Payee;
   payrollGroups: Record<string, string>;
   groupBaseSalaries: Record<string, number>;
+  canManage: boolean;
+  routePrefix: string;
 }) {
   const form = useForm({
     monthly_salary: Number(payee.monthly_salary),
@@ -52,7 +59,7 @@ function PayeeRow({
   const save = (event: React.FormEvent) => {
     event.preventDefault();
     form.put(
-      safeRoute('finance.payroll.profiles.update', {
+      safeRoute(`${routePrefix}.update`, {
         payeeType: payee.payee_type,
         payeeId: payee.payee_id,
       }),
@@ -84,54 +91,69 @@ function PayeeRow({
       </td>
       <td className="px-4 py-3 capitalize text-gray-700 dark:text-gray-300">{payee.payee_type}</td>
       <td className="px-4 py-3">
-        <form onSubmit={save} className="flex min-w-[34rem] items-start gap-2">
-          <label className="sr-only" htmlFor={`salary-${payee.payee_type}-${payee.payee_id}`}>
-            Individual monthly salary override for {payee.name}
-          </label>
-          <input
-            id={`salary-${payee.payee_type}-${payee.payee_id}`}
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.data.monthly_salary || ''}
-            placeholder="0 = group base salary"
-            onChange={(event) => form.setData('monthly_salary', Number(event.target.value))}
-            className={`${fieldClass} max-w-40`}
-          />
-          <label className="sr-only" htmlFor={`group-${payee.payee_type}-${payee.payee_id}`}>
-            Payroll group for {payee.name}
-          </label>
-          <select
-            id={`group-${payee.payee_type}-${payee.payee_id}`}
-            value={form.data.payroll_group}
-            onChange={(event) => form.setData('payroll_group', event.target.value)}
-            className={`${fieldClass} max-w-64`}
-          >
-            {Object.entries(payrollGroups).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            disabled={form.processing}
-            className="shrink-0 rounded-md bg-coin-700 px-3 py-2 text-sm font-medium text-white hover:bg-coin-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {form.processing ? 'Saving…' : 'Save'}
-          </button>
-        </form>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          Leave at 0 to use the {payrollGroups[form.data.payroll_group]} group base of{' '}
-          {Number(groupBaseSalaries[form.data.payroll_group] ?? payee.group_base_salary).toLocaleString('en-MW')} MWK.{' '}
-          <button
-            type="button"
-            onClick={() => form.setData('monthly_salary', 0)}
-            className="font-medium text-coin-700 hover:underline dark:text-coin-300"
-          >
-            Use group base
-          </button>
-        </p>
+        {canManage ? (
+          <>
+            <form onSubmit={save} className="flex min-w-[34rem] items-start gap-2">
+              <label className="sr-only" htmlFor={`salary-${payee.payee_type}-${payee.payee_id}`}>
+                Individual monthly salary override for {payee.name}
+              </label>
+              <input
+                id={`salary-${payee.payee_type}-${payee.payee_id}`}
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.data.monthly_salary || ''}
+                placeholder="0 = use paygroup default"
+                onChange={(event) => form.setData('monthly_salary', Number(event.target.value))}
+                className={`${fieldClass} max-w-40`}
+              />
+              <label className="sr-only" htmlFor={`group-${payee.payee_type}-${payee.payee_id}`}>
+                Payroll group for {payee.name}
+              </label>
+              <select
+                id={`group-${payee.payee_type}-${payee.payee_id}`}
+                value={form.data.payroll_group}
+                onChange={(event) => form.setData('payroll_group', event.target.value)}
+                className={`${fieldClass} max-w-64`}
+              >
+                {Object.entries(payrollGroups).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                disabled={form.processing}
+                className="shrink-0 rounded-md bg-coin-700 px-3 py-2 text-sm font-medium text-white hover:bg-coin-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {form.processing ? 'Saving…' : 'Save'}
+              </button>
+            </form>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              Leave at 0 to use the {payrollGroups[form.data.payroll_group]} paygroup default of{' '}
+              {Number(groupBaseSalaries[form.data.payroll_group] ?? payee.group_base_salary).toLocaleString('en-MW')} MWK.{' '}
+              <button
+                type="button"
+                onClick={() => form.setData('monthly_salary', 0)}
+                className="font-medium text-coin-700 hover:underline dark:text-coin-300"
+              >
+                Use group base
+              </button>
+            </p>
+          </>
+        ) : (
+          <div className="text-sm text-gray-700 dark:text-gray-300">
+            {Number(payee.monthly_salary) > 0
+              ? `${Number(payee.monthly_salary).toLocaleString('en-MW')} MWK individual salary`
+              : `Uses ${payrollGroups[payee.payroll_group]} paygroup base of ${Number(
+                  groupBaseSalaries[payee.payroll_group] ?? payee.group_base_salary,
+                ).toLocaleString('en-MW')} MWK`}
+            <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {payrollGroups[payee.payroll_group]} paygroup
+            </div>
+          </div>
+        )}
         {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
       </td>
       <td className="px-4 py-3 text-sm capitalize text-gray-600 dark:text-gray-300">{payee.status || '—'}</td>
@@ -139,7 +161,16 @@ function PayeeRow({
   );
 }
 
-export default function PayrollProfiles({ payees, payrollGroups, groupBaseSalaries, filters, counts }: Props) {
+export default function PayrollProfiles({
+  payees,
+  payrollGroups,
+  groupBaseSalaries,
+  filters,
+  counts,
+  canManage,
+  routePrefix,
+  backRouteName,
+}: Props) {
   const [search, setSearch] = useState('');
   const filteredPayees = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -157,14 +188,18 @@ export default function PayrollProfiles({ payees, payrollGroups, groupBaseSalari
       <Head title="Payroll Salaries" />
       <PageContainer>
         <PageHeader
-          title="Base salaries"
-          description="Set individual monthly salaries and payroll groups. Group base salaries apply when an individual salary is zero."
+          title="Payroll salary assignments"
+          description={
+            canManage
+              ? 'Set individual salary overrides and paygroup assignments. HR manages this employee pay data.'
+              : 'View individual salary overrides and paygroup assignments. HR manages these settings.'
+          }
           actions={
             <Link
-              href={safeRoute('finance.payroll.index')}
+              href={safeRoute(backRouteName)}
               className="inline-flex min-h-10 items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
             >
-              Back to payroll
+              {canManage ? 'Back to compensation' : 'Back to payroll'}
             </Link>
           }
         />
@@ -176,7 +211,7 @@ export default function PayrollProfiles({ payees, payrollGroups, groupBaseSalari
               type="button"
               onClick={() =>
                 router.get(
-                  safeRoute('finance.payroll.profiles'),
+                  safeRoute(routePrefix),
                   { view },
                   { preserveState: true, preserveScroll: true, replace: true },
                 )
@@ -193,7 +228,8 @@ export default function PayrollProfiles({ payees, payrollGroups, groupBaseSalari
           ))}
         </div>
         <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
-          Salary or group changes apply to future payroll calculations. Existing payroll runs keep their saved amounts.
+          Paygroup rate changes apply to every assigned payee without an individual override. Existing payroll runs keep
+          their saved amounts.
         </p>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <label className="sr-only" htmlFor="payee-search">
@@ -217,7 +253,7 @@ export default function PayrollProfiles({ payees, payrollGroups, groupBaseSalari
               <tr className="text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">
                 <th className="px-4 py-3">Payee</th>
                 <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Individual override / group default</th>
+                <th className="px-4 py-3">Individual override / paygroup default</th>
                 <th className="px-4 py-3">Status</th>
               </tr>
             </thead>
@@ -228,6 +264,8 @@ export default function PayrollProfiles({ payees, payrollGroups, groupBaseSalari
                   payee={payee}
                   payrollGroups={payrollGroups}
                   groupBaseSalaries={groupBaseSalaries}
+                  canManage={canManage}
+                  routePrefix={routePrefix}
                 />
               ))}
               {filteredPayees.length === 0 && (

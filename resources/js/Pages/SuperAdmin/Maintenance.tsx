@@ -4,7 +4,7 @@ import { Head, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 import type { PageProps } from '@/types';
 
 interface Props extends PageProps {
@@ -26,9 +26,13 @@ const Maintenance: React.FC<Props> = ({ auth, isMaintenance, maintenanceSecret }
     <AuthenticatedLayout header="Maintenance" user={auth.user}>
       <Head title="Maintenance" />
       <PageContainer>
-        <PageHeader title={'Maintenance'} />
-
         <div className="max-w-4xl mx-auto p-6 space-y-6">
+          <SuperAdminPageHeader
+            title="Maintenance Mode"
+            description="Control public access while performing planned system maintenance."
+            iconName="Wrench"
+            eyebrow="SYSTEM TOOLS"
+          />
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-6 flex items-center gap-4 border border-red-100 dark:border-gray-700">
             <div className="p-3 rounded-lg bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300">
               <IconMapper name="Settings" size={28} />

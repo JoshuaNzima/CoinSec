@@ -58,11 +58,18 @@ export default function GuardDetailsDialog({
 
   const handleComplianceUpdate = React.useCallback(
     async (targetGuardId: number, data: ComplianceUpdate) => {
+      // Throws when the write fails; the checklist catches it and tells the user.
       const confirmed = await updateGuardCompliance(routes, targetGuardId, data);
-      if (!confirmed) return;
-      setRecord((current) => (current ? { ...current, ...confirmed } : current));
+
+      // Merge into the loaded record - or, when the record fetch failed and the
+      // dialog is showing the list row as a stub, into that stub. Without the
+      // fallback a saved tick never appeared because there was no record to merge into.
+      setRecord((current) => ({
+        ...(current ?? ((guard ?? {}) as Record<string, unknown>)),
+        ...confirmed,
+      }));
     },
-    [routes],
+    [routes, guard],
   );
 
   // Until the record lands the shared modal shows its own spinner, so the row

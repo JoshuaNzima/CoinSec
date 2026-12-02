@@ -619,6 +619,174 @@ html {
   animation: shield-pulse 2s ease-in-out infinite;
 }
 
+/* Admin console theme shared by admin and super-admin workspaces. */
+.admin-workspace {
+  color: #172033;
+  background-color: #f4f6fa;
+  background-image:
+    radial-gradient(ellipse at 12% 0%, rgb(196 62 54 / 0.075), transparent 34rem),
+    linear-gradient(180deg, #f8f9fc 0%, #f1f4f8 100%);
+}
+
+.dark .admin-workspace {
+  color: #e5eaf2;
+  background-color: #0b1020;
+  background-image:
+    radial-gradient(ellipse at 12% 0%, rgb(196 62 54 / 0.12), transparent 34rem),
+    linear-gradient(180deg, #0d1424 0%, #090e19 100%);
+}
+
+.admin-workspace aside > div:first-child > div > div:first-child {
+  background: linear-gradient(145deg, #a8322c, #762725);
+  box-shadow: 0 6px 16px rgb(168 50 44 / 0.2);
+}
+
+.admin-workspace aside nav a {
+  border-radius: 0.7rem;
+}
+
+.admin-workspace aside nav a[class*='bg-red-50'] {
+  color: #8f2f2a;
+  box-shadow:
+    inset 3px 0 0 #b93831,
+    inset 0 0 0 1px rgb(185 56 49 / 0.08);
+  background-color: #fff5f4;
+}
+
+.dark .admin-workspace aside nav a[class*='bg-red-50'] {
+  color: #fecaca;
+  background-color: rgb(127 29 29 / 0.2);
+  box-shadow:
+    inset 3px 0 0 #ef7168,
+    inset 0 0 0 1px rgb(239 113 104 / 0.14);
+}
+
+.admin-workspace [class*='sticky'][class*='top-0'] {
+  border-color: #e3e7ef;
+  background-color: rgb(255 255 255 / 0.9);
+  box-shadow: 0 1px 0 rgb(15 23 42 / 0.025);
+}
+
+.dark .admin-workspace [class*='sticky'][class*='top-0'] {
+  border-color: #202a3b;
+  background-color: rgb(11 16 32 / 0.88);
+}
+
+.admin-workspace [class~='rounded-xl'][class~='bg-white'],
+.admin-workspace [class~='rounded-2xl'][class~='bg-white'] {
+  border-color: #e1e6ef;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.035),
+    0 10px 28px rgb(15 23 42 / 0.045);
+}
+
+.dark .admin-workspace [class~='rounded-xl'][class~='bg-white'],
+.dark .admin-workspace [class~='rounded-2xl'][class~='bg-white'] {
+  border-color: #273247;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.15),
+    0 12px 30px rgb(0 0 0 / 0.12);
+}
+
+.admin-workspace a[class~='rounded-xl'][class~='bg-white'] {
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.admin-workspace a[class~='rounded-xl'][class~='bg-white']:hover {
+  transform: translateY(-2px);
+  border-color: #d7aaa6;
+  box-shadow:
+    0 4px 8px rgb(15 23 42 / 0.04),
+    0 16px 34px rgb(15 23 42 / 0.08);
+}
+
+.admin-workspace [class*='from-red-700'][class*='to-rose-600'],
+.admin-workspace [class*='from-red-700'][class*='to-pink-600'] {
+  border: 1px solid #354158;
+  border-radius: 1.25rem;
+  background-color: #182238;
+  background-image: linear-gradient(118deg, #141d31 0%, #202c43 70%, #39242c 100%);
+  box-shadow:
+    0 2px 6px rgb(15 23 42 / 0.08),
+    0 18px 38px rgb(15 23 42 / 0.12);
+}
+
+.admin-workspace h1,
+.admin-workspace h2,
+.admin-workspace h3 {
+  letter-spacing: -0.02em;
+}
+
+.admin-workspace input:not([type='checkbox']):not([type='radio']),
+.admin-workspace select,
+.admin-workspace textarea {
+  border-color: #d8deea;
+  border-radius: 0.7rem;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.dark .admin-workspace input:not([type='checkbox']):not([type='radio']),
+.dark .admin-workspace select,
+.dark .admin-workspace textarea {
+  border-color: #354158;
+}
+
+.admin-workspace input:not([type='checkbox']):not([type='radio']):focus,
+.admin-workspace select:focus,
+.admin-workspace textarea:focus {
+  border-color: #b93831;
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(185 56 49 / 0.13);
+}
+
+.admin-workspace table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.admin-workspace thead th {
+  background-color: #f6f8fb;
+  color: #657187;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dark .admin-workspace thead th {
+  background-color: #141d2e;
+  color: #a4afc2;
+}
+
+.admin-workspace tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.admin-workspace tbody tr:hover {
+  background-color: rgb(148 163 184 / 0.07);
+}
+
+.admin-workspace tbody td {
+  vertical-align: middle;
+}
+
+.admin-workspace button:focus-visible,
+.admin-workspace a:focus-visible {
+  outline: 2px solid #b93831;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-workspace a[class~='rounded-xl'][class~='bg-white']:hover {
+    transform: none;
+  }
+}
+
 .animate-camera-blink {
   animation: camera-blink 3s ease-in-out infinite;
 }

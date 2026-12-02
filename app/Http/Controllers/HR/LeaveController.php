@@ -12,6 +12,7 @@ use App\Models\Guards\GuardOffDay;
 use App\Models\Guards\Shift as GuardShift;
 use App\Models\GuardRotaException;
 use App\Models\RotaTemplateDay;
+use App\Support\HRSettings;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 
@@ -40,10 +41,14 @@ class LeaveController extends Controller
             ->orderBy('date')
             ->get(['id','name','date','is_recurring','type']);
 
+        $hrSettings = HRSettings::all();
+
         return Inertia::render('HR/Roster', [
             'guards' => $guards,
             'initial_month' => $today->format('Y-m-01'),
             'initial_holidays' => $holidays,
+            'roster_week_start' => $hrSettings['roster_week_start'],
+            'require_leave_reason' => $hrSettings['require_leave_reason'],
         ]);
     }
 

@@ -15,7 +15,16 @@ interface Supervisor {
 interface GuardFormProps {
   initialData: Partial<GuardFormData> & { photo_url?: string };
   supervisors: Supervisor[];
-  payrollGroups?: Record<string, { label: string; base_salary: number; is_position: boolean }>;
+  payrollGroups?: Record<
+    string,
+    {
+      label: string;
+      base_salary: number;
+      is_position: boolean;
+      hierarchy?: string | null;
+      level?: number | null;
+    }
+  >;
   canManagePayrollGroup?: boolean;
   onSubmit: (data: FormData) => void;
   canAssignSupervisor: boolean;
@@ -383,6 +392,7 @@ export default function GuardForm({
           {...fieldProps}
           payrollGroups={payrollGroups}
           canManagePayrollGroup={canManagePayrollGroup}
+          currentPositionPaygroup={String(initialData.position_paygroup || '')}
         />
       </div>
 

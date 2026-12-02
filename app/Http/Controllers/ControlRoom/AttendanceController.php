@@ -7,14 +7,21 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Guards\Attendance;
 use App\Models\Guards\Guard;
+use App\Models\Guards\GuardAssignment;
 use App\Models\Guards\GuardCoverageAssignment;
+use App\Models\Guards\GuardShiftPattern;
 use App\Models\Guards\ClientSite;
 use App\Models\Guards\Shift as GuardShift;
+use App\Models\ReliefBundle;
+use App\Models\RelieverRotation;
+use App\Models\Shift as ShiftTemplate;
 use App\Models\User;
 use Carbon\Carbon;
 use App\Services\RotaResolver;
+use App\Services\StandbyCoverageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -34,60 +41,65 @@ class AttendanceController extends Controller
         }
 
         $date = Carbon::today();
-        if (
-            ($guard->guard_type ?? 'permanent') === 'permanent'
-            && app(RotaResolver::class)->getDayStatus((int) $guard->id, $date->toDateString())['is_off']
-        ) {
+        if (app(RotaResolver::class)->getDayStatus((int) $guard->id, $date->toDateString())['is_off']) {
             return back()->withErrors(['guard_id' => 'This guard is scheduled off today; arrange reliever coverage instead.']);
         }
 
         $notes = $validated['notes'] ?? null;
 
-        $attendance = Attendance::where('guard_id', $validated['guard_id'])
-            ->whereDate('date', $date)
-            ->orderByDesc('id')
-            ->first();
-
         $siteId = $validated['client_site_id'] ?? null;
+        [$attendance, $alreadyPresent] = DB::transaction(function () use ($validated, $date, $siteId, $notes) {
+            $attendance = Attendance::query()
+                ->where('guard_id', $validated['guard_id'])
+                ->whereDate('date', $date)
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
 
-        if ($attendance) {
-            // If the guard was actually checked in via supervisor/biometrics flow, do not override.
-            if ($attendance->check_in_time) {
-                return back()->with('success', 'Guard already checked in.');
+            if ($attendance && ($attendance->check_in_time || $attendance->status === 'present')) {
+                app(StandbyCoverageService::class)->recordCheckIn($attendance);
+                return [$attendance, true];
             }
 
-            if ($attendance->status === 'present') {
-                return back()->with('success', 'Guard already marked present.');
+            if ($attendance) {
+                $attendance->status = 'present';
+                $attendance->supervisor_id = Auth::id();
+                if (!$attendance->client_site_id && $siteId) {
+                    $attendance->client_site_id = $siteId;
+                }
+                $attendance->check_in_notes = trim(($attendance->check_in_notes ?: '') . ' Marked present by control room.' . ($notes ? ' ' . $notes : ''));
+                $attendance->source = 'control_room_mark_present';
+            } else {
+                $guard = Guard::with('assignments')->findOrFail($validated['guard_id']);
+                $currentAssignment = $guard->currentAssignment();
+                $attendance = new Attendance([
+                    'guard_id' => $validated['guard_id'],
+                    'supervisor_id' => Auth::id(),
+                    'client_site_id' => $siteId ?: $currentAssignment?->client_site_id,
+                    'date' => $date,
+                    'check_in_time' => null,
+                    'check_out_time' => null,
+                    'hours_worked' => null,
+                    'overtime_hours' => 0,
+                    'status' => 'present',
+                    'check_in_notes' => trim('Marked present by control room.' . ($notes ? ' ' . $notes : '')),
+                    'check_out_notes' => null,
+                    'backdated' => false,
+                    'backdated_reason' => null,
+                    'source' => 'control_room_mark_present',
+                ]);
             }
 
-            $attendance->status = 'present';
-            $attendance->supervisor_id = Auth::id();
-            if (!$attendance->client_site_id && $siteId) {
-                $attendance->client_site_id = $siteId;
-            }
-            $attendance->check_in_notes = trim(($attendance->check_in_notes ?: '') . ' Marked present by control room.' . ($notes ? ' ' . $notes : ''));
-            $attendance->source = 'control_room_mark_present';
             $attendance->save();
-        } else {
-            $guard = Guard::with('assignments')->findOrFail($validated['guard_id']);
-            $currentAssignment = $guard->currentAssignment();
-            $attendance = new Attendance([
-                'guard_id' => $validated['guard_id'],
-                'supervisor_id' => Auth::id(),
-                'client_site_id' => $siteId ?: $currentAssignment?->client_site_id,
-                'date' => $date,
-                'check_in_time' => null,
-                'check_out_time' => null,
-                'hours_worked' => null,
-                'overtime_hours' => 0,
-                'status' => 'present',
-                'check_in_notes' => trim('Marked present by control room.' . ($notes ? ' ' . $notes : '')),
-                'check_out_notes' => null,
-                'backdated' => false,
-                'backdated_reason' => null,
-                'source' => 'control_room_mark_present',
-            ]);
-            $attendance->save();
+            app(StandbyCoverageService::class)->recordCheckIn($attendance);
+
+            return [$attendance, false];
+        });
+
+        if ($alreadyPresent) {
+            return back()->with('success', $attendance->check_in_time
+                ? 'Guard already checked in.'
+                : 'Guard already marked present.');
         }
 
         try {
@@ -239,8 +251,14 @@ class AttendanceController extends Controller
 		$validated = $request->validate([
 			'guard_id' => ['required','integer','exists:guards,id'],
             'standby_guard_id' => ['nullable', 'integer', 'exists:guards,id'],
+            'make_permanent' => ['sometimes', 'boolean'],
+            'default_off_day' => ['required_if:make_permanent,1', 'nullable', 'integer', 'between:0,6'],
 			'notes' => ['nullable','string','max:500'],
 		]);
+        $makePermanent = (bool) ($validated['make_permanent'] ?? false);
+        if ($makePermanent && empty($validated['standby_guard_id'])) {
+            return back()->withErrors(['standby_guard_id' => 'Select a standby guard before making a permanent replacement.']);
+        }
 
 		$guard = Guard::findOrFail($validated['guard_id']);
 		if (in_array($guard->status, ['dismissed', 'absconded'], true)) {
@@ -248,10 +266,8 @@ class AttendanceController extends Controller
 		}
 
 		$date = Carbon::today();
-        if (
-            ($guard->guard_type ?? 'permanent') === 'permanent'
-            && app(RotaResolver::class)->getDayStatus((int) $guard->id, $date->toDateString())['is_off']
-        ) {
+        $dateString = $date->toDateString();
+        if (app(RotaResolver::class)->getDayStatus((int) $guard->id, $date->toDateString())['is_off']) {
             return back()->withErrors(['guard_id' => 'This guard is scheduled off today; arrange reliever coverage instead.']);
         }
 
@@ -289,10 +305,27 @@ class AttendanceController extends Controller
                 ->first();
         }
 
+        $relieverRotation = $guard->guard_type === 'reliever'
+            ? RelieverRotation::query()->where('guard_id', $guard->id)->whereDate('date', $date)->first()
+            : null;
+        $guardPattern = ($guard->guard_type ?? 'permanent') === 'permanent'
+            ? GuardShiftPattern::forGuardOn((int) $guard->id, $dateString)
+            : null;
+        $reliefBundle = $guard->guard_type === 'reliever'
+            ? ReliefBundle::query()->with('shiftTime')
+                ->where('reliever_guard_id', $guard->id)
+                ->first()
+            : null;
         $coverageSiteId = $attendance?->client_site_id
             ?? $scheduledShift?->client_site_id
+            ?? $guardPattern?->client_site_id
+            ?? $relieverRotation?->client_site_id
             ?? $guard->currentAssignment()?->client_site_id;
+        $coverageShift = $this->resolveCoverageShift($dateString, $scheduledShift, $guardPattern, $reliefBundle);
+        $coverageShift['client_site_id'] = $coverageSiteId;
         $standbyShift = null;
+        $standbyAttendance = null;
+        $standbyAlreadyOnDuty = false;
         if ($attendance && (
             $attendance->check_in_time
             || (!$attendance->check_out_time && in_array($attendance->status, ['present', 'late'], true))
@@ -301,12 +334,21 @@ class AttendanceController extends Controller
         }
 
         if ($standby) {
-            $siteId = $coverageSiteId;
-            if (!$siteId) {
-                return back()->withErrors(['standby_guard_id' => 'The absent guard has no posting to assign coverage to.']);
+            if (!$coverageSiteId || !$coverageShift['start_time'] || !$coverageShift['end_time']) {
+                return back()->withErrors([
+                    'standby_guard_id' => "Could not determine the absent guard's site and shift time. Set the guard's posting and shift first.",
+                ]);
+            }
+            if (!ClientSite::query()->whereKey($coverageSiteId)->where('status', 'active')->exists()) {
+                return back()->withErrors(['standby_guard_id' => "The absent guard's site is inactive; choose an active posting before assigning cover."]);
+            }
+            if ($makePermanent && !$coverageShift['schedule_shift_id']) {
+                return back()->withErrors([
+                    'standby_guard_id' => 'A saved shift-time template is required to make the standby guard a permanent replacement.',
+                ]);
             }
 
-            $alreadyOnDuty = Attendance::query()
+            $standbyAttendance = Attendance::query()
                 ->where('guard_id', $standby->id)
                 ->whereDate('date', $date)
                 ->whereNull('check_out_time')
@@ -314,9 +356,11 @@ class AttendanceController extends Controller
                     $query->whereNotNull('check_in_time')
                         ->orWhereIn('status', ['present', 'late']);
                 })
-                ->exists();
-            if ($alreadyOnDuty) {
-                return back()->withErrors(['standby_guard_id' => 'This standby guard is already on duty.']);
+                ->orderByDesc('id')
+                ->first();
+            $standbyAlreadyOnDuty = $standbyAttendance !== null;
+            if ($standbyAlreadyOnDuty && (int) $standbyAttendance->client_site_id !== (int) $coverageSiteId) {
+                return back()->withErrors(['standby_guard_id' => 'This standby guard is already on duty at another site.']);
             }
 
             $standbyShift = GuardShift::query()
@@ -325,10 +369,11 @@ class AttendanceController extends Controller
                 ->whereNotIn('status', ['cancelled', 'missed'])
                 ->orderBy('start_time')
                 ->first();
-            if ($standbyShift && (!$scheduledShift
-                || (int) $standbyShift->client_site_id !== (int) $siteId
-                || $standbyShift->start_time->ne($scheduledShift->start_time)
-                || $standbyShift->end_time->ne($scheduledShift->end_time))) {
+            if ($standbyShift && (
+                (int) $standbyShift->client_site_id !== (int) $coverageSiteId
+                || $standbyShift->start_time->ne($coverageShift['start_time'])
+                || $standbyShift->end_time->ne($coverageShift['end_time'])
+            )) {
                 return back()->withErrors(['standby_guard_id' => 'This standby guard is already scheduled for another shift today.']);
             }
         }
@@ -341,8 +386,13 @@ class AttendanceController extends Controller
             $standby,
             $scheduledShift,
             $standbyShift,
+            $standbyAttendance,
+            $standbyAlreadyOnDuty,
             $coverageSiteId,
             $request,
+            $coverageShift,
+            $makePermanent,
+            $validated,
         ) {
             if ($attendance) {
                 $attendance->status = 'absent';
@@ -392,15 +442,15 @@ class AttendanceController extends Controller
             }
 
             $coveringShift = $standbyShift;
-            if (!$coveringShift && $scheduledShift) {
+            if (!$coveringShift) {
                 $coveringShift = GuardShift::create([
                     'guard_id' => $standby->id,
-                    'client_site_id' => $scheduledShift->client_site_id,
+                    'client_site_id' => $coverageSiteId,
                     'assigned_by' => Auth::id(),
-                    'date' => $scheduledShift->date,
-                    'start_time' => $scheduledShift->start_time,
-                    'end_time' => $scheduledShift->end_time,
-                    'shift_type' => $scheduledShift->shift_type,
+                    'date' => $date,
+                    'start_time' => $coverageShift['start_time'],
+                    'end_time' => $coverageShift['end_time'],
+                    'shift_type' => $coverageShift['shift_type'],
                     'source' => 'control_room_standby_cover',
                     'instructions' => 'Standby cover for ' . $guard->name,
                     'status' => 'scheduled',
@@ -430,6 +480,22 @@ class AttendanceController extends Controller
                 ],
             );
 
+            if ($standbyAlreadyOnDuty && $standbyAttendance) {
+                app(StandbyCoverageService::class)->recordCheckIn($standbyAttendance);
+            }
+
+            if ($makePermanent) {
+                $this->promoteStandbyToPermanent(
+                    $guard,
+                    $standby,
+                    $coverageSiteId,
+                    (int) $coverageShift['schedule_shift_id'],
+                    (int) $validated['default_off_day'],
+                    $date,
+                    $request,
+                );
+            }
+
             return $attendance;
         });
 
@@ -446,6 +512,174 @@ class AttendanceController extends Controller
 
 		return back()->with('success', 'Guard marked absent.');
 	}
+
+    /**
+     * Resolve the absent guard's date-specific shift first, then fall back to
+     * the standing permanent pattern or the reliever's configured shift time.
+     *
+     * @return array{start_time: ?Carbon, end_time: ?Carbon, shift_type: ?string, schedule_shift_id: ?int}
+     */
+    private function resolveCoverageShift(
+        string $date,
+        ?GuardShift $scheduledShift,
+        ?GuardShiftPattern $pattern,
+        ?ReliefBundle $reliefBundle,
+    ): array {
+        $configuredTemplate = $pattern?->scheduleShift ?? $reliefBundle?->shiftTime;
+        $template = null;
+        if ($scheduledShift) {
+            $start = $scheduledShift->start_time->copy();
+            $end = $scheduledShift->end_time->copy();
+            $shiftType = $scheduledShift->shift_type;
+            $configuredShiftType = $pattern?->shift_type ?? $configuredTemplate?->shift_type;
+            if (
+                $configuredTemplate
+                && $configuredShiftType === $shiftType
+                && Carbon::parse($configuredTemplate->start_time)->format('H:i:s') === $start->format('H:i:s')
+                && Carbon::parse($configuredTemplate->end_time)->format('H:i:s') === $end->format('H:i:s')
+            ) {
+                $template = $configuredTemplate;
+            }
+        } elseif ($configuredTemplate) {
+            $template = $configuredTemplate;
+            $window = StandbyCoverageService::shiftWindow($date, $template->start_time, $template->end_time);
+            $start = $window['start'];
+            $end = $window['end'];
+            $shiftType = $pattern?->shift_type ?? $template->shift_type;
+        } else {
+            return [
+                'start_time' => null,
+                'end_time' => null,
+                'shift_type' => null,
+                'schedule_shift_id' => null,
+            ];
+        }
+
+        if (!$template && $scheduledShift) {
+            $template = ShiftTemplate::query()
+                ->where('status', 'active')
+                ->where('is_global', true)
+                ->where('shift_type', $shiftType)
+                ->whereTime('start_time', $start->format('H:i:s'))
+                ->whereTime('end_time', $end->format('H:i:s'))
+                ->first();
+        }
+
+        $usableTemplateId = $template
+            && $template->status === 'active'
+            && $template->is_global
+                ? (int) $template->id
+                : null;
+
+        return [
+            'start_time' => $start,
+            'end_time' => $end,
+            'shift_type' => $shiftType,
+            'schedule_shift_id' => $usableTemplateId,
+        ];
+    }
+
+    private function promoteStandbyToPermanent(
+        Guard $coveredGuard,
+        Guard $standby,
+        int $siteId,
+        int $scheduleShiftId,
+        int $defaultOffDay,
+        Carbon $effectiveDate,
+        Request $request,
+    ): void {
+        $date = $effectiveDate->toDateString();
+        $site = ClientSite::query()->whereKey($siteId)->where('status', 'active')->first();
+        $template = ShiftTemplate::query()
+            ->whereKey($scheduleShiftId)
+            ->where('status', 'active')
+            ->where('is_global', true)
+            ->first();
+
+        if (!$site || !$template) {
+            throw ValidationException::withMessages([
+                'standby_guard_id' => 'The posting or reusable shift time is no longer active. Refresh and try again.',
+            ]);
+        }
+
+        $standbyAssignments = GuardAssignment::query()
+            ->where('guard_id', $standby->id)
+            ->where('is_active', true)
+            ->whereDate('start_date', '<=', $date)
+            ->where(function ($query) use ($date) {
+                $query->whereNull('end_date')->orWhereDate('end_date', '>=', $date);
+            });
+
+        if ((clone $standbyAssignments)->where('client_site_id', '!=', $siteId)->exists()) {
+            throw ValidationException::withMessages([
+                'standby_guard_id' => 'This standby guard already has another active posting. Resolve that assignment before promoting them.',
+            ]);
+        }
+
+        $existingStandbyAssignment = (clone $standbyAssignments)
+            ->where('client_site_id', $siteId)
+            ->first();
+
+        GuardAssignment::query()
+            ->where('guard_id', $coveredGuard->id)
+            ->where('is_active', true)
+            ->whereDate('start_date', '<=', $date)
+            ->where(function ($query) use ($date) {
+                $query->whereNull('end_date')->orWhereDate('end_date', '>=', $date);
+            })
+            ->update([
+                'end_date' => $date,
+                'is_active' => false,
+            ]);
+
+        if ($existingStandbyAssignment) {
+            $existingStandbyAssignment->update([
+                'assignment_type' => 'permanent',
+                'assigned_by' => $request->user()?->id,
+            ]);
+        } else {
+            GuardAssignment::create([
+                'guard_id' => $standby->id,
+                'client_site_id' => $siteId,
+                'assigned_by' => $request->user()?->id,
+                'start_date' => $date,
+                'end_date' => null,
+                'assignment_type' => 'permanent',
+                'notes' => 'Promoted to replace guard #' . $coveredGuard->id,
+                'is_active' => true,
+            ]);
+        }
+
+        GuardShiftPattern::query()
+            ->where('guard_id', $coveredGuard->id)
+            ->where('is_active', true)
+            ->update(['is_active' => false]);
+        GuardShift::query()
+            ->where('guard_id', $coveredGuard->id)
+            ->whereDate('date', '>', $date)
+            ->where('status', 'scheduled')
+            ->update(['status' => 'cancelled']);
+
+        GuardShiftPattern::query()
+            ->where('guard_id', $standby->id)
+            ->where('is_active', true)
+            ->update(['is_active' => false]);
+        GuardShiftPattern::create([
+            'guard_id' => $standby->id,
+            'schedule_shift_id' => $template->id,
+            'client_site_id' => $siteId,
+            'shift_type' => $template->shift_type,
+            'effective_from' => $date,
+            'effective_to' => null,
+            'is_active' => true,
+            'created_by' => $request->user()?->id,
+            'notes' => 'Permanent replacement for guard #' . $coveredGuard->id,
+        ]);
+
+        $standby->guard_type = 'permanent';
+        $standby->default_off_day = $defaultOffDay;
+        $standby->save();
+    }
 
     /**
      * Check out a guard who is currently on duty.

@@ -66,6 +66,34 @@ class GuardPolicy
     }
 
     /**
+     * Determine whether the user can tick a guard's compliance checklist
+     * (fingerprint, uniform, issued equipment).
+     *
+     * This is deliberately its own ability rather than `update`. The Control
+     * Room route lets operations_officer and control_room_operator through, but
+     * `update` only admits admin, super_admin, zone_commander and the guard's own
+     * supervisor, so those roles passed the route and were then refused here with
+     * a 403 the checklist swallowed - the box simply never saved. Ticking a
+     * compliance box is not the same power as editing a guard's record.
+     */
+    public function updateCompliance(User $user, Guard $guard): bool
+    {
+        if ($user->hasAnyRole([
+            'admin',
+            'super_admin',
+            'zone_commander',
+            'operations_officer',
+            'control_room_operator',
+            'hr',
+            'hr_manager',
+        ])) {
+            return true;
+        }
+
+        return $this->update($user, $guard);
+    }
+
+    /**
      * Determine whether the user can delete the guard.
      */
     public function delete(User $user, Guard $guard): bool

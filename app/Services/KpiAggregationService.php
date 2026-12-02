@@ -13,7 +13,6 @@ use App\Models\IncentiveRule;
 use App\Models\IncentiveType;
 use App\Models\User;
 use App\Models\VehicleDispatch;
-use App\Models\Zone;
 use Carbon\Carbon;
 
 class KpiAggregationService
@@ -62,13 +61,15 @@ class KpiAggregationService
 
     public function activeSiteCount(): int
     {
-        return (int) ClientSite::count();
+        // "Active" sites only: this used to count every site, inactive ones included.
+        return (int) ClientSite::where('status', 'active')->count();
     }
 
+    /** Distinct guards who were at work on the date (present or late), with or without a check-in time. */
     public function attendanceCount(Carbon $date): int
     {
         return (int) Attendance::whereDate('date', $date)
-            ->whereNotNull('check_in_time')
+            ->attended()
             ->distinct('guard_id')
             ->count('guard_id');
     }
@@ -83,11 +84,10 @@ class KpiAggregationService
 
     public function overallCoverage(Carbon $date): float
     {
-        $required = (int) Zone::sum('required_guard_count');
-        $deployed = (int) Attendance::whereDate('date', $date)
-            ->whereNotNull('check_in_time')
-            ->distinct('guard_id')
-            ->count('guard_id');
+        // What the active sites need. This was summed from zones, which is 0 for any
+        // site not placed in a zone, so coverage read 0% however many guards attended.
+        $required = (int) ClientSite::where('status', 'active')->sum('required_guards');
+        $deployed = $this->attendanceCount($date);
 
         if ($required <= 0) {
             return 0.0;

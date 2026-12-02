@@ -3,8 +3,6 @@ import { Head, usePage } from '@inertiajs/react';
 import { motion } from 'framer-motion';
 import IconMapper from '@/Components/IconMapper';
 import NotificationBell from '@/Components/Common/NotificationBell';
-import QuickRequisitionButton from '@/Components/Requisitions/QuickRequisitionButton';
-import QuickBudgetButton from '@/Components/Budgets/QuickBudgetButton';
 import AIAssistant from '@/Components/AI/AIAssistant';
 import ScannerModal from '@/Components/Scanner/ScannerModal';
 import { NavSection, SidebarHeader, UserSection } from '@/Components/Layout';
@@ -36,8 +34,6 @@ export interface AppShellProps {
   sidebarIcon: string;
   aiContext?: string;
   showScanner?: boolean;
-  showBudget?: boolean;
-  showRequisition?: boolean;
   showTasks?: boolean;
   user?: User;
   isSuperAdmin?: boolean;
@@ -69,8 +65,6 @@ export default function AppShellLayout({
   sidebarIcon,
   aiContext,
   showScanner = false,
-  showBudget = true,
-  showRequisition = true,
   showTasks = true,
   user: propUser,
   isSuperAdmin = false,
@@ -94,6 +88,8 @@ export default function AppShellLayout({
   const weeklyTasks = page.props.weeklyTasks ?? [];
   const isExecutiveAssistant = page.props.isExecutiveAssistant ?? false;
   const appName = page.props.appName ?? 'CoinSec';
+  const currentPath = page.url.split('?')[0];
+  const isSuperAdminPage = currentPath === '/superadmin' || currentPath.startsWith('/superadmin/');
   const isControlRoomWorkspace = sidebarTitle === 'Control Room' || page.url.split('?')[0].startsWith('/control-room/');
   const isFinanceWorkspace = sidebarTitle === 'Finance' || page.url.split('?')[0].startsWith('/finance/');
   const isHrWorkspace =
@@ -210,17 +206,14 @@ export default function AppShellLayout({
       {showTasks && (
         <button
           onClick={() => setTasksOpen(!tasksOpen)}
-          className="inline-flex items-center gap-1.5 rounded-md bg-coin-100 text-coin-700 hover:bg-coin-200 px-2 sm:px-3 py-1.5 text-xs sm:text-sm dark:bg-coin-900/30 dark:text-coin-200 transition-colors touch-target-min"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-coin-700 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-coin-200 dark:hover:bg-gray-800"
           title="Toggle Tasks Panel"
+          aria-label={tasksOpen ? 'Close tasks panel' : 'Open tasks panel'}
+          aria-pressed={tasksOpen}
         >
           <IconMapper name="CheckSquare" size={16} />
-          <span className="hidden sm:inline">Tasks</span>
         </button>
       )}
-      <div className="hidden sm:flex items-center gap-3">
-        {showBudget && <QuickBudgetButton />}
-        {showRequisition && <QuickRequisitionButton />}
-      </div>
     </>
   );
 
@@ -229,7 +222,7 @@ export default function AppShellLayout({
     <div
       className={`min-h-screen overflow-x-hidden ${
         isAdminWorkspace
-          ? 'admin-workspace bg-slate-50 dark:bg-gray-950'
+          ? `admin-workspace${isSuperAdminPage ? ' superadmin-workspace' : ''} bg-slate-50 dark:bg-gray-950`
           : isControlRoomWorkspace
             ? 'control-room-workspace bg-slate-50 dark:bg-gray-950'
             : isFinanceWorkspace

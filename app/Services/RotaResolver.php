@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Guards\GuardOffDay;
 use App\Models\Guards\Guard;
 use App\Models\GuardRotaException;
+use App\Models\Roster\GuardSchedule;
 use App\Models\RotaTemplateDay;
 use Carbon\Carbon;
 
@@ -70,6 +71,27 @@ class RotaResolver
 
         if ($legacyOff) {
             return ['is_off' => true, 'reason' => 'legacy_off_day'];
+        }
+
+        // 2b) The Roster Planner's weekly schedule is the source of truth for a guard
+        //     on a post. It outranks the legacy rota template and `default_off_day`,
+        //     which can be stale, so a guard moved in the planner is never judged by
+        //     the day they used to have off. Dated off-days and exceptions above still win.
+        $schedule = GuardSchedule::query()
+            ->where('guard_id', $guardId)
+            ->covering($date)
+            ->orderByDesc('effective_from')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($schedule !== null) {
+            $isOff = $schedule->off_weekday !== null
+                && (int) $schedule->off_weekday === Carbon::parse($date)->dayOfWeekIso;
+
+            return [
+                'is_off' => $isOff,
+                'reason' => $isOff ? 'guard_schedule_off' : 'work',
+            ];
         }
 
         // 3) Template.

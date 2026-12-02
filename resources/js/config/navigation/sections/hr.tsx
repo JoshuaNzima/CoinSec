@@ -50,6 +50,7 @@ export function getHrSections(ctx: LayoutContext): NavSection[] {
           href: safeRoute('hr.supervisor-incentives.index'),
           icon: <IconMapper name="BadgeDollarSign" size={20} />,
         },
+        { name: 'Settings', href: safeRoute('hr.settings'), icon: <IconMapper name="Settings" size={20} /> },
       ],
     },
     {

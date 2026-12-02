@@ -440,7 +440,13 @@ export default function GuardsIndex() {
           }
           onCheckIn={setCheckingIn}
           onCheckOut={setCheckingOut}
-          onQuickPresent={(guard) => attendance.quickPresent(guard, fallbackSiteId, activeScan ?? null)}
+          onQuickPresent={(guard) =>
+            attendance.quickPresent(
+              guard,
+              resolvedMode === 'control-room' ? guard.active_assignment?.site_id ?? null : fallbackSiteId,
+              activeScan ?? null,
+            )
+          }
           onQuickAbsent={(guard) => {
             if (resolvedMode === 'control-room') {
               setMarkingAbsent(guard);
@@ -502,8 +508,8 @@ export default function GuardsIndex() {
         standbyGuards={standbyGuards}
         submitting={attendance.submitting}
         onClose={() => setMarkingAbsent(null)}
-        onSubmit={(standbyGuardId) => {
-          if (markingAbsent) attendance.quickAbsent(markingAbsent, null, null, standbyGuardId);
+        onSubmit={(submission) => {
+          if (markingAbsent) attendance.quickAbsent(markingAbsent, null, null, submission);
           setMarkingAbsent(null);
         }}
       />

@@ -22,7 +22,6 @@ import {
   TrendingUp,
   Users,
   AlertCircle,
-  Award,
   Calendar,
   ChevronRight,
   Filter,
@@ -30,7 +29,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 
 interface Guard {
@@ -213,53 +212,46 @@ export default function SupervisorIncentives({ profiles, leaders }: PageProps) {
     <AuthenticatedLayout header="Supervisor Incentives">
       <Head title="Supervisor Incentives" />
       <PageContainer>
-        <PageHeader title={"Supervisor Incentives"} />
+        <HRPageHeader
+          title="Supervisor Incentives"
+          description="Manage supervisor incentive profiles and payment calculations."
+          actions={
+            <>
+              <Button variant="outline" onClick={fetchRecords} disabled={recordsLoading}>
+                <RefreshCw className={`mr-2 h-4 w-4 ${recordsLoading ? 'animate-spin' : ''}`} />
+                {recordsLoading ? 'Loading...' : 'Refresh'}
+              </Button>
+              <Button
+                onClick={() => {
+                  setEditingProfile(null);
+                  setProfileForm({
+                    guard_id: '',
+                    base_amount: '',
+                    per_guard_amount: '',
+                    absence_deduction: '',
+                    uncovered_site_deduction: '',
+                    calculation_period: 'monthly',
+                    notes: '',
+                  });
+                  setShowProfileModal(true);
+                }}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Add Profile
+              </Button>
+              <Button variant="outline" onClick={() => setShowCalculateModal(true)}>
+                <Calculator className="mr-2 h-4 w-4" />
+                Calculate
+              </Button>
+            </>
+          }
+        />
 
-      <div className="w-full px-4 py-6 space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-              <Award className="w-7 h-7 text-red-500" />
-              Supervisor Incentives
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
-              Manage incentive profiles and calculate payments for supervisors and sergeants
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={fetchRecords} disabled={recordsLoading}>
-              <RefreshCw className={`w-4 h-4 mr-2 ${recordsLoading ? 'animate-spin' : ''}`} />
-              {recordsLoading ? 'Loading...' : 'Refresh'}
-            </Button>
-            <Button
-              onClick={() => {
-                setEditingProfile(null);
-                setProfileForm({
-                  guard_id: '',
-                  base_amount: '',
-                  per_guard_amount: '',
-                  absence_deduction: '',
-                  uncovered_site_deduction: '',
-                  calculation_period: 'monthly',
-                  notes: '',
-                });
-                setShowProfileModal(true);
-              }}
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Add Profile
-            </Button>
-            <Button variant="outline" onClick={() => setShowCalculateModal(true)}>
-              <Calculator className="w-4 h-4 mr-2" />
-              Calculate
-            </Button>
-          </div>
-        </div>
+      <div className="space-y-6">
 
         {/* Stats Cards - Enhanced with Coin Theme */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="bg-gradient-to-br from-red-900/20 to-red-800/10 border-red-900/30">
+          <Card className="border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-red-900/30">
@@ -273,7 +265,7 @@ export default function SupervisorIncentives({ profiles, leaders }: PageProps) {
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-green-900/20 to-green-800/10 border-green-900/30">
+          <Card className="border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-green-900/30">
@@ -287,7 +279,7 @@ export default function SupervisorIncentives({ profiles, leaders }: PageProps) {
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-yellow-900/20 to-yellow-800/10 border-yellow-900/30">
+          <Card className="border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-yellow-900/30">
@@ -303,7 +295,7 @@ export default function SupervisorIncentives({ profiles, leaders }: PageProps) {
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-emerald-900/20 to-emerald-800/10 border-emerald-900/30">
+          <Card className="border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-emerald-900/30">

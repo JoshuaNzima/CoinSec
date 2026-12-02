@@ -111,10 +111,10 @@ export default function NotificationBell({ className = '' }: { className?: strin
     <div className={`relative shrink-0 ${className}`}>
       <button
         onClick={toggleOpen}
-        className="relative p-2 rounded-md hover:bg-red-50 dark:hover:bg-gray-800 text-red-700 dark:text-gray-200"
+        className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
         aria-label="Notifications"
       >
-        <IconMapper name="bell" className="h-6 w-6" />
+        <IconMapper name="bell" className="h-5 w-5" />
         {unread > 0 && (
           <span className="absolute -top-1 -right-1 min-w-[1.25rem] h-5 px-1 flex items-center justify-center text-xs font-bold bg-red-600 text-white rounded-full">
             {unread}

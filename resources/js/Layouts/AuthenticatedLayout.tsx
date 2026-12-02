@@ -101,8 +101,6 @@ export default function AuthenticatedLayout({ user, header, children, showQrScan
       aiContext={config.aiContext}
       isSuperAdmin={config.isSuperAdmin}
       showScanner={showQrScanner ?? config.showScanner}
-      showBudget={config.showBudget}
-      showRequisition={config.showRequisition}
       showTasks={config.showTasks}
       attendanceSummary={attendanceSummary}
     >

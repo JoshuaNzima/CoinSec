@@ -50,29 +50,51 @@ export async function fetchGuardRecord(
 /**
  * Write a guard's compliance ticks and return the fields the server confirmed.
  *
- * Resolves to `null` when the mode cannot write compliance or the request
- * failed, so the caller leaves the record it already has untouched.
+ * Throws when the write did not land, with the server's own message where it
+ * gave one. This used to resolve to `null` on every failure, which made a 403
+ * (the role may not tick compliance) or a 500 look exactly like "nothing
+ * happened": the box stayed unticked and nobody was told why. A tick that
+ * cannot be saved now says so.
  */
 export async function updateGuardCompliance(
   routes: GuardActionRoutes,
   guardId: number,
   data: ComplianceUpdate,
-): Promise<Record<string, unknown> | null> {
-  if (routes.compliance === null) return null;
+): Promise<Record<string, unknown>> {
+  if (routes.compliance === null) {
+    throw new Error('This view cannot change compliance.');
+  }
 
+  let response: Response;
   try {
-    const response = await fetch(safeRoute(routes.compliance, guardId), {
+    response = await fetch(safeRoute(routes.compliance, guardId), {
       method: 'POST',
       headers: jsonWriteHeaders(),
       credentials: 'same-origin',
       body: JSON.stringify(data),
     });
-
-    if (!response.ok) return null;
-
-    const result = (await response.json()) as { success?: boolean; guard?: Record<string, unknown> };
-    return result.success && result.guard ? result.guard : null;
   } catch {
-    return null;
+    throw new Error('Could not reach the server. Check your connection and try again.');
   }
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    if (response.status === 403) {
+      throw new Error(body?.message || 'You do not have permission to change this guard\'s compliance.');
+    }
+    if (response.status === 419) {
+      throw new Error('Your session expired. Refresh the page and try again.');
+    }
+    throw new Error(body?.message || `Could not save compliance (error ${response.status}).`);
+  }
+
+  const result = (await response.json().catch(() => null)) as
+    | { success?: boolean; message?: string; guard?: Record<string, unknown> }
+    | null;
+
+  if (!result?.success || !result.guard) {
+    throw new Error(result?.message || 'The server did not confirm the change.');
+  }
+
+  return result.guard;
 }

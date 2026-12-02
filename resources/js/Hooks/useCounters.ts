@@ -31,6 +31,8 @@ export type Counters = {
   tasks_my_open?: number;
   tasks_my_overdue?: number;
   chat_transfers_pending?: number;
+  supervisor_open_incidents?: number;
+  supervisor_scans_today?: number;
 };
 
 /**

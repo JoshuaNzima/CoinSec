@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Guards;
 use App\Http\Controllers\Controller;
 use App\Models\Guards\{Checkpoint, CheckpointScan};
 use App\Models\GPSMismatchIncident;
+use App\Models\Setting;
 use App\Services\SiteScanLockService;
 use App\Events\QRScanned;
 use App\Jobs\TagScanJob;
@@ -19,7 +20,8 @@ class CheckpointScanController extends Controller
 {
     public function scan(Request $request)
     {
-        $requireGps = config('scanner.require_gps', true);
+        $scannerSettings = Setting::getOperationalSettings()['scanner'];
+        $requireGps = $scannerSettings['require_gps'];
         $validated = $request->validate([
             'code' => 'required|string',
             'latitude' => ($requireGps ? 'required' : 'nullable') . '|numeric',
@@ -55,12 +57,12 @@ class CheckpointScanController extends Controller
             if (!$locationVerified && $checkpoint->latitude && $checkpoint->longitude) {
                 $radiusMeters = (int) ($checkpoint->scan_radius_meters ?: 0);
                 if ($radiusMeters <= 0) {
-                    $radiusMeters = (int) config('scanner.checkpoint_radius_meters', 100);
+                    $radiusMeters = $scannerSettings['checkpoint_radius_meters'];
                 }
                 $effectiveRadius = $verificationResult['effective_radius'] ?? $radiusMeters;
 
-                $threshold = (int) config('scanner.gps_mismatch_alert_threshold', 3);
-                $windowMinutes = (int) config('scanner.gps_mismatch_alert_window_minutes', 10);
+                $threshold = $scannerSettings['gps_mismatch_alert_threshold'];
+                $windowMinutes = $scannerSettings['gps_mismatch_alert_window_minutes'];
                 $siteId = (int) $checkpoint->client_site_id;
                 $cacheKey = 'gps_mismatch:' . (int) auth()->id() . ':' . $siteId;
                 $mismatchCount = (int) Cache::increment($cacheKey);
@@ -143,7 +145,7 @@ class CheckpointScanController extends Controller
             clientSiteId: (int) $checkpoint->client_site_id,
             checkpointId: (int) $checkpoint->id,
             scanId: (int) $scan->id,
-            ttlMinutes: (int) config('scanner.lock_minutes', 120)
+            ttlMinutes: $scannerSettings['lock_minutes']
         );
 
         $scanData = app(SiteScanLockService::class)->getActiveLock((int) auth()->id());

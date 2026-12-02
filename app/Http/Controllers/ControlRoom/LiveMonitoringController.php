@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Guards\{CheckpointScan, Attendance};
 use App\Services\KpiAggregationService;
 use App\Models\User;
+use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +22,7 @@ class LiveMonitoringController extends Controller
      */
     public function getRecentScans(Request $request): JsonResponse
     {
-        $hours = (int) config('scanner.recent_scans_hours', 24);
+        $hours = Setting::getOperationalSettings()['scanner']['recent_scans_hours'];
         $scans = CheckpointScan::with(['checkpoint.clientSite.client', 'supervisor'])
             ->where('scanned_at', '>=', Carbon::now()->subHours($hours))
             ->orderBy('scanned_at', 'desc')
@@ -99,7 +100,7 @@ class LiveMonitoringController extends Controller
     public function getLiveStats(Request $request): JsonResponse
     {
         $oneHourAgo = Carbon::now()->subHour();
-        $hours = (int) config('scanner.recent_scans_hours', 24);
+        $hours = Setting::getOperationalSettings()['scanner']['recent_scans_hours'];
 
         $stats = [
             'qr_scans_last_hour' => CheckpointScan::where('scanned_at', '>=', $oneHourAgo)->count(),
@@ -108,7 +109,7 @@ class LiveMonitoringController extends Controller
             'late_arrivals_last_hour' => Attendance::where('status', 'late')
                 ->where('updated_at', '>=', $oneHourAgo)
                 ->count(),
-            'active_scans_now' => CheckpointScan::where('scanned_at', '>=', Carbon::now()->subHours(2))
+            'active_scans_now' => CheckpointScan::where('scanned_at', '>=', Carbon::now()->subHours($hours))
                 ->count(),
             'guards_on_duty' => $this->kpis->guardsOnDutyCount(Carbon::today()),
         ];
@@ -121,7 +122,7 @@ class LiveMonitoringController extends Controller
      */
     public function getGuardLocations(Request $request): JsonResponse
     {
-        $hours = (int) config('scanner.recent_scans_hours', 24);
+        $hours = Setting::getOperationalSettings()['scanner']['recent_scans_hours'];
         $locations = CheckpointScan::with(['checkpoint.clientSite.client', 'supervisor'])
             ->where('scanned_at', '>=', Carbon::now()->subHours($hours))
             ->whereNotNull('latitude')
@@ -152,7 +153,7 @@ class LiveMonitoringController extends Controller
     {
         $alerts = collect();
 
-        $overdueHours = (int) config('attendance.alerts.overdue_checkout_hours', 12);
+        $overdueHours = Setting::getOperationalSettings()['attendance']['alerts']['overdue_checkout_hours'];
 
         $now = Carbon::now();
 

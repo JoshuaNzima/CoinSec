@@ -5,7 +5,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import ConfirmModal from '@/Components/ConfirmModal';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 
 interface Props {
   auth?: any;
@@ -89,8 +89,6 @@ const Security: React.FC<Props> = ({ auth }) => {
     <AuthenticatedLayout header="Security" user={auth?.user}>
       <Head title="Security" />
       <PageContainer>
-        <PageHeader title={'Security'} />
-
         <ConfirmModal
           open={confirmOpen}
           title={confirmState?.title}
@@ -105,13 +103,12 @@ const Security: React.FC<Props> = ({ auth }) => {
         />
 
         <div className="max-w-6xl mx-auto p-6 space-y-6">
-          <div className="bg-gradient-to-r from-red-700 via-rose-600 to-pink-600 rounded-2xl shadow p-6 text-white">
-            <div className="flex items-center gap-3">
-              <IconMapper name="Shield" size={28} />
-              <h1 className="text-2xl font-bold">Security Center</h1>
-            </div>
-            <p className="mt-2 text-sm text-red-100">Security posture, access control and emergency actions.</p>
-          </div>
+          <SuperAdminPageHeader
+            title="Security Center"
+            description="Review access controls, system posture and emergency actions."
+            iconName="Shield"
+            eyebrow="SECURITY"
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {(() => {

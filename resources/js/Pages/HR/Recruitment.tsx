@@ -8,7 +8,7 @@ import DashboardNav from '@/Components/HR/DashboardNav';
 import { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import HRPageHeader from '@/Components/HR/HRPageHeader';
 
 
 interface RecruitmentMetrics {
@@ -58,17 +58,9 @@ export default function Recruitment() {
     <AuthenticatedLayout header="HR Recruitment" user={auth?.user}>
       <Head title="HR Recruitment" />
       <PageContainer>
-        <PageHeader title={"HR Recruitment"} />
+        <HRPageHeader title="Recruitment" description="Monitor hiring progress, interviews, and upcoming candidate activity." />
       <DashboardNav active="recruitment" />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Recruitment</h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Hiring pipeline, interviews, and upcoming birthdays
-            </p>
-          </div>
-        </div>
+      <div className="space-y-6">
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <StatCard

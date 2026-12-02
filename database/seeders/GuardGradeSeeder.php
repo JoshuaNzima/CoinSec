@@ -14,7 +14,6 @@ class GuardGradeSeeder extends Seeder
                 'code' => 'STD',
                 'name' => 'Standard Guard',
                 'description' => 'Baseline guard grade',
-                'base_salary' => 75000,
                 'overtime_multiplier' => 1.50,
                 'allowances' => [
                     ['name' => 'transport', 'amount' => 0],
@@ -25,7 +24,6 @@ class GuardGradeSeeder extends Seeder
                 'code' => 'EXEC',
                 'name' => 'Executive Guard',
                 'description' => 'Executive/VIP guard grade',
-                'base_salary' => 150000,
                 'overtime_multiplier' => 1.75,
                 'allowances' => [
                     ['name' => 'transport', 'amount' => 0],

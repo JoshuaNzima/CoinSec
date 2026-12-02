@@ -140,8 +140,6 @@ export default function Dashboard() {
         profileRoute={getProfileRoute(roles)}
         roleDisplay={getRoleDisplay(roles)}
         aiContext={getAIContext(roles)}
-        showBudget={false}
-        showRequisition={false}
         showTasks={false}
         showScanner={false}
       >

@@ -4,7 +4,17 @@ import Modal from '@/Components/Modal';
 import { safeRoute } from '@/utils/route';
 import type { Employee, EmployeeLeave, LeaveType } from '@/Pages/HR/Roster/types';
 
-export function AddLeaveModal({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
+export function AddLeaveModal({
+  open,
+  onClose,
+  onSaved,
+  requireReason = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+  requireReason?: boolean;
+}) {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [employeeSearch, setEmployeeSearch] = useState('');
   const [loadingEmployees, setLoadingEmployees] = useState(false);
@@ -154,11 +164,12 @@ export function AddLeaveModal({ open, onClose, onSaved }: { open: boolean; onClo
           </div>
 
           <div>
-            <label className="block text-sm font-medium">Reason (optional)</label>
+            <label className="block text-sm font-medium">Reason {requireReason ? '(required)' : '(optional)'}</label>
             <input
               className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
               value={data.reason || ''}
               onChange={(e) => setData('reason', e.target.value)}
+              required={requireReason}
             />
             {errors.reason && <p className="text-xs text-red-600 mt-1">{errors.reason}</p>}
           </div>

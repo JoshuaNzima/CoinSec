@@ -4,7 +4,7 @@ import { Head, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 
 interface Props {
   auth?: any;
@@ -69,19 +69,13 @@ const Backup: React.FC<Props> = ({ auth }) => {
     <AuthenticatedLayout header="Backup" user={auth?.user}>
       <Head title="Backup" />
       <PageContainer>
-        <PageHeader title={'Backup'} />
-
         <div className="max-w-6xl mx-auto p-6 space-y-6">
-          <div className="bg-gradient-to-r from-red-700 via-rose-600 to-pink-600 rounded-2xl shadow p-6 text-white">
-            <div className="flex items-center gap-3">
-              <IconMapper name="HardDrive" size={28} />
-              <h1 className="text-2xl font-bold">Backup & Restore</h1>
-            </div>
-            <p className="mt-2 text-sm text-red-100">
-              Create and manage database backups. UI ready; backend action can be wired to your preferred backup
-              command.
-            </p>
-          </div>
+          <SuperAdminPageHeader
+            title="Backup & Restore"
+            description="Create database snapshots and manage available backup files."
+            iconName="HardDrive"
+            eyebrow="RESILIENCE"
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-white dark:bg-gray-800 rounded-xl border border-red-100 dark:border-gray-700 p-6">

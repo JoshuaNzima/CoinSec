@@ -5,7 +5,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import RolesDirectory from '@/Pages/SuperAdmin/Roles/RolesDirectory';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 import { safeRoute } from '@/utils/route';
 
 const ConfirmModal = lazy(() => import('@/Components/ConfirmModal'));
@@ -176,7 +176,12 @@ export default function Roles({ roles, permissions, users, flash = {} }: Props) 
     <AuthenticatedLayout header="Roles & Permissions">
       <Head title="Roles & Permissions" />
       <PageContainer>
-        <PageHeader title={'Roles & Permissions'} />
+        <SuperAdminPageHeader
+          title="Roles & Permissions"
+          description="Define role capabilities and manage access across the platform."
+          iconName="ShieldCheck"
+          eyebrow="IDENTITY & ACCESS"
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           {/* Hero Header */}
           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-700 via-red-600 to-rose-600 text-white shadow-2xl">
@@ -187,8 +192,8 @@ export default function Roles({ roles, permissions, users, flash = {} }: Props) 
                   <IconMapper name="ShieldCheck" size={32} />
                 </div>
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold">Roles & Permissions</h1>
-                  <p className="text-red-100 mt-1">Manage user roles and their system permissions</p>
+                  <h1 className="text-2xl sm:text-3xl font-bold">Access model</h1>
+                  <p className="text-red-100 mt-1">Current role and permission administration.</p>
                 </div>
               </div>
             </div>

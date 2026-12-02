@@ -139,6 +139,15 @@ const Ziggy = {
     },
     'superadmin.users': { uri: 'superadmin\/users', methods: ['GET', 'HEAD'] },
     'superadmin.settings': { uri: 'superadmin\/settings', methods: ['GET', 'HEAD'] },
+    'superadmin.attendance.methods.update': {
+      uri: 'superadmin\/settings\/attendance\/methods',
+      methods: ['POST'],
+    },
+    'superadmin.settings.operations.update': {
+      uri: 'superadmin\/settings\/operations',
+      methods: ['PUT'],
+    },
+    'finance.settings': { uri: 'finance\/settings', methods: ['GET', 'HEAD'] },
     'superadmin.security': { uri: 'superadmin\/security', methods: ['GET', 'HEAD'] },
     'superadmin.backup': { uri: 'superadmin\/backup', methods: ['GET', 'HEAD'] },
     'superadmin.logs': { uri: 'superadmin\/logs', methods: ['GET', 'HEAD'] },

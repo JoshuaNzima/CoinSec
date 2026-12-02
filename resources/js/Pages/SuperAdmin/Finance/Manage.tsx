@@ -3,11 +3,11 @@ import React from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
-import { Card } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
+import SuperAdminActionCard from '@/Pages/SuperAdmin/SuperAdminActionCard';
 
 export default function FinanceManage() {
   const [plannerOpen, setPlannerOpen] = React.useState(false);
@@ -17,61 +17,44 @@ export default function FinanceManage() {
     <AuthenticatedLayout header="Finance">
       <Head title="Super Admin • Manage Finance" />
       <PageContainer>
-        <PageHeader title={'Finance'} />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Manage Finance</h1>
-              <p className="text-sm text-gray-600 dark:text-gray-300">Approvals, requisitions and settings</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" asChild>
-                <Link href={safeRoute('superadmin.finance.index')}>
-                  <IconMapper name="ArrowLeft" className="mr-2" />
-                  Back
-                </Link>
-              </Button>
-              <Button onClick={() => setPlannerOpen(true)} className="flex items-center gap-2">
-                <IconMapper name="Calendar" />
-                Approvals Planner
-              </Button>
-            </div>
-          </div>
+          <SuperAdminPageHeader
+            title="Finance Operations"
+            description="Review approvals, requisitions and finance settings."
+            iconName="Wallet"
+            eyebrow="FINANCE"
+            actions={
+              <>
+                <Button variant="outline" asChild>
+                  <Link href={safeRoute('superadmin.finance.index')}>
+                    <IconMapper name="ArrowLeft" className="mr-2" />
+                    Back
+                  </Link>
+                </Button>
+                <Button onClick={() => setPlannerOpen(true)} className="flex items-center gap-2">
+                  <IconMapper name="Calendar" />
+                  Approvals Planner
+                </Button>
+              </>
+            }
+          />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
-              <div className="flex items-center gap-3">
-                <IconMapper name="CheckCircle2" />
-                <div className="font-medium text-gray-900 dark:text-gray-100">Approvals</div>
-              </div>
-              <div className="mt-3">
-                <Button asChild>
-                  <Link href={safeRoute('admin.approvals.index')}>Open</Link>
-                </Button>
-              </div>
-            </Card>
-            <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
-              <div className="flex items-center gap-3">
-                <IconMapper name="ClipboardList" />
-                <div className="font-medium text-gray-900 dark:text-gray-100">Requisitions</div>
-              </div>
-              <div className="mt-3">
-                <Button asChild>
-                  <Link href={safeRoute('requisitions.index')}>Open</Link>
-                </Button>
-              </div>
-            </Card>
-            <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
-              <div className="flex items-center gap-3">
-                <IconMapper name="Settings" />
-                <div className="font-medium text-gray-900 dark:text-gray-100">Finance Settings</div>
-              </div>
-              <div className="mt-3">
-                <Button asChild>
-                  <Link href={safeRoute('admin.settings.index')}>Open</Link>
-                </Button>
-              </div>
-            </Card>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <SuperAdminActionCard title="Approvals" description="Review and process pending finance requests." iconName="CheckCircle2" href={safeRoute('admin.approvals.index')} category="REVIEW" />
+            <SuperAdminActionCard
+              title="Requisitions"
+              description="Open purchasing and spending requests."
+              iconName="ClipboardList"
+              href={safeRoute('requisitions.index')}
+              category="SPENDING"
+            />
+            <SuperAdminActionCard
+              title="Finance settings"
+              description="Configure payroll groups and finance defaults."
+              iconName="Settings"
+              href={safeRoute('admin.settings.index')}
+              category="CONFIGURATION"
+            />
           </div>
         </div>
         <Dialog open={plannerOpen} onOpenChange={setPlannerOpen}>

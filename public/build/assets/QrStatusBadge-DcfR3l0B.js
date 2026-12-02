@@ -1,0 +1,1 @@
+import{j as r}from"./vendor-react-CzwW9fSu.js";import{B as e}from"./badge-DByf9mB9.js";import"./vendor-DL-_v2fQ.js";function a({active:a,label:t}){return r.jsx(e,{variant:a?"success":"default",children:t})}export{a as default};

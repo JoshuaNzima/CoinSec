@@ -35,7 +35,17 @@ interface GuardManagementDialogsProps {
   saving: boolean;
   supervisors: Supervisor[];
   zones: Array<{ id: number; name: string }>;
-  payrollGroups: Record<string, { label: string; base_salary: number; is_position: boolean }>;
+  payrollGroups: Record<
+    string,
+    {
+      label: string;
+      base_salary: number;
+      is_position: boolean;
+      hierarchy?: string | null;
+      level?: number | null;
+      access_role?: string | null;
+    }
+  >;
   submitCreate: (formData: FormData) => void;
   submitUpdate: (formData: FormData) => void;
   handleComplianceUpdate: (
@@ -158,7 +168,10 @@ export default function GuardManagementDialogs({
           </div>
           {selectedGuard && (
             <GuardForm
-              initialData={selectedGuard}
+              initialData={{
+                ...selectedGuard,
+                position_paygroup: selectedGuard.position_paygroup ?? undefined,
+              }}
               supervisors={supervisors}
               payrollGroups={payrollGroups}
               canManagePayrollGroup
@@ -218,6 +231,20 @@ export default function GuardManagementDialogs({
         open={showPromote}
         guard={selectedGuard}
         zones={zones}
+        routeName="admin.guards.promote"
+        positions={Object.fromEntries(
+          Object.entries(payrollGroups)
+            .filter(([, group]) => group.is_position)
+            .map(([key, group]) => [
+              key,
+              {
+                label: group.label,
+                hierarchy: group.hierarchy ?? null,
+                level: group.level ?? null,
+                access_role: group.access_role ?? null,
+              },
+            ]),
+        )}
         onClose={() => setShowPromote(false)}
         onSuccess={() => push('Guard promoted')}
       />

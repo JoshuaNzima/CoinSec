@@ -3,11 +3,14 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use App\Models\Guards\Guard;
 use App\Models\Guards\Shift;
 use App\Models\Guards\Attendance;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\StandbyCoverageService;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class AutoMarkPresentAttendance extends Command
 {
@@ -59,7 +62,8 @@ class AutoMarkPresentAttendance extends Command
 
         Shift::query()
             ->whereDate('date', $dateString)
-            ->whereNotIn('status', ['cancelled', 'missed'])
+            ->whereIn('status', ['scheduled', 'in_progress'])
+            ->whereHas('guardRelation', fn ($query) => $query->whereIn('status', Guard::ACTIVE_STATUSES))
             ->orderBy('id')
             ->chunkById(200, function ($shifts) use ($dateString, $now, $windowMinutes, $systemUserId, &$createdCount) {
                 foreach ($shifts as $shift) {
@@ -75,8 +79,10 @@ class AutoMarkPresentAttendance extends Command
                     }
 
                     try {
-                        $startAt = Carbon::parse($dateString.' '.$rawStart);
-                        $endAt = Carbon::parse($dateString.' '.$rawEnd);
+                        $startClock = Carbon::parse((string) $rawStart)->format('H:i:s');
+                        $endClock = Carbon::parse((string) $rawEnd)->format('H:i:s');
+                        $startAt = Carbon::parse($dateString.' '.$startClock);
+                        $endAt = Carbon::parse($dateString.' '.$endClock);
                         if ($endAt->lessThanOrEqualTo($startAt)) {
                             $endAt = $endAt->addDay();
                         }
@@ -92,32 +98,58 @@ class AutoMarkPresentAttendance extends Command
                         continue;
                     }
 
-                    $hasAttendance = Attendance::where('guard_id', $shift->guard_id)
-                        ->whereDate('date', $dateString)
-                        ->exists();
+                    $attendance = DB::transaction(function () use ($shift, $dateString, $startAt, $systemUserId) {
+                        $lockedShift = Shift::query()->lockForUpdate()->find($shift->id);
+                        if (!$lockedShift || !in_array($lockedShift->status, ['scheduled', 'in_progress'], true)) {
+                            return null;
+                        }
+                        $guard = Guard::query()->lockForUpdate()->find($lockedShift->guard_id);
+                        if (!$guard || !in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+                            return null;
+                        }
 
-                    if ($hasAttendance) {
+                        $hasAttendance = Attendance::query()
+                            ->where('guard_id', $lockedShift->guard_id)
+                            ->whereDate('date', $dateString)
+                            ->lockForUpdate()
+                            ->exists();
+                        if ($hasAttendance) {
+                            return null;
+                        }
+
+                        $attendance = new Attendance([
+                            'guard_id' => $lockedShift->guard_id,
+                            'supervisor_id' => $systemUserId,
+                            'client_site_id' => $lockedShift->client_site_id,
+                            'date' => $dateString,
+                            'check_in_time' => null,
+                            'check_out_time' => null,
+                            'hours_worked' => null,
+                            'overtime_hours' => 0,
+                            'status' => 'present',
+                            'check_in_notes' => 'Auto-marked present at shift start (auto-present mode).',
+                            'check_out_notes' => null,
+                            'backdated' => false,
+                            'backdated_reason' => null,
+                            'source' => 'auto_present_shift',
+                        ]);
+                        $attendance->save();
+
+                        Shift::query()
+                            ->whereKey($lockedShift->id)
+                            ->update([
+                                'status' => 'in_progress',
+                                'actual_start_time' => $lockedShift->actual_start_time ?? $startAt,
+                            ]);
+
+                        app(StandbyCoverageService::class)->recordCheckIn($attendance);
+
+                        return $attendance;
+                    });
+                    if (!$attendance) {
                         continue;
                     }
 
-                    $attendance = new Attendance([
-                        'guard_id' => $shift->guard_id,
-                        'supervisor_id' => $systemUserId,
-                        'client_site_id' => $shift->client_site_id,
-                        'date' => $dateString,
-                        'check_in_time' => null,
-                        'check_out_time' => null,
-                        'hours_worked' => null,
-                        'overtime_hours' => 0,
-                        'status' => 'present',
-                        'check_in_notes' => 'Auto-marked present at shift start (auto-present mode).',
-                        'check_out_notes' => null,
-                        'backdated' => false,
-                        'backdated_reason' => null,
-                        'source' => 'auto_present_shift',
-                    ]);
-
-                    $attendance->save();
                     $createdCount++;
 
                     try {

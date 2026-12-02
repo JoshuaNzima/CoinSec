@@ -31,6 +31,7 @@ export interface GuardDetails {
   email?: string;
   status?: string;
   position?: string;
+  position_paygroup?: string | null;
   guard_type?: 'permanent' | 'reliever' | 'standby';
   photo_url?: string;
 
@@ -137,6 +138,21 @@ export default function GuardDetailsModal({
 }: GuardDetailsModalProps) {
   const [activeTab, setActiveTab] = React.useState('overview');
   const [complianceLoading, setComplianceLoading] = React.useState<Record<string, boolean>>({});
+  // The last compliance write that failed, shown in the checklist so a tick that
+  // did not save is never silent.
+  const [complianceError, setComplianceError] = React.useState<string | null>(null);
+
+  // One equipment write at a time. Each tick posts the whole list built from the
+  // current `guard.equipment_issued`, so two ticks in flight would each start from
+  // the same stale list and the second response would erase the first.
+  const equipmentBusy = Object.keys(complianceLoading).some(
+    (key) => key.startsWith('equipment_') && complianceLoading[key],
+  );
+
+  const reportComplianceError = (error: unknown, fallback: string) => {
+    console.error(fallback, error);
+    setComplianceError(error instanceof Error && error.message ? error.message : fallback);
+  };
 
   // Add to assets prompt state
   const [showAddToAssetsPrompt, setShowAddToAssetsPrompt] = React.useState(false);
@@ -166,9 +182,10 @@ export default function GuardDetailsModal({
     const key = `${field}_${guard.id}`;
     setComplianceLoading((prev) => ({ ...prev, [key]: true }));
     try {
+      setComplianceError(null);
       await onComplianceUpdate(guard.id, { [field]: value });
     } catch (error) {
-      console.error('Failed to update compliance:', error);
+      reportComplianceError(error, 'Could not save the compliance change.');
     } finally {
       setComplianceLoading((prev) => ({ ...prev, [key]: false }));
     }
@@ -222,7 +239,7 @@ export default function GuardDetailsModal({
   };
 
   const handleEquipmentToggle = async (item: string, checked: boolean) => {
-    if (!guard || !onComplianceUpdate) return;
+    if (!guard || !onComplianceUpdate || equipmentBusy) return;
 
     // Only check inventory when marking as issued (checked = true)
     if (checked) {
@@ -247,10 +264,11 @@ export default function GuardDetailsModal({
 
         // Proceed with compliance update
         const currentEquipment = guard.equipment_issued || [];
-        const newEquipment = [...currentEquipment, item];
+        const newEquipment = Array.from(new Set([...currentEquipment, item]));
+        setComplianceError(null);
         await onComplianceUpdate(guard.id, { equipment_issued: newEquipment });
       } catch (error) {
-        console.error('Failed to update equipment:', error);
+        reportComplianceError(error, 'Could not save the equipment change.');
       } finally {
         setComplianceLoading((prev) => ({ ...prev, [key]: false }));
       }
@@ -261,9 +279,10 @@ export default function GuardDetailsModal({
       const key = `equipment_${item}_${guard.id}`;
       setComplianceLoading((prev) => ({ ...prev, [key]: true }));
       try {
+        setComplianceError(null);
         await onComplianceUpdate(guard.id, { equipment_issued: newEquipment });
       } catch (error) {
-        console.error('Failed to update equipment:', error);
+        reportComplianceError(error, 'Could not save the equipment change.');
       } finally {
         setComplianceLoading((prev) => ({ ...prev, [key]: false }));
       }
@@ -295,9 +314,10 @@ export default function GuardDetailsModal({
         }
 
         // Proceed with compliance update
+        setComplianceError(null);
         await onComplianceUpdate(guard.id, { uniform_issued: value });
       } catch (error) {
-        console.error('Failed to update uniform:', error);
+        reportComplianceError(error, 'Could not save the uniform change.');
       } finally {
         setComplianceLoading((prev) => ({ ...prev, [key]: false }));
       }
@@ -314,12 +334,17 @@ export default function GuardDetailsModal({
     await quickCreateEquipment(pendingItem.item, pendingItem.type);
 
     // Now proceed with compliance update
-    if (pendingItem.type === 'uniform') {
-      await onComplianceUpdate(guard.id, { uniform_issued: true });
-    } else {
-      const currentEquipment = guard.equipment_issued || [];
-      const newEquipment = [...currentEquipment, pendingItem.item];
-      await onComplianceUpdate(guard.id, { equipment_issued: newEquipment });
+    try {
+      setComplianceError(null);
+      if (pendingItem.type === 'uniform') {
+        await onComplianceUpdate(guard.id, { uniform_issued: true });
+      } else {
+        const currentEquipment = guard.equipment_issued || [];
+        const newEquipment = Array.from(new Set([...currentEquipment, pendingItem.item]));
+        await onComplianceUpdate(guard.id, { equipment_issued: newEquipment });
+      }
+    } catch (error) {
+      reportComplianceError(error, 'The item was added to assets, but the tick could not be saved.');
     }
   };
 
@@ -633,6 +658,14 @@ export default function GuardDetailsModal({
                     <IconMapper name="ClipboardCheck" size={16} />
                     Compliance Checklist
                   </h3>
+                  {complianceError && (
+                    <div
+                      role="alert"
+                      className="mb-3 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300"
+                    >
+                      {complianceError}
+                    </div>
+                  )}
                   <div className="space-y-3">
                     {/* Fingerprint Registration */}
                     <label className="flex items-center justify-between p-2 sm:p-3 bg-gray-50 dark:bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
@@ -699,6 +732,7 @@ export default function GuardDetailsModal({
                         {equipmentOptions.map((item) => {
                           const isChecked = (guard.equipment_issued || []).includes(item);
                           const itemLoading = complianceLoading[`equipment_${item}_${guard.id}`];
+                          const itemLocked = itemLoading || equipmentBusy;
                           return (
                             <label
                               key={item}
@@ -706,14 +740,14 @@ export default function GuardDetailsModal({
                                 isChecked
                                   ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
                                   : 'bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-600'
-                              } ${!onComplianceUpdate || itemLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              } ${!onComplianceUpdate || itemLocked ? 'opacity-50 cursor-not-allowed' : ''}`}
                             >
                               {itemLoading && <IconMapper name="Loader2" size={12} className="animate-spin" />}
                               <input
                                 type="checkbox"
                                 checked={isChecked}
                                 onChange={(e) => handleEquipmentToggle(item, e.target.checked)}
-                                disabled={!onComplianceUpdate || itemLoading}
+                                disabled={!onComplianceUpdate || itemLocked}
                                 className="w-3 h-3 sm:w-4 sm:h-4 rounded border-gray-300 dark:border-gray-500 text-red-600 focus:ring-red-500"
                               />
                               <span className="truncate">{item}</span>

@@ -1,1 +1,0 @@
-import{s as o}from"./app-CUMKkQm2.js";const e={index:()=>o("control-room.incentives.index"),entries:()=>o("control-room.incentives.entries"),supervisor:()=>o("control-room.incentives.supervisor"),myBalance:()=>o("control-room.incentives.my-balance"),supervisorBalances:()=>o("control-room.incentives.supervisor-balances.index")};export{e as i};

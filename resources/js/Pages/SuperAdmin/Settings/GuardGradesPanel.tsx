@@ -6,7 +6,6 @@ export type GuardGrade = {
   code: string;
   name: string;
   description?: string | null;
-  base_salary?: number | string;
   overtime_multiplier?: number | string | null;
   allowances?: unknown;
   absence_deduction_per_day?: number | string | null;
@@ -50,13 +49,16 @@ export default function GuardGradesPanel({
             Add Grade
           </button>
         </div>
+        <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+          Guard grades describe staff classification. Payroll monthly rates are managed by Finance payroll groups,
+          with individual pay-profile salaries used only as overrides.
+        </p>
         <div className="overflow-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-gray-600 dark:text-gray-300">
                 <th className="px-2 py-2">Code</th>
                 <th className="px-2 py-2">Name</th>
-                <th className="px-2 py-2">Base Salary</th>
                 <th className="px-2 py-2">OT</th>
                 <th className="px-2 py-2">Absence</th>
                 <th className="px-2 py-2">Actions</th>
@@ -67,7 +69,6 @@ export default function GuardGradesPanel({
                 <tr key={grade.id} className="text-gray-900 dark:text-gray-100">
                   <td className="px-2 py-2">{grade.code}</td>
                   <td className="px-2 py-2">{grade.name}</td>
-                  <td className="px-2 py-2">{Number(grade.base_salary ?? 0).toFixed(2)}</td>
                   <td className="px-2 py-2">{Number(grade.overtime_multiplier ?? 1.5).toFixed(2)}</td>
                   <td className="px-2 py-2">{Number(grade.absence_deduction_per_day ?? 0).toFixed(2)}</td>
                   <td className="px-2 py-2 space-x-2">
@@ -128,17 +129,6 @@ export default function GuardGradesPanel({
                 rows={2}
                 value={gradeForm.description ?? ''}
                 onChange={(event) => setGradeForm((form) => ({ ...form, description: event.target.value }))}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Base Salary</label>
-              <input
-                type="number"
-                step="0.01"
-                className="mt-1 w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-                value={Number(gradeForm.base_salary ?? 0)}
-                onChange={(event) => setGradeForm((form) => ({ ...form, base_salary: Number(event.target.value) }))}
-                required
               />
             </div>
             <div>

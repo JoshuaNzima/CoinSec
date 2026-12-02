@@ -175,6 +175,18 @@ class Attendance extends Model
 
     }
 
+    /**
+     * Statuses that mean the guard was at work. A guard marked present counts even
+     * with no check-in time: auto-present and supervisor-marked rows never get one,
+     * so counting only rows with a `check_in_time` hid exactly those guards.
+     */
+    public const ATTENDED_STATUSES = ['present', 'late'];
+
+    public function scopeAttended($query)
+    {
+        return $query->whereIn($this->qualifyColumn('status'), self::ATTENDED_STATUSES);
+    }
+
     public function scopeToday($query)
     {
         return $query->whereDate('date', today());

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { Card } from '@/Components/ui/card';
@@ -34,19 +34,11 @@ interface Props {
     staff_absence_deduction_per_day?: number;
     overtime_multiplier_default?: number;
   };
-  payrollGroups: Record<string, { label: string; base_salary: number; is_position: boolean }>;
   invoiceDefaults: {
     default_tax_percentage?: number;
     payment_terms_days?: number;
   };
   gateway: GatewayConfig;
-}
-
-interface PayrollGroupFormItem {
-  key: string | null;
-  label: string;
-  base_salary: number;
-  is_position: boolean;
 }
 
 const StatusBadge: React.FC<{ ok: boolean; okLabel: string; koLabel: string }> = ({ ok, okLabel, koLabel }) => (
@@ -72,7 +64,6 @@ export default function FinanceSettings({
   auth,
   gateway,
   payrollDefaults,
-  payrollGroups,
   invoiceDefaults,
 }: Props) {
   const [copied, setCopied] = useState(false);
@@ -85,15 +76,6 @@ export default function FinanceSettings({
     default_tax_percentage: Number(invoiceDefaults.default_tax_percentage ?? 0),
     payment_terms_days: Number(invoiceDefaults.payment_terms_days ?? 30),
   });
-  const payrollGroupsForm = useForm<{ groups: PayrollGroupFormItem[] }>({
-    groups: Object.entries(payrollGroups).map(([key, group]) => ({
-      key,
-      label: group.label,
-      base_salary: Number(group.base_salary),
-      is_position: Boolean(group.is_position),
-    })),
-  });
-
   const copyWebhook = async () => {
     if (!gateway.webhook_url) return;
     try {
@@ -117,7 +99,7 @@ export default function FinanceSettings({
       <PageContainer>
         <PageHeader
           title="Finance settings"
-          description="Manage payroll groups, base salaries, payroll defaults, and payment gateway configuration."
+          description="Manage payroll processing defaults, invoice settings, and payment gateway configuration."
         />
 
         <Card className="p-6 dark:bg-gray-800 dark:border-gray-700">
@@ -193,131 +175,6 @@ export default function FinanceSettings({
                 className="rounded-md bg-coin-700 px-4 py-2 text-sm font-medium text-white hover:bg-coin-800 disabled:opacity-60"
               >
                 {payrollForm.processing ? 'Saving…' : 'Save payroll defaults'}
-              </button>
-            </div>
-          </form>
-        </Card>
-
-        <Card className="p-6 dark:bg-gray-800 dark:border-gray-700">
-          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Payable groups and base salaries</h2>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Set the default monthly salary for each group. Individual payee salaries override these defaults; active
-                payees without an individual salary use the group default in payroll. Mark groups that should also
-                appear as guard positions; this classification is separate from each guard&apos;s payroll group.
-              </p>
-            </div>
-            <Link
-              href={safeRoute('finance.payroll.profiles')}
-              className="inline-flex min-h-10 items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700"
-            >
-              Manage individual salaries
-            </Link>
-          </div>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              payrollGroupsForm.post(safeRoute('finance.settings.payroll-groups'), { preserveScroll: true });
-            }}
-            className="space-y-4"
-          >
-            {payrollGroupsForm.data.groups.map((group, index) => {
-              const rowErrors = Object.entries(payrollGroupsForm.errors)
-                .filter(([key]) => key.startsWith(`groups.${index}.`))
-                .map(([, message]) => message);
-
-              return (
-                <div key={group.key ?? `new-${index}`} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Group name
-                    <input
-                      type="text"
-                      required
-                      maxLength={120}
-                      value={group.label}
-                      onChange={(event) => {
-                        const groups = [...payrollGroupsForm.data.groups];
-                        groups[index] = { ...group, label: event.target.value };
-                        payrollGroupsForm.setData('groups', groups);
-                      }}
-                      className="mt-1 w-full rounded-md border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-                    />
-                  </label>
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Monthly base salary (MWK)
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      required
-                      value={group.base_salary}
-                      onChange={(event) => {
-                        const groups = [...payrollGroupsForm.data.groups];
-                        groups[index] = { ...group, base_salary: Number(event.target.value) };
-                        payrollGroupsForm.setData('groups', groups);
-                      }}
-                      className="mt-1 w-full rounded-md border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-                    />
-                  </label>
-                  <label className="flex items-center gap-2 self-end pb-2 text-sm text-gray-700 dark:text-gray-300">
-                    <input
-                      type="checkbox"
-                      checked={group.is_position}
-                      onChange={(event) => {
-                        const groups = [...payrollGroupsForm.data.groups];
-                        groups[index] = { ...group, is_position: event.target.checked };
-                        payrollGroupsForm.setData('groups', groups);
-                      }}
-                      className="rounded border-gray-300 text-coin-700 focus:ring-coin-600 dark:border-gray-700 dark:bg-gray-900"
-                    />
-                    Use as guard position
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      payrollGroupsForm.setData(
-                        'groups',
-                        payrollGroupsForm.data.groups.filter((_, groupIndex) => groupIndex !== index),
-                      )
-                    }
-                    disabled={payrollGroupsForm.data.groups.length <= 1}
-                    className="self-end rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700"
-                  >
-                    Remove
-                  </button>
-                  {rowErrors.length > 0 && (
-                    <p className="sm:col-span-3 text-xs text-red-600 dark:text-red-400">{rowErrors.join(' ')}</p>
-                  )}
-                </div>
-              );
-            })}
-            {Object.entries(payrollGroupsForm.errors)
-              .filter(([key]) => key === 'groups')
-              .map(([key, message]) => (
-                <p key={key} className="text-sm text-red-600 dark:text-red-400">
-                  {message}
-                </p>
-              ))}
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  payrollGroupsForm.setData('groups', [
-                    ...payrollGroupsForm.data.groups,
-                    { key: null, label: '', base_salary: 0, is_position: false },
-                  ])
-                }
-                className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700"
-              >
-                Add payable group
-              </button>
-              <button
-                type="submit"
-                disabled={payrollGroupsForm.processing}
-                className="rounded-md bg-coin-700 px-4 py-2 text-sm font-medium text-white hover:bg-coin-800 disabled:opacity-60"
-              >
-                {payrollGroupsForm.processing ? 'Saving…' : 'Save groups and salaries'}
               </button>
             </div>
           </form>

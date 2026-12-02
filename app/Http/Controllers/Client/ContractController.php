@@ -165,7 +165,7 @@ class ContractController extends Controller
      *                     what the client sees online.
      * Custom PDFs       → the original uploaded file is served.
      */
-    public function download(Request $request, ClientContract $contract, ?ContractPdfService $pdfService = null): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    public function download(Request $request, ClientContract $contract, ?ContractPdfService $pdfService = null): \Symfony\Component\HttpFoundation\Response
     {
         $this->authorizeAccess($request, $contract);
 
@@ -203,7 +203,7 @@ class ContractController extends Controller
     /**
      * Stream the contract PDF inline (used by the review modal iframe).
      */
-    public function view(Request $request, ClientContract $contract, ?ContractPdfService $pdfService = null): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    public function view(Request $request, ClientContract $contract, ?ContractPdfService $pdfService = null): \Symfony\Component\HttpFoundation\Response
     {
         $this->authorizeAccess($request, $contract);
 

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
+import { Pagination } from '@/Components/ui/Pagination';
 import PageHeader from '@/Components/ui/page-header';
 import EmptyState from '@/Components/ui/empty-state';
 import IconMapper from '@/Components/IconMapper';
@@ -12,9 +13,9 @@ import PatternCard from './components/PatternCard';
 import PatternFormDialog from './components/PatternFormDialog';
 import MaterialiseDialog from './components/MaterialiseDialog';
 import RelieverSiteSetup from './components/RelieverSiteSetup';
+import ShiftTimesSetup from './components/ShiftTimesSetup';
 import { patternRoutes } from './patternRoutes';
 import { formatPatternDate, offDayLabel } from './patternDisplay';
-import { shiftRoutes } from './shiftRoutes';
 import type { PageProps } from '@/types';
 import type {
   PatternGuardOption,
@@ -25,6 +26,9 @@ import type {
   PatternZoneOption,
   ShiftPatternRow,
 } from './patternTypes';
+
+const PATTERN_PAGE_SIZE = 25;
+const STANDBY_PAGE_SIZE = 50;
 
 /** The payload `ControlRoom\GuardShiftPatternController::index` renders this page with. */
 interface PatternsIndexData {
@@ -40,6 +44,7 @@ interface PatternsIndexData {
   /** The weekday vocabulary, 0 = Sunday .. 6 = Saturday. */
   weekdays?: string[];
   filters?: PatternServerFilters;
+  canManageSetup?: boolean;
 }
 
 type PatternsPageProps = PageProps & PatternsIndexData;
@@ -78,6 +83,7 @@ export default function Patterns() {
     sites = [],
     zones = [],
     filters = {},
+    canManageSetup = false,
     flash,
   } = usePage<PatternsPageProps>().props;
 
@@ -85,6 +91,9 @@ export default function Patterns() {
 
   const [zoneId, setZoneId] = useState<number | ''>(filters.zone_id ?? '');
   const [search, setSearch] = useState<string>(filters.search ?? '');
+  const [patternPage, setPatternPage] = useState(1);
+  const [standbySearch, setStandbySearch] = useState('');
+  const [standbyPage, setStandbyPage] = useState(1);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingPattern, setEditingPattern] = useState<ShiftPatternRow | null>(null);
@@ -94,7 +103,25 @@ export default function Patterns() {
   const [pendingDelete, setPendingDelete] = useState<ShiftPatternRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const patternLastPage = Math.max(1, Math.ceil(patterns.length / PATTERN_PAGE_SIZE));
+  const currentPatternPage = Math.min(patternPage, patternLastPage);
+  const visiblePatterns = patterns.slice(
+    (currentPatternPage - 1) * PATTERN_PAGE_SIZE,
+    currentPatternPage * PATTERN_PAGE_SIZE,
+  );
+  const normalizedStandbySearch = standbySearch.trim().toLocaleLowerCase();
+  const filteredStandbyGuards = standbyGuards.filter((guard) =>
+    `${guard.name} ${guard.employee_id ?? ''}`.toLocaleLowerCase().includes(normalizedStandbySearch),
+  );
+  const standbyLastPage = Math.max(1, Math.ceil(filteredStandbyGuards.length / STANDBY_PAGE_SIZE));
+  const currentStandbyPage = Math.min(standbyPage, standbyLastPage);
+  const visibleStandbyGuards = filteredStandbyGuards.slice(
+    (currentStandbyPage - 1) * STANDBY_PAGE_SIZE,
+    currentStandbyPage * STANDBY_PAGE_SIZE,
+  );
+
   const applyFilters = () => {
+    setPatternPage(1);
     const params: Record<string, string> = {};
     if (zoneId) params.zone_id = String(zoneId);
     if (search.trim() !== '') params.search = search.trim();
@@ -104,6 +131,7 @@ export default function Patterns() {
   const resetFilters = () => {
     setZoneId('');
     setSearch('');
+    setPatternPage(1);
     router.get(patternRoutes.index(), {}, { preserveScroll: true, preserveState: true, replace: true });
   };
 
@@ -138,23 +166,21 @@ export default function Patterns() {
       <div className="space-y-4">
         <PageHeader
           title="Shift Setup"
-          description="Set shift times, choose one shift and a weekly off day for each permanent guard, then assign up to six sites to each reliever."
+          description="Set a shift time and weekly off day for each permanent guard, then assign a day or night shift time and up to six sites to each reliever."
           actions={
             <div className="flex flex-wrap gap-2">
-              <Button asChild variant="outline">
-                <Link href={shiftRoutes.index()}>
-                  <IconMapper name="Clock" size={16} className="mr-2" />
-                  Shift times
-                </Link>
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setMaterialiseOpen(true)}>
-                <IconMapper name="CalendarCog" size={16} className="mr-2" />
-                Build roster now
-              </Button>
-              <Button type="button" onClick={openCreate}>
-                <IconMapper name="Plus" size={16} className="mr-2" />
-                Set guard schedule
-              </Button>
+              {canManageSetup && (
+                <>
+                  <Button type="button" variant="outline" onClick={() => setMaterialiseOpen(true)}>
+                    <IconMapper name="CalendarCog" size={16} className="mr-2" />
+                    Build roster now
+                  </Button>
+                  <Button type="button" onClick={openCreate}>
+                    <IconMapper name="Plus" size={16} className="mr-2" />
+                    Set guard schedule
+                  </Button>
+                </>
+              )}
             </div>
           }
         />
@@ -165,6 +191,8 @@ export default function Patterns() {
             {flashSuccess}
           </div>
         )}
+
+        <ShiftTimesSetup templates={shiftTemplates} canManage={canManageSetup} />
 
         <PatternSummaryStats patterns={patterns} />
 
@@ -233,24 +261,35 @@ export default function Patterns() {
                   {hasFilters ? ' matching the current filters' : ''}
                 </p>
               </div>
-              <Button type="button" onClick={openCreate} className="text-sm">
-                <IconMapper name="Plus" size={14} className="mr-1.5" />
-                Set schedule
-              </Button>
+              {canManageSetup && (
+                <Button type="button" onClick={openCreate} className="text-sm">
+                  <IconMapper name="Plus" size={14} className="mr-1.5" />
+                  Set schedule
+                </Button>
+              )}
             </div>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="space-y-2">
-              {patterns.map((pattern) => (
+              {visiblePatterns.map((pattern) => (
                 <PatternCard
                   key={pattern.id}
                   pattern={pattern}
                   offDayLabel={offDayLabel(pattern.default_off_day)}
+                  canManage={canManageSetup}
                   onEdit={openEdit}
                   onDelete={setPendingDelete}
                 />
               ))}
             </div>
+
+            <Pagination
+              currentPage={currentPatternPage}
+              lastPage={patternLastPage}
+              total={patterns.length}
+              perPage={PATTERN_PAGE_SIZE}
+              onPageChange={setPatternPage}
+            />
 
             {patterns.length === 0 && (
               <EmptyState
@@ -259,7 +298,9 @@ export default function Patterns() {
                 description={
                   hasFilters
                     ? 'Clear the filters to see every pattern.'
-                    : 'Set a guard\u2019s first pattern and the roster will build itself from it.'
+                    : canManageSetup
+                      ? 'Set a guard\u2019s first pattern and the roster will build itself from it.'
+                      : 'No guard schedules match this list yet.'
                 }
                 icon={<IconMapper name="Repeat" size={28} />}
                 action={
@@ -267,18 +308,18 @@ export default function Patterns() {
                     <Button type="button" variant="outline" onClick={resetFilters}>
                       Clear filters
                     </Button>
-                  ) : (
+                  ) : canManageSetup ? (
                     <Button type="button" onClick={openCreate}>
                       <IconMapper name="Plus" size={16} className="mr-2" />
                       Set schedule
                     </Button>
-                  )
+                  ) : null
                 }
               />
             )}
           </CardContent>
         </Card>
-      <PatternFormDialog
+      {canManageSetup && <PatternFormDialog
         open={formOpen}
         onClose={() => {
           setFormOpen(false);
@@ -288,9 +329,15 @@ export default function Patterns() {
         guards={guards}
         assignedGuardIds={assignedGuardIds}
         shiftTemplates={shiftTemplates}
-      />
+      />}
 
-      <RelieverSiteSetup relievers={relievers} sites={sites} bundles={reliefBundles} />
+      <RelieverSiteSetup
+        relievers={relievers}
+        sites={sites}
+        bundles={reliefBundles}
+        shiftTemplates={shiftTemplates}
+        canManage={canManageSetup}
+      />
 
       <Card>
         <CardHeader>
@@ -300,9 +347,30 @@ export default function Patterns() {
           <p className="mb-3 text-sm text-gray-600 dark:text-gray-400">
             Standby guards have no standing shift. Assign them when covering an absence or filling a permanent posting.
           </p>
-          {standbyGuards.length > 0 ? (
+          {standbyGuards.length > 0 && (
+            <div className="mb-3">
+              <label htmlFor="standby-guard-search" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Find standby guard
+              </label>
+              <input
+                id="standby-guard-search"
+                type="search"
+                value={standbySearch}
+                onChange={(event) => {
+                  setStandbySearch(event.target.value);
+                  setStandbyPage(1);
+                }}
+                placeholder="Search by name or employee ID"
+                className="w-full rounded-md border border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+              />
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400" aria-live="polite">
+                {filteredStandbyGuards.length} of {standbyGuards.length} active standby guards
+              </p>
+            </div>
+          )}
+          {visibleStandbyGuards.length > 0 ? (
             <div className="flex flex-wrap gap-2">
-              {standbyGuards.map((guard) => (
+              {visibleStandbyGuards.map((guard) => (
                 <span
                   key={guard.id}
                   className="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200"
@@ -311,22 +379,31 @@ export default function Patterns() {
                 </span>
               ))}
             </div>
-          ) : (
+          ) : standbyGuards.length === 0 ? (
             <p className="text-sm text-gray-500 dark:text-gray-400">No active standby guards.</p>
+          ) : (
+            <p className="text-sm text-gray-500 dark:text-gray-400">No standby guards match your search.</p>
           )}
+          <Pagination
+            currentPage={currentStandbyPage}
+            lastPage={standbyLastPage}
+            total={filteredStandbyGuards.length}
+            perPage={STANDBY_PAGE_SIZE}
+            onPageChange={setStandbyPage}
+          />
         </CardContent>
       </Card>
       </div>
 
-      <MaterialiseDialog
+      {canManageSetup && <MaterialiseDialog
         open={materialiseOpen}
         onClose={() => setMaterialiseOpen(false)}
         zones={zones}
         defaultFrom={today()}
         defaultTo={todayPlus(13)}
-      />
+      />}
 
-      <ConfirmDialog
+      {canManageSetup && <ConfirmDialog
         open={pendingDelete !== null}
         onOpenChange={(next) => {
           if (!next) setPendingDelete(null);
@@ -340,7 +417,7 @@ export default function Patterns() {
         confirmLabel="Remove pattern"
         processing={deleting}
         onConfirm={confirmDelete}
-      />
+      />}
     </AuthenticatedLayout>
   );
 }

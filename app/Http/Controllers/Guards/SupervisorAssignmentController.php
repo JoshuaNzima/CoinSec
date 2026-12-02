@@ -99,7 +99,7 @@ class SupervisorAssignmentController extends Controller
         $assignment = GuardAssignment::findOrFail($assignmentId);
         
         // Verify guard belongs to this supervisor
-        if ($assignment->guard->supervisor_id !== Auth::id()) {
+        if ($assignment->assignedGuard?->supervisor_id !== Auth::id()) {
             return back()->with('error', 'Unauthorized action.');
         }
 

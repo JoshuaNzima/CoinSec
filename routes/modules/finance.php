@@ -55,8 +55,6 @@ Route::prefix('finance')->name('finance.')->group(function () {
                         ->name('settings');
                     Route::post('settings/payroll-defaults', [FinanceSettingsController::class, 'updatePayrollDefaults'])
                         ->name('settings.payroll-defaults');
-                    Route::post('settings/payroll-groups', [FinanceSettingsController::class, 'updatePayrollGroups'])
-                        ->name('settings.payroll-groups');
                     Route::post('settings/invoice-defaults', [FinanceSettingsController::class, 'updateInvoiceDefaults'])
                         ->name('settings.invoice-defaults');
                 });
@@ -121,9 +119,6 @@ Route::prefix('finance')->name('finance.')->group(function () {
             Route::get('payroll', [PayrollRunController::class, 'index'])->name('payroll.index');
             Route::middleware(['role:super_admin|finance_officer|accountant|finance|accounting|finance_manager'])->group(function () {
                 Route::get('payroll/profiles', [PayrollRunController::class, 'profiles'])->name('payroll.profiles');
-                Route::put('payroll/profiles/{payeeType}/{payeeId}', [PayrollRunController::class, 'updateProfile'])
-                    ->whereIn('payeeType', ['guard', 'user'])
-                    ->name('payroll.profiles.update');
                 Route::get('payroll/{payroll}/pdf', [PayrollRunController::class, 'export'])->name('payroll.export');
             });
             Route::get('payroll/create', [PayrollRunController::class, 'create'])->name('payroll.create');

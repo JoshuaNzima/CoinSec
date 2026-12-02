@@ -41,11 +41,11 @@ class MedicalSchemeController extends Controller
             ])
             ->withQueryString();
 
-        $memberships = HrMedicalMembership::with(['scheme:id,name','guard:id,name,employee_id'])
+        $memberships = HrMedicalMembership::with(['scheme:id,name','guardRelation:id,name,employee_id'])
             ->when($filterSchemeId > 0, fn($q) => $q->where('hr_medical_scheme_id', $filterSchemeId))
             ->when($memberStatus !== '', fn($q) => $q->where('status', $memberStatus))
             ->when($memberSearch !== '', function ($q) use ($memberSearch) {
-                $q->whereHas('guard', function ($qq) use ($memberSearch) {
+                $q->whereHas('guardRelation', function ($qq) use ($memberSearch) {
                     $qq->where('name', 'like', "%$memberSearch%")
                        ->orWhere('employee_id', 'like', "%$memberSearch%");
                 });
@@ -60,7 +60,7 @@ class MedicalSchemeController extends Controller
                     'start_date' => optional($m->start_date)->toDateString(),
                     'end_date' => optional($m->end_date)->toDateString(),
                     'scheme' => $m->scheme ? [ 'id' => $m->scheme->id, 'name' => $m->scheme->name ] : null,
-                    'guard' => $m->guard ? [ 'id' => $m->guard->id, 'name' => $m->guard->name, 'employee_id' => $m->guard->employee_id ] : null,
+                    'guard' => $m->guardRelation ? [ 'id' => $m->guardRelation->id, 'name' => $m->guardRelation->name, 'employee_id' => $m->guardRelation->employee_id ] : null,
                     'created_at' => optional($m->created_at)->toDateTimeString(),
                 ];
             })
@@ -132,10 +132,10 @@ class MedicalSchemeController extends Controller
                 $recipients = User::role('super_admin')->get();
             }
             if ($recipients->isNotEmpty()) {
-                $membership->loadMissing(['scheme:id,name','guard:id,name,employee_id']);
+                $membership->loadMissing(['scheme:id,name','guardRelation:id,name,employee_id']);
                 $payload = [
                     'title' => 'New Medical Membership',
-                    'message' => sprintf('%s enrolled to %s', optional($membership->guard)->name ?? 'Guard', optional($membership->scheme)->name ?? 'Scheme'),
+                    'message' => sprintf('%s enrolled to %s', optional($membership->guardRelation)->name ?? 'Guard', optional($membership->scheme)->name ?? 'Scheme'),
                     'url' => route('hr.medical.index'),
                 ];
                 Notification::send($recipients, new GenericDbNotification($payload));
@@ -162,10 +162,10 @@ class MedicalSchemeController extends Controller
                 $recipients = User::role('super_admin')->get();
             }
             if ($recipients->isNotEmpty()) {
-                $membership->loadMissing(['scheme:id,name','guard:id,name,employee_id']);
+                $membership->loadMissing(['scheme:id,name','guardRelation:id,name,employee_id']);
                 $payload = [
                     'title' => 'Medical Membership Updated',
-                    'message' => sprintf('%s membership on %s updated', optional($membership->guard)->name ?? 'Guard', optional($membership->scheme)->name ?? 'Scheme'),
+                    'message' => sprintf('%s membership on %s updated', optional($membership->guardRelation)->name ?? 'Guard', optional($membership->scheme)->name ?? 'Scheme'),
                     'url' => route('hr.medical.index'),
                 ];
                 Notification::send($recipients, new GenericDbNotification($payload));
@@ -186,11 +186,11 @@ class MedicalSchemeController extends Controller
         $memberStatus = (string) $request->query('member_status', '');
         $memberSearch = (string) $request->query('member_search', '');
 
-        $items = HrMedicalMembership::with(['scheme:id,name','guard:id,name,employee_id'])
+        $items = HrMedicalMembership::with(['scheme:id,name','guardRelation:id,name,employee_id'])
             ->when($filterSchemeId > 0, fn($q) => $q->where('hr_medical_scheme_id', $filterSchemeId))
             ->when($memberStatus !== '', fn($q) => $q->where('status', $memberStatus))
             ->when($memberSearch !== '', function ($q) use ($memberSearch) {
-                $q->whereHas('guard', function ($qq) use ($memberSearch) {
+                $q->whereHas('guardRelation', function ($qq) use ($memberSearch) {
                     $qq->where('name', 'like', "%$memberSearch%")
                        ->orWhere('employee_id', 'like', "%$memberSearch%");
                 });
@@ -205,8 +205,8 @@ class MedicalSchemeController extends Controller
             $rows[] = [
                 $m->id,
                 optional($m->scheme)->name,
-                optional($m->guard)->employee_id,
-                optional($m->guard)->name,
+                optional($m->guardRelation)->employee_id,
+                optional($m->guardRelation)->name,
                 $m->member_no,
                 $m->status,
                 optional($m->start_date)->toDateString(),

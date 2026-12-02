@@ -1,40 +1,59 @@
 import { safeRoute } from '@/utils/route';
 import React from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import IconMapper from '@/Components/IconMapper';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
+import SuperAdminActionCard from '@/Pages/SuperAdmin/SuperAdminActionCard';
 
 export default function AssetsIndex() {
   const cards = [
-    { title: 'Manage Assets', icon: 'Wrench', href: safeRoute('superadmin.assets.manage') },
-    { title: 'Vehicles', icon: 'Car', href: safeRoute('assets.vehicles.index') },
-    { title: 'Equipment', icon: 'Package', href: safeRoute('assets.equipment.index') },
-    { title: 'Handovers', icon: 'Hand', href: safeRoute('assets.handovers.index') },
-    { title: 'Settings', icon: 'Settings', href: safeRoute('superadmin.settings') },
+    {
+      title: 'Manage Assets',
+      description: 'Open the asset operations workspace.',
+      iconName: 'Wrench',
+      href: safeRoute('superadmin.assets.manage'),
+    },
+    {
+      title: 'Vehicles',
+      description: 'Review and manage the vehicle fleet.',
+      iconName: 'Car',
+      href: safeRoute('assets.vehicles.index'),
+    },
+    {
+      title: 'Equipment',
+      description: 'Browse tracked equipment and inventory.',
+      iconName: 'Package',
+      href: safeRoute('assets.equipment.index'),
+    },
+    {
+      title: 'Handovers',
+      description: 'Review equipment and vehicle handovers.',
+      iconName: 'Hand',
+      href: safeRoute('assets.handovers.index'),
+    },
+    {
+      title: 'Settings',
+      description: 'Configure system-wide asset defaults.',
+      iconName: 'Settings',
+      href: safeRoute('superadmin.settings'),
+    },
   ];
 
   return (
     <AuthenticatedLayout header="Assets">
       <Head title="Super Admin • Assets" />
       <PageContainer>
-        <PageHeader title={'Assets'} />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Assets</h1>
-          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">Super Admin assets oversight</p>
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+          <SuperAdminPageHeader
+            title="Asset Management"
+            description="Fleet, equipment and handover operations in one place."
+            iconName="Boxes"
+            eyebrow="OPERATIONS"
+          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {cards.map((c, i) => (
-              <Link
-                key={i}
-                href={c.href}
-                className="rounded-xl border dark:border-gray-700 p-4 bg-white dark:bg-gray-800 hover:border-coin-600 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <IconMapper name={c.icon} size={22} className="text-coin-700" />
-                  <div className="text-gray-900 dark:text-gray-100 font-medium">{c.title}</div>
-                </div>
-              </Link>
+              <SuperAdminActionCard key={i} {...c} />
             ))}
           </div>
         </div>

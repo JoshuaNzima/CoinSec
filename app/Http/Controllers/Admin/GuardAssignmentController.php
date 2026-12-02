@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Guards\Guard;
 use App\Models\User;
+use App\Services\Roster\GuardScheduleService;
+use App\Services\Roster\SupervisionBinding;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Validation\Rule;
@@ -48,8 +50,9 @@ class GuardAssignmentController extends Controller
             return back()->with('error', 'Selected user is not a supervisor.');
         }
 
-        Guard::whereIn('id', $validated['guard_ids'])
-            ->update(['supervisor_id' => $validated['supervisor_id']]);
+        // Sets the supervisor account AND, when the account belongs to a supervisor or
+        // sergeant guard, the reporting line, so the two never disagree.
+        app(SupervisionBinding::class)->assignToAccount($supervisor, $validated['guard_ids']);
 
         $count = count($validated['guard_ids']);
         
@@ -65,8 +68,7 @@ class GuardAssignmentController extends Controller
             'guard_ids.*' => 'exists:guards,id',
         ]);
 
-        Guard::whereIn('id', $validated['guard_ids'])
-            ->update(['supervisor_id' => null]);
+        app(SupervisionBinding::class)->unassign($validated['guard_ids']);
 
         $count = count($validated['guard_ids']);
         
@@ -108,7 +110,9 @@ class GuardAssignmentController extends Controller
             'is_active' => true,
         ]);
 
-        return back()->with('success', 'Guard assigned to site.');
+        $report = app(GuardScheduleService::class)->siteAssigned($guard, (int) $validated['client_site_id'], $validated['assignment_type'] ?? 'permanent', auth()->id());
+
+        return back()->with('success', 'Guard assigned to site.'.($report ? ' Roster updated: '.$report->summary() : ''));
     }
 
     public function unassignFromSite(Request $request): \Illuminate\Http\RedirectResponse
@@ -123,6 +127,8 @@ class GuardAssignmentController extends Controller
             ->whereNull('end_date')
             ->update(['end_date' => now()->toDateString(), 'is_active' => false]);
 
-        return back()->with('success', 'Guard unassigned from site.');
+        $report = app(GuardScheduleService::class)->siteUnassigned(Guard::findOrFail($validated['guard_id']));
+
+        return back()->with('success', 'Guard unassigned from site.'.($report ? ' Roster updated: '.$report->summary() : ''));
     }
 }

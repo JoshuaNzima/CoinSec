@@ -4,6 +4,7 @@ import Modal from '@/Components/Modal';
 import IconMapper from '@/Components/IconMapper';
 import { patternRoutes } from '../patternRoutes';
 import { PATTERN_WEEKDAYS } from '../patternDisplay';
+import GuardOptionPicker from './GuardOptionPicker';
 import type {
   PatternFormData,
   PatternGuardOption,
@@ -28,7 +29,6 @@ function formDataFrom(pattern: ShiftPatternRow | null): PatternFormData {
       guard_id: '',
       schedule_shift_id: '',
       client_site_id: '',
-      off_day_mode: 'weekly',
       default_off_day: '',
       shift_type: 'day',
       effective_from: new Date().toISOString().substring(0, 10),
@@ -41,24 +41,22 @@ function formDataFrom(pattern: ShiftPatternRow | null): PatternFormData {
   return {
     guard_id: pattern.guard_id,
     schedule_shift_id: pattern.schedule_shift_id ?? '',
-    client_site_id: '',
-    off_day_mode: 'weekly',
+    client_site_id: pattern.client_site_id ?? '',
     default_off_day: pattern.default_off_day ?? '',
-    shift_type: 'day',
+    shift_type: pattern.shift_type,
     effective_from: pattern.effective_from?.substring(0, 10) ?? '',
-    effective_to: '',
-    is_active: true,
-    notes: '',
+    effective_to: pattern.effective_to?.substring(0, 10) ?? '',
+    is_active: pattern.is_active,
+    notes: pattern.notes ?? '',
   };
 }
 
 /**
- * Set or edit one guard's standing shift pattern and recurring off-day mode.
+ * Set or edit one guard's standing shift pattern and recurring weekly off day.
  *
  * Creating and editing share this dialog because they share every field and
- * every rule; only the verb and the endpoint differ. The dialog can preserve
- * the guard's assigned rota template or explicitly replace it with one weekly
- * off day, while the roster planner continues to manage date-specific changes.
+ * every rule; only the verb and the endpoint differ. Saving always applies the
+ * selected weekly off day and clears the old rota-template assignment.
  */
 export default function PatternFormDialog({
   open,
@@ -85,9 +83,10 @@ export default function PatternFormDialog({
 
   const selectedGuard = guards.find((guard) => guard.id === Number(data.guard_id));
   const selectedTemplate = shiftTemplates.find((template) => template.id === Number(data.schedule_shift_id));
+  const assignedGuardIdSet = new Set(assignedGuardIds);
   const selectableGuards = pattern
     ? guards
-    : guards.filter((guard) => !assignedGuardIds.includes(guard.id));
+    : guards.filter((guard) => !assignedGuardIdSet.has(guard.id));
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -129,31 +128,22 @@ export default function PatternFormDialog({
       <div className="bg-white px-6 py-4 dark:bg-gray-900">
         <form className="grid grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={submit}>
           <div className="sm:col-span-2">
-            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100">Guard</label>
-            <select
-              className="w-full rounded-md border border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+            <GuardOptionPicker
+              key={open ? 'permanent-picker-open' : 'permanent-picker-closed'}
+              id="permanent-guard"
+              label="Permanent guard"
+              options={selectableGuards}
               value={data.guard_id}
-              onChange={(event) => {
-                const guardId = event.target.value ? Number(event.target.value) : '';
+              onChange={(guardId) => {
                 const guard = guards.find((option) => option.id === guardId);
                 setData({
                   ...data,
                   guard_id: guardId,
-                  off_day_mode: 'weekly',
                   default_off_day: guard?.default_off_day ?? '',
                 });
               }}
               disabled={processing}
-            >
-              <option value="">Select a guard</option>
-              {selectableGuards.map((guard) => (
-                <option key={guard.id} value={guard.id}>
-                  {guard.name}
-                  {guard.employee_id ? ` (${guard.employee_id})` : ''}
-                </option>
-              ))}
-              {selectableGuards.length === 0 && <option value="" disabled>No unassigned permanent guards</option>}
-            </select>
+            />
             {errors.guard_id && <p className="text-sm text-red-600">{errors.guard_id}</p>}
           </div>
 

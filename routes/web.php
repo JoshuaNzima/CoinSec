@@ -140,6 +140,7 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('sup
     Route::post('/maintenance/enable', [\App\Http\Controllers\SuperAdmin\DashboardController::class, 'enableMaintenance'])->name('maintenance.enable');
     Route::post('/maintenance/disable', [\App\Http\Controllers\SuperAdmin\DashboardController::class, 'disableMaintenance'])->name('maintenance.disable');
 	Route::post('/settings/attendance/methods', [\App\Http\Controllers\SuperAdmin\AttendanceSettingsController::class, 'update'])->name('attendance.methods.update');
+    Route::put('/settings/operations', [\App\Http\Controllers\SuperAdmin\AttendanceSettingsController::class, 'updateOperational'])->name('settings.operations.update');
     
     // QR Code Generation (SuperAdmin)
     Route::get('/qr-codes', [\App\Http\Controllers\SupervisorQRCodesController::class, 'index'])->name('qr-codes');
