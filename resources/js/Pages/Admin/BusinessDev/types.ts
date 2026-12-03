@@ -146,22 +146,13 @@ export interface EventInvoiceFields {
   billing_month: string;
 }
 // ===================================================================
-// Operations
+// Shared Business Development utilities
 // ===================================================================
 
-/** One row of the Ops page's site lookup. Mirrors `ClientController@sitesJson`. */
+/** One row of the site lookup. Mirrors `ClientController@sitesJson`. */
 export interface SiteLookupResult {
   id: number;
   name: string;
   /** The owning client's name, or null when the controller could not resolve it. */
   client_name: string | null;
-}
-
-/**
- * `BusinessDevController@ops`. Deliberately the same `summary` shape the
- * dashboard receives, because both actions read the one `summary()` helper -
- * a second KPI interface here is how the two screens would drift apart.
- */
-export interface BusinessDevOpsProps {
-  summary: EventSummary;
 }

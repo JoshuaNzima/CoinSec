@@ -4,6 +4,8 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PushNotificationSettings from '@/Components/Common/PushNotificationSettings';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Button } from '@/Components/ui/button';
 import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 
@@ -47,8 +49,11 @@ export default function AssetSettings({ auth, settings }: Props) {
         <PushNotificationSettings />
 
         <form onSubmit={onSubmit} className="space-y-4 sm:space-y-6">
-          <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Tagging</h2>
+          <Card>
+            <CardHeader>
+              <CardTitle>Asset identification and service</CardTitle>
+            </CardHeader>
+            <CardContent>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -59,7 +64,7 @@ export default function AssetSettings({ auth, settings }: Props) {
                   value={data.asset_tag_prefix}
                   onChange={(e) => setData('asset_tag_prefix', e.target.value)}
                 />
-                {errors.asset_tag_prefix && <p className="text-sm text-red-600 mt-1">{errors.asset_tag_prefix}</p>}
+                {errors.asset_tag_prefix && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.asset_tag_prefix}</p>}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -70,7 +75,7 @@ export default function AssetSettings({ auth, settings }: Props) {
                   value={data.vehicle_tag_prefix}
                   onChange={(e) => setData('vehicle_tag_prefix', e.target.value)}
                 />
-                {errors.vehicle_tag_prefix && <p className="text-sm text-red-600 mt-1">{errors.vehicle_tag_prefix}</p>}
+                {errors.vehicle_tag_prefix && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.vehicle_tag_prefix}</p>}
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -84,7 +89,7 @@ export default function AssetSettings({ auth, settings }: Props) {
                   onChange={(e) => setData('service_interval_days', Number(e.target.value) || 0)}
                 />
                 {errors.service_interval_days && (
-                  <p className="text-sm text-red-600 mt-1">{errors.service_interval_days}</p>
+                  <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.service_interval_days}</p>
                 )}
               </div>
               <div className="sm:col-span-2 flex items-center gap-3">
@@ -100,16 +105,13 @@ export default function AssetSettings({ auth, settings }: Props) {
                 </label>
               </div>
             </div>
-          </div>
+            </CardContent>
+          </Card>
 
           <div className="flex justify-end gap-3">
-            <button
-              type="submit"
-              disabled={processing}
-              className="w-full sm:w-auto px-4 py-2 rounded-md bg-coin-700 text-white hover:bg-coin-800 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:bg-coin-600 dark:hover:bg-coin-500 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-950"
-            >
-              Save Settings
-            </button>
+            <Button type="submit" disabled={processing}>
+              {processing ? 'Saving...' : 'Save settings'}
+            </Button>
           </div>
         </form>
       </PageContainer>

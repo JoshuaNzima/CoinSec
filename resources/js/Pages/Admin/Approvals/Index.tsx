@@ -8,9 +8,8 @@ import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import { EmptyState } from '@/Components/ui/empty-state';
 import { StatCard } from '@/Components/ui/StatCard';
-import { ActionTile } from '@/Components/ui/ActionTile';
 import IconMapper from '@/Components/IconMapper';
-import { PageContainer } from '@/Components/ui/page-container';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
 
@@ -154,12 +153,6 @@ export default function AdminApprovalsIndex({
     [budgets],
   );
 
-  const [currentTime, setCurrentTime] = useState(new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 60000);
-    return () => clearInterval(timer);
-  }, []);
-
   const statCards = useMemo(
     () => [
       {
@@ -194,93 +187,48 @@ export default function AdminApprovalsIndex({
     [pendingRequisitions, expiredRequisitions, budgetsArr, reqs],
   );
 
-  const quickActions = [
-    {
-      icon: <IconMapper name="RefreshCw" size={18} />,
-      title: 'Refresh',
-      description: 'Reload data',
-      color: 'bg-blue-600',
-      onClick: () => router.reload(),
-    },
-    {
-      icon: <IconMapper name="Filter" size={18} />,
-      title: 'Filters',
-      description: 'Advanced options',
-      color: 'bg-purple-600',
-      onClick: () => {},
-    },
-  ];
-
   return (
     <AuthenticatedLayout header="Approvals">
       <Head title="Approvals" />
       <PageContainer>
-        <PageHeader title={"Approvals"} />
+        <PageHeader
+          title="Approvals"
+          description="Review requisitions and budgets, and keep decisions moving."
+          actions={
+            <Button type="button" variant="outline" onClick={() => router.reload()}>
+              <IconMapper name="RefreshCw" size={16} className="mr-2" />
+              Refresh
+            </Button>
+          }
+        />
 
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-        {/* Hero Header */}
-        <div className="bg-gradient-to-br from-red-900 via-red-800 to-red-900 text-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-white/10 rounded-lg backdrop-blur-sm">
-                    <IconMapper name="CheckCircle" size={24} className="text-white" />
-                  </div>
-                  <div>
-                    <h1 className="text-2xl md:text-3xl font-bold">Approvals</h1>
-                    <p className="text-red-100 text-sm mt-0.5">Review requisitions and budgets</p>
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="text-right hidden sm:block">
-                  <p className="text-2xl font-mono font-semibold">
-                    {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                  <p className="text-red-200 text-xs">
-                    {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          {/* Stats Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
-            {statCards.map((stat, idx) => (
-              <StatCard key={idx} {...stat} />
+          <StatGrid columns={4}>
+            {statCards.map((stat) => (
+              <StatCard key={stat.title} {...stat} />
             ))}
-          </div>
-
-          {/* Quick Actions */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-            {quickActions.map((action, idx) => (
-              <ActionTile key={idx} {...action} />
-            ))}
-          </div>
+          </StatGrid>
 
           {/* Tabs */}
-          <div className="flex items-center gap-2 mb-6">
+          <div className="inline-flex max-w-full items-center gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'requisitions'}
               onClick={() => setTab('requisitions')}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${tab === 'requisitions' ? 'bg-red-600 text-white' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700'}`}
+              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${tab === 'requisitions' ? 'bg-coin-700 text-white shadow-sm dark:bg-coin-600' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'}`}
             >
-              <span className="flex items-center gap-2">
-                <IconMapper name="FileText" size={16} />
-                Requisitions
-              </span>
+              <IconMapper name="FileText" size={16} />
+              Requisitions
             </button>
             <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'budgets'}
               onClick={() => setTab('budgets')}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${tab === 'budgets' ? 'bg-red-600 text-white' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700'}`}
+              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${tab === 'budgets' ? 'bg-coin-700 text-white shadow-sm dark:bg-coin-600' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'}`}
             >
-              <span className="flex items-center gap-2">
-                <IconMapper name="Wallet" size={16} />
-                Budgets
-              </span>
+              <IconMapper name="Wallet" size={16} />
+              Budgets
             </button>
           </div>
 
@@ -299,7 +247,7 @@ export default function AdminApprovalsIndex({
                           { preserveState: true, replace: true },
                         )
                       }
-                      className={`px-3 py-1.5 rounded-full text-xs font-medium ${reqFilter === 'pending' ? 'bg-red-600 text-white' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'}`}
+                      className={`rounded-full px-3 py-1.5 text-xs font-medium ${reqFilter === 'pending' ? 'bg-coin-700 text-white dark:bg-coin-600' : 'text-gray-700 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-700'}`}
                     >
                       Pending
                     </button>
@@ -311,7 +259,7 @@ export default function AdminApprovalsIndex({
                           { preserveState: true, replace: true },
                         )
                       }
-                      className={`px-3 py-1.5 rounded-full text-xs font-medium ${reqFilter === 'expired' ? 'bg-gray-700 text-white dark:bg-gray-600' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'}`}
+                      className={`rounded-full px-3 py-1.5 text-xs font-medium ${reqFilter === 'expired' ? 'bg-gray-700 text-white dark:bg-gray-600' : 'text-gray-700 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-700'}`}
                     >
                       Expired
                     </button>
@@ -494,9 +442,6 @@ export default function AdminApprovalsIndex({
               </>
             )}
           </Card>
-        </div>
-      </div>
-
       <RequisitionViewModal open={reqOpen} requisitionId={reqId} onClose={() => setReqOpen(false)} />
     
       </PageContainer>

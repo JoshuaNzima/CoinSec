@@ -122,8 +122,6 @@ export function getAdminSections(ctx: LayoutContext): NavSection[] {
       collapsible: true,
       items: [
         { name: 'Business Development', href: safeRoute('admin.business-dev'), icon: <IconMapper name="BriefcaseBusiness" size={20} /> },
-        { name: 'Business Operations', href: safeRoute('admin.business-dev.ops'), icon: <IconMapper name="Activity" size={20} /> },
-        { name: 'Events', href: safeRoute('admin.business-dev.events.index'), icon: <IconMapper name="CalendarDays" size={20} /> },
         { name: 'Contracts', href: safeRoute('admin.business-dev.contracts.index'), icon: <IconMapper name="FileSignature" size={20} /> },
         { name: 'Commissions', href: safeRoute('admin.business-dev.commissions.index'), icon: <IconMapper name="BadgeDollarSign" size={20} /> },
         { name: 'Incentive Management', href: safeRoute('admin.business-dev.incentives.index'), icon: <IconMapper name="Award" size={20} /> },

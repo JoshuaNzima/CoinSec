@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import type { PageProps } from '@/types';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { safeRoute } from '@/utils/route';
 
 
 /** The stored defaults this page edits. */
@@ -60,7 +61,7 @@ export default function BusinessDevSettings() {
     e.preventDefault();
     // The form's own submit carries `data` with the type it was declared with,
     // so the payload never has to be loosened to reach the router.
-    post(route('admin.business-dev.settings.update'), { preserveScroll: true });
+    post(safeRoute('admin.business-dev.settings.update'), { preserveScroll: true });
   };
 
   const onSignatureSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -78,7 +79,7 @@ export default function BusinessDevSettings() {
 
   const onSubmitSignatory = (e: React.FormEvent) => {
     e.preventDefault();
-    router.post(route('admin.business-dev.settings.signatory.update'), signatoryForm.data, {
+    router.post(safeRoute('admin.business-dev.settings.signatory.update'), signatoryForm.data, {
       preserveScroll: true,
     });
   };
@@ -271,7 +272,7 @@ export default function BusinessDevSettings() {
                       ) : (
                         <img
                           src={
-                            route('admin.business-dev.settings.signature') +
+                            safeRoute('admin.business-dev.settings.signature') +
                             '?path=' +
                             encodeURIComponent(signatory.signature_path)
                           }

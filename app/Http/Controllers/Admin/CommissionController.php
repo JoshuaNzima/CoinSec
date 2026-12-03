@@ -9,11 +9,30 @@ use App\Models\Client;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CommissionController extends Controller
 {
+    private function eligibleCommissionUsers(): \Illuminate\Database\Eloquent\Collection
+    {
+        return User::select('id', 'name', 'email')
+            ->whereHas('roles', function ($query) {
+                $query->whereIn('name', [
+                    'supervisor',
+                    'sergeant',
+                    'sales',
+                    'admin',
+                    'business_dev',
+                    'business_development',
+                    'bdo',
+                ]);
+            })
+            ->orderBy('name')
+            ->get();
+    }
+
     public function index(Request $request): Response
     {
         $query = Commission::with(['client', 'splits.user', 'approver', 'payer'])
@@ -48,13 +67,7 @@ class CommissionController extends Controller
     public function create(Request $request): Response
     {
         $clients = Client::select('id', 'name')->orderBy('name')->get();
-        $users = User::select('id', 'name', 'email')
-            ->whereHas('roles', function($q) {
-                $q->whereIn('name', ['supervisor', 'sergeant', 'sales', 'admin']);
-            })
-            ->orWhereHas('employeeProfile')
-            ->orderBy('name')
-            ->get();
+        $users = $this->eligibleCommissionUsers();
 
         // If client_id is provided, pre-select it
         $preselectedClient = null;
@@ -83,33 +96,35 @@ class CommissionController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        // Validate total percentage = 100%
         $totalPercentage = collect($validated['splits'])->sum('percentage');
-        if (abs($totalPercentage - 100) > 0.01) {
+        if (abs((float) $totalPercentage - 100) > 0.01) {
             return back()->withErrors(['splits' => 'Total percentage must equal 100%']);
         }
 
-        $commission = Commission::create([
-            'client_id' => $validated['client_id'],
-            'total_amount' => $validated['total_amount'],
-            'source' => $validated['source'],
-            'description' => $validated['description'] ?? null,
-            'status' => 'pending',
-            'notes' => $validated['notes'] ?? null,
-        ]);
-
-        // Create splits
-        foreach ($validated['splits'] as $split) {
-            CommissionSplit::create([
-                'commission_id' => $commission->id,
-                'user_id' => $split['user_id'],
-                'percentage' => $split['percentage'],
-                'amount' => $commission->total_amount * ($split['percentage'] / 100),
-                'role' => $split['role'],
+        $creatorId = $request->user()->id;
+        DB::transaction(function () use ($validated, $creatorId): void {
+            $commission = Commission::create([
+                'user_id' => $creatorId,
+                'client_id' => $validated['client_id'],
+                'total_amount' => $validated['total_amount'],
+                'source' => $validated['source'],
+                'description' => $validated['description'] ?? null,
+                'status' => 'pending',
+                'notes' => $validated['notes'] ?? null,
             ]);
-        }
 
-        return redirect()->route('admin.commissions.index')
+            foreach ($validated['splits'] as $split) {
+                CommissionSplit::create([
+                    'commission_id' => $commission->id,
+                    'user_id' => $split['user_id'],
+                    'percentage' => $split['percentage'],
+                    'amount' => $commission->total_amount * ($split['percentage'] / 100),
+                    'role' => $split['role'],
+                ]);
+            }
+        });
+
+        return redirect()->route('admin.business-dev.commissions.index')
             ->with('success', 'Commission created successfully');
     }
 
@@ -126,18 +141,13 @@ class CommissionController extends Controller
     {
         $commission->load(['client', 'splits.user']);
         $clients = Client::select('id', 'name')->orderBy('name')->get();
-        $users = User::select('id', 'name', 'email')
-            ->whereHas('roles', function($q) {
-                $q->whereIn('name', ['supervisor', 'sergeant', 'sales', 'admin']);
-            })
-            ->orWhereHas('employeeProfile')
-            ->orderBy('name')
-            ->get();
+        $users = $this->eligibleCommissionUsers();
 
-        return Inertia::render('Admin/Commissions/Edit', [
+        return Inertia::render('Admin/Commissions/Create', [
             'commission' => $commission,
             'clients' => $clients,
             'users' => $users,
+            'preselectedClient' => $commission->client,
         ]);
     }
 
@@ -149,6 +159,7 @@ class CommissionController extends Controller
         }
 
         $validated = $request->validate([
+            'client_id' => 'required|exists:clients,id',
             'total_amount' => 'required|numeric|min:0',
             'source' => 'required|in:client_acquisition,contract_renewal,upsell',
             'description' => 'nullable|string',
@@ -161,30 +172,32 @@ class CommissionController extends Controller
 
         // Validate total percentage = 100%
         $totalPercentage = collect($validated['splits'])->sum('percentage');
-        if (abs($totalPercentage - 100) > 0.01) {
+        if (abs((float) $totalPercentage - 100) > 0.01) {
             return back()->withErrors(['splits' => 'Total percentage must equal 100%']);
         }
 
-        $commission->update([
-            'total_amount' => $validated['total_amount'],
-            'source' => $validated['source'],
-            'description' => $validated['description'] ?? null,
-            'notes' => $validated['notes'] ?? null,
-        ]);
-
-        // Delete old splits and recreate
-        $commission->splits()->delete();
-        foreach ($validated['splits'] as $split) {
-            CommissionSplit::create([
-                'commission_id' => $commission->id,
-                'user_id' => $split['user_id'],
-                'percentage' => $split['percentage'],
-                'amount' => $commission->total_amount * ($split['percentage'] / 100),
-                'role' => $split['role'],
+        DB::transaction(function () use ($commission, $validated): void {
+            $commission->update([
+                'client_id' => $validated['client_id'],
+                'total_amount' => $validated['total_amount'],
+                'source' => $validated['source'],
+                'description' => $validated['description'] ?? null,
+                'notes' => $validated['notes'] ?? null,
             ]);
-        }
 
-        return redirect()->route('admin.commissions.index')
+            $commission->splits()->delete();
+            foreach ($validated['splits'] as $split) {
+                CommissionSplit::create([
+                    'commission_id' => $commission->id,
+                    'user_id' => $split['user_id'],
+                    'percentage' => $split['percentage'],
+                    'amount' => $commission->total_amount * ($split['percentage'] / 100),
+                    'role' => $split['role'],
+                ]);
+            }
+        });
+
+        return redirect()->route('admin.business-dev.commissions.index')
             ->with('success', 'Commission updated successfully');
     }
 
@@ -197,7 +210,7 @@ class CommissionController extends Controller
         $commission->splits()->delete();
         $commission->delete();
 
-        return redirect()->route('admin.commissions.index')
+        return redirect()->route('admin.business-dev.commissions.index')
             ->with('success', 'Commission deleted successfully');
     }
 

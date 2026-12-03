@@ -12,6 +12,7 @@ class Commission extends Model
     use HasFactory;
 
     protected $fillable = [
+        'user_id',
         'client_id',
         'total_amount',
         'source',

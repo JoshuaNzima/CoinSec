@@ -105,7 +105,7 @@ export function getNavConfig(ctx: LayoutContext): NavSection[] {
   // ============================
   // BUSINESS DEV
   // ============================
-  if (roles.some((r) => ['business_dev', 'business_development'].includes(r))) {
+  if (roles.some((r) => ['business_dev', 'business_development', 'bdo'].includes(r))) {
     sections.push(...getBusinessDevSections(ctx));
   }
 

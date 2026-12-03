@@ -160,29 +160,21 @@ export default function AssistantDashboard({
       label: 'Pending Today',
       value: taskStats.today_pending,
       icon: 'clipboard-list',
-      color: 'bg-red-800 dark:bg-red-900',
-      textColor: 'text-white',
     },
     {
       label: 'This Week',
       value: taskStats.week_total,
       icon: 'calendar',
-      color: 'bg-red-700 dark:bg-red-800',
-      textColor: 'text-white',
     },
     {
       label: 'Overdue',
       value: taskStats.overdue,
       icon: 'alert-triangle',
-      color: 'bg-orange-600 dark:bg-orange-700',
-      textColor: 'text-white',
     },
     {
       label: 'Completed Today',
       value: taskStats.completed_today,
       icon: 'check-circle',
-      color: 'bg-green-700 dark:bg-green-800',
-      textColor: 'text-white',
     },
   ];
 
@@ -245,7 +237,7 @@ export default function AssistantDashboard({
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
               <div className="border-b border-gray-200 px-4 py-4 dark:border-gray-800">
                 <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
-                  <IconMapper name="calendar" className="h-5 w-5 text-coin-500" />
+                  <IconMapper name="calendar" className="h-5 w-5 text-coin-500 dark:text-coin-300" />
                   Weekly task tracker
                 </h2>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -263,15 +255,15 @@ export default function AssistantDashboard({
                         key={day}
                         className={`rounded-lg border ${
                           isToday
-                            ? 'border-red-500 dark:border-red-400 ring-2 ring-red-200 dark:ring-red-900'
-                            : 'border-red-100 dark:border-gray-700'
-                        } bg-red-50 dark:bg-gray-900 min-h-[200px]`}
+                            ? 'border-coin-500 ring-2 ring-coin-100 dark:border-coin-400 dark:ring-coin-900/40'
+                            : 'border-gray-200 dark:border-gray-700'
+                        } min-h-[200px] bg-gray-50 dark:bg-gray-900`}
                       >
                         <div
                           className={`px-2 py-2 text-center border-b ${
                             isToday
-                              ? 'bg-red-800 dark:bg-red-700 text-white'
-                              : 'bg-red-100 dark:bg-gray-800 text-red-800 dark:text-gray-300'
+                              ? 'bg-coin-700 text-white dark:bg-coin-600'
+                              : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
                           } rounded-t-lg`}
                         >
                           <span className="text-xs font-medium uppercase">{DAY_LABELS[day]}</span>
@@ -284,7 +276,7 @@ export default function AssistantDashboard({
                             tasks.map((task) => (
                               <div
                                 key={task.id}
-                                className="bg-white dark:bg-gray-800 rounded p-2 text-xs shadow-sm border border-red-100 dark:border-gray-700"
+                                className="rounded-lg border border-gray-200 bg-white p-2 text-xs shadow-sm dark:border-gray-700 dark:bg-gray-800"
                               >
                                 <div className="flex items-start justify-between gap-1">
                                   <span className="font-medium text-gray-800 dark:text-gray-200 line-clamp-2">
@@ -317,9 +309,9 @@ export default function AssistantDashboard({
                         key={day}
                         className={`rounded-lg border ${
                           isToday
-                            ? 'border-red-500 dark:border-red-400 ring-1 ring-red-200 dark:ring-red-900'
-                            : 'border-red-100 dark:border-gray-700'
-                        } bg-red-50 dark:bg-gray-900`}
+                            ? 'border-coin-500 ring-1 ring-coin-100 dark:border-coin-400 dark:ring-coin-900/40'
+                            : 'border-gray-200 dark:border-gray-700'
+                        } bg-gray-50 dark:bg-gray-900`}
                       >
                         <button
                           type="button"
@@ -327,8 +319,8 @@ export default function AssistantDashboard({
                           onClick={() => setSelectedDay(selectedDay === day ? null : day)}
                           className={`w-full px-4 py-3 flex items-center justify-between ${
                             isToday
-                              ? 'bg-red-800 dark:bg-red-700 text-white'
-                              : 'bg-red-100 dark:bg-gray-800 text-red-800 dark:text-gray-300'
+                              ? 'bg-coin-700 text-white dark:bg-coin-600'
+                              : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
                           } rounded-t-lg ${tasks.length === 0 ? 'rounded-lg' : ''}`}
                         >
                           <span className="font-medium">{day.charAt(0).toUpperCase() + day.slice(1)}</span>
@@ -386,12 +378,13 @@ export default function AssistantDashboard({
             {/* Two Column Layout */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Today's Tasks */}
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-red-100 dark:border-gray-700">
-                <div className="px-4 py-3 bg-red-900 dark:bg-gray-950 border-b border-red-800 dark:border-gray-800">
-                  <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                    <IconMapper name="star" className="h-5 w-5" />
+              <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <div className="border-b border-gray-200 px-4 py-4 dark:border-gray-800">
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+                    <IconMapper name="star" className="h-5 w-5 text-coin-500 dark:text-coin-300" />
                     Today's Priority Tasks
                   </h2>
+                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">The tasks that need attention first.</p>
                 </div>
                 <div className="p-4">
                   {todayTasks.length === 0 ? (
@@ -404,7 +397,7 @@ export default function AssistantDashboard({
                       {todayTasks.map((task) => (
                         <div
                           key={task.id}
-                          className="flex items-start gap-3 p-3 bg-red-50 dark:bg-gray-900 rounded-lg border border-red-100 dark:border-gray-700"
+                          className="flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800"
                         >
                           <div
                             className={`w-3 h-3 rounded-full mt-1 ${PRIORITY_COLORS[task.priority] || 'bg-gray-400'}`}
@@ -422,7 +415,7 @@ export default function AssistantDashboard({
                             <Button
                               size="sm"
                               variant="outline"
-                              className="border-red-300 dark:border-red-700 text-red-700 dark:text-red-300"
+                              className="border-gray-300 dark:border-gray-600"
                             >
                               View
                             </Button>
@@ -435,12 +428,13 @@ export default function AssistantDashboard({
               </div>
 
               {/* Module Overview */}
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-red-100 dark:border-gray-700">
-                <div className="px-4 py-3 bg-red-900 dark:bg-gray-950 border-b border-red-800 dark:border-gray-800">
-                  <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                    <IconMapper name="layers" className="h-5 w-5" />
+              <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <div className="border-b border-gray-200 px-4 py-4 dark:border-gray-800">
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+                    <IconMapper name="layers" className="h-5 w-5 text-coin-500 dark:text-coin-300" />
                     Module Task Overview
                   </h2>
+                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Track open work across teams.</p>
                 </div>
                 <div className="p-4">
                   <div className="space-y-3">
@@ -448,10 +442,10 @@ export default function AssistantDashboard({
                       <Link
                         key={key}
                         href={safeRoute('tasks.dashboard', { module: key })}
-                        className="flex items-center justify-between p-3 bg-red-50 dark:bg-gray-900 rounded-lg border border-red-100 dark:border-gray-700 hover:bg-red-100 dark:hover:bg-gray-800 transition-colors"
+                        className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-3 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="p-2 bg-red-800 dark:bg-red-700 rounded-lg">
+                          <div className="rounded-lg bg-coin-700 p-2 dark:bg-coin-600">
                             <IconMapper name={MODULE_ICONS[key] || 'circle'} className="h-4 w-4 text-white" />
                           </div>
                           <div>
@@ -461,7 +455,7 @@ export default function AssistantDashboard({
                             </p>
                           </div>
                         </div>
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200">
+                        <span className="inline-flex items-center rounded-full bg-coin-100 px-2.5 py-0.5 text-xs font-medium text-coin-900 dark:bg-coin-900/40 dark:text-coin-200">
                           {module.pending} pending
                         </span>
                       </Link>
@@ -472,12 +466,13 @@ export default function AssistantDashboard({
             </div>
 
             {/* Front Desk Stats */}
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-red-100 dark:border-gray-700">
-              <div className="px-4 py-3 bg-red-900 dark:bg-gray-950 border-b border-red-800 dark:border-gray-800">
-                <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                  <IconMapper name="id-card" className="h-5 w-5" />
+            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+              <div className="border-b border-gray-200 px-4 py-4 dark:border-gray-800">
+                <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+                  <IconMapper name="id-card" className="h-5 w-5 text-coin-500 dark:text-coin-300" />
                   Front Desk Overview
                 </h2>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Quick access to visitor and service queues.</p>
               </div>
               <div className="p-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -485,13 +480,13 @@ export default function AssistantDashboard({
                     <Link
                       key={card.label}
                       href={card.href}
-                      className="flex items-center justify-between p-4 bg-red-50 dark:bg-gray-900 rounded-lg border border-red-100 dark:border-gray-700 hover:bg-red-100 dark:hover:bg-gray-800 transition-colors"
+                      className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-4 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700"
                     >
                       <div>
                         <p className="text-sm text-gray-500 dark:text-gray-400">{card.label}</p>
-                        <p className="text-2xl font-bold text-red-900 dark:text-red-100">{card.value}</p>
+                        <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{card.value}</p>
                       </div>
-                      <IconMapper name="arrow-right" className="h-5 w-5 text-red-600 dark:text-red-400" />
+                      <IconMapper name="arrow-right" className="h-5 w-5 text-coin-600 dark:text-coin-400" />
                     </Link>
                   ))}
                 </div>
@@ -541,7 +536,7 @@ export default function AssistantDashboard({
         <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
           <DialogContent size="lg">
             <DialogHeader>
-              <DialogTitle className="text-red-900 dark:text-red-100 flex items-center gap-2">
+              <DialogTitle className="flex items-center gap-2 text-gray-900 dark:text-gray-100">
                 <IconMapper name="plus" className="h-5 w-5" />
                 Create New Task
               </DialogTitle>
@@ -556,7 +551,7 @@ export default function AssistantDashboard({
                     id="title"
                     value={data.title}
                     onChange={(e) => setData('title', e.target.value)}
-                    className="mt-1 bg-white dark:bg-gray-900 border-red-200 dark:border-gray-700"
+                    className="mt-1 bg-white dark:bg-gray-900"
                     required
                   />
                 </div>
@@ -568,7 +563,7 @@ export default function AssistantDashboard({
                     id="description"
                     value={data.description}
                     onChange={(e) => setData('description', e.target.value)}
-                    className="mt-1 bg-white dark:bg-gray-900 border-red-200 dark:border-gray-700"
+                    className="mt-1 bg-white dark:bg-gray-900"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -577,7 +572,7 @@ export default function AssistantDashboard({
                       Assign To
                     </Label>
                     <Select value={data.assigned_to} onValueChange={(value) => setData('assigned_to', value)}>
-                      <SelectTrigger className="mt-1 bg-white dark:bg-gray-900 border-red-200 dark:border-gray-700">
+                      <SelectTrigger className="mt-1 bg-white dark:bg-gray-900">
                         <SelectValue placeholder="Select user" />
                       </SelectTrigger>
                       <SelectContent>
@@ -598,7 +593,7 @@ export default function AssistantDashboard({
                       type="date"
                       value={data.due_date}
                       onChange={(e) => setData('due_date', e.target.value)}
-                      className="mt-1 bg-white dark:bg-gray-900 border-red-200 dark:border-gray-700"
+                      className="mt-1 bg-white dark:bg-gray-900"
                     />
                   </div>
                 </div>
@@ -608,7 +603,7 @@ export default function AssistantDashboard({
                       Module
                     </Label>
                     <Select value={data.module} onValueChange={(value) => setData('module', value)}>
-                      <SelectTrigger className="mt-1 bg-white dark:bg-gray-900 border-red-200 dark:border-gray-700">
+                      <SelectTrigger className="mt-1 bg-white dark:bg-gray-900">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -625,7 +620,7 @@ export default function AssistantDashboard({
                       Priority
                     </Label>
                     <Select value={data.priority} onValueChange={(value) => setData('priority', value)}>
-                      <SelectTrigger className="mt-1 bg-white dark:bg-gray-900 border-red-200 dark:border-gray-700">
+                      <SelectTrigger className="mt-1 bg-white dark:bg-gray-900">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -645,14 +640,12 @@ export default function AssistantDashboard({
                   type="button"
                   variant="outline"
                   onClick={() => setCreateModalOpen(false)}
-                  className="border-red-300 dark:border-red-700 text-red-800 dark:text-red-200"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
                   disabled={processing}
-                  className="bg-red-800 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600 text-white"
                 >
                   {processing ? 'Creating...' : 'Create Task'}
                 </Button>

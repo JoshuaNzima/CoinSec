@@ -42,18 +42,11 @@ class BusinessDevController extends Controller
     }
 
     /**
-     * The operations view: the same KPI block plus a site lookup.
-     *
-     * This action used to be a forty-line closure inside `routes/modules/
-     * admin.php`, holding a second copy of every query below. Two copies of a
-     * KPI definition is how a dashboard and an ops screen come to disagree, so
-     * the queries live here once and both actions read them.
+     * Keep old bookmarks working after Operations was folded into the dashboard.
      */
-    public function ops(): \Inertia\Response
+    public function ops(): \Illuminate\Http\RedirectResponse
     {
-        return Inertia::render('Admin/BusinessDevOps', [
-            'summary' => $this->summary(),
-        ]);
+        return redirect()->route('admin.business-dev');
     }
 
     /**

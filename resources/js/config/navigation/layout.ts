@@ -165,7 +165,7 @@ export function getLayoutConfig(roles: string[], _counters?: Record<string, unkn
     };
   }
 
-  if (roles.some((r) => ['business_dev', 'business_development'].includes(r))) {
+  if (roles.some((r) => ['business_dev', 'business_development', 'bdo'].includes(r))) {
     return {
       sidebarTitle: 'Business Dev',
       sidebarIcon: 'Briefcase',

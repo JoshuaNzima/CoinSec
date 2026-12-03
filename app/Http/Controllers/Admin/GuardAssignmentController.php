@@ -8,31 +8,10 @@ use App\Models\User;
 use App\Services\Roster\GuardScheduleService;
 use App\Services\Roster\SupervisionBinding;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Illuminate\Validation\Rule;
 
 class GuardAssignmentController extends Controller
 {
-    public function index(): \Inertia\Response
-    {
-        $this->authorize('viewAny', Guard::class);
-
-        $guards = Guard::with(['supervisor', 'currentAssignment.clientSite.client'])
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->paginate(20);
-
-        $supervisors = User::role(['supervisor', 'sergeant', 'zone_commander'])
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get();
-
-        return Inertia::render('Admin/GuardAssignments', [
-            'guards' => $guards,
-            'supervisors' => $supervisors,
-        ]);
-    }
-
     public function assignToSupervisor(Request $request): \Illuminate\Http\RedirectResponse
     {
         $this->authorize('assign', Guard::class);

@@ -9,12 +9,25 @@ export function getBusinessDevSections(ctx: LayoutContext): NavSection[] {
       title: 'Business',
       items: [
         { name: 'Overview', href: safeRoute('admin.business-dev'), icon: <IconMapper name="Handshake" size={20} /> },
-        { name: 'Ops', href: safeRoute('admin.business-dev.ops'), icon: <IconMapper name="Activity" size={20} /> },
-        { name: 'Events', href: safeRoute('admin.business-dev'), icon: <IconMapper name="Calendar" size={20} /> },
         {
           name: 'Contracts',
           href: safeRoute('admin.business-dev.contracts.index'),
           icon: <IconMapper name="FileText" size={20} />,
+        },
+        {
+          name: 'Commissions',
+          href: safeRoute('admin.business-dev.commissions.index'),
+          icon: <IconMapper name="BadgeDollarSign" size={20} />,
+        },
+        {
+          name: 'Incentives',
+          href: safeRoute('admin.business-dev.incentives.index'),
+          icon: <IconMapper name="Award" size={20} />,
+        },
+        {
+          name: 'Reports',
+          href: safeRoute('admin.reports.index'),
+          icon: <IconMapper name="FileBarChart" size={20} />,
         },
         {
           name: 'Settings',

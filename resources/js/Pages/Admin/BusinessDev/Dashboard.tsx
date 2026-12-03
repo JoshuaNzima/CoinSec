@@ -11,6 +11,7 @@ import { EventFormDialog } from './EventFormDialog';
 import { EventInvoiceDialog } from './EventInvoiceDialog';
 import { EventKpis } from './EventKpis';
 import { EventsBoard } from './EventsBoard';
+import { SiteLookup } from './SiteLookup';
 import type { ClientOption, EventRow, EventSummary, Paginated } from './types';
 import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
@@ -77,18 +78,15 @@ export default function BusinessDevDashboard() {
       <PageContainer>
         <PageHeader
           title="Business Development"
-          description="Client events, the K9 teams they run and the revenue they are expected to earn."
+          description="Client events, commissions, contracts and site discovery."
           actions={
             <>
+              <Button type="button" variant="outline" asChild>
+                <a href="#business-dev-site-lookup">Find a site</a>
+              </Button>
               <Button type="button" onClick={() => setCreateOpen(true)}>
                 <IconMapper name="Plus" size={16} className="mr-2" />
                 New event
-              </Button>
-              <Button type="button" variant="outline" asChild>
-                <Link href={safeRoute('admin.business-dev.ops')}>
-                  <IconMapper name="Activity" size={16} className="mr-2" />
-                  Operations
-                </Link>
               </Button>
               <Button type="button" variant="outline" asChild>
                 <Link href={safeRoute('admin.business-dev.contracts.index')}>
@@ -117,6 +115,10 @@ export default function BusinessDevDashboard() {
           onInvoice={(event) => setInvoicing(event)}
           onDelete={(event) => setPendingDelete(event)}
         />
+
+        <div id="business-dev-site-lookup">
+          <SiteLookup />
+        </div>
       </PageContainer>
 
       <EventFormDialog

@@ -42,25 +42,37 @@ export default function ReportGenerator({
   const [loading, setLoading] = useState(false);
 
   const filters = generatorFilterVisibility(selectedReport);
-  const canGenerate = Boolean(selectedReport && startDate && endDate) && !loading;
+  const canGenerate = Boolean(selectedReport && startDate && endDate && startDate <= endDate) && !loading;
+
+  const toLocalDate = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
 
   const generateReport = async () => {
+    if (!selectedReport || !startDate || !endDate || endDate < startDate) return;
     setLoading(true);
     try {
       const response = await axios.post(safeRoute('reports.generate'), {
         type: selectedReport,
-        start_date: startDate,
-        end_date: endDate,
+        start_date: toLocalDate(startDate),
+        end_date: toLocalDate(endDate),
         guard_id: guardId || undefined,
         site_id: siteId || undefined,
       });
       setRows(response.data as GeneratedReportRow[]);
     } catch (error) {
       console.error('Error generating report:', error);
-      toast.error('Failed to generate report');
+      const message = axios.isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message
+        : undefined;
+      toast.error(message || 'Failed to generate report');
       setRows(null);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
@@ -91,12 +103,23 @@ export default function ReportGenerator({
             ))}
           </Select>
 
-          <DatePicker label="Start Date" selected={startDate} onChange={setStartDate} required />
+          <DatePicker
+            label="Start Date"
+            selected={startDate}
+            onChange={(date) => {
+              setStartDate(date);
+              setRows(null);
+            }}
+            required
+          />
 
           <DatePicker
             label="End Date"
             selected={endDate}
-            onChange={setEndDate}
+            onChange={(date) => {
+              setEndDate(date);
+              setRows(null);
+            }}
             minDate={startDate}
             required
           />

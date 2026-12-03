@@ -37,7 +37,7 @@ export default function Settings({ loyaltyEnabled }: Props) {
   return (
     <AuthenticatedLayout header="Loyalty Settings">
       <Head title="Loyalty Settings" />
-      <PageContainer>
+      <PageContainer className="mx-auto max-w-3xl">
         <PageHeader
           title="Loyalty Settings"
           description="Turn the loyalty program on or off for client-facing point actions."

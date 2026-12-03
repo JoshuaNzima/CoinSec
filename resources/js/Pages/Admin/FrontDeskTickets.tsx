@@ -5,7 +5,7 @@ import IconMapper from '@/Components/IconMapper';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { EmptyState } from '@/Components/ui/empty-state';
 import { Input } from '@/Components/ui/input';
@@ -16,7 +16,7 @@ import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
 
 const frontDeskFieldClassName =
-  'w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 focus:border-red-500 focus:ring-1 focus:ring-red-500';
+  'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-coin-600 focus:ring-1 focus:ring-coin-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-coin-500 dark:focus:ring-coin-500';
 
 const ticketPriorityBadgeClassName = (priority: string) => {
   const p = (priority || '').toLowerCase();
@@ -163,10 +163,16 @@ export default function FrontDeskTickets({ tickets, filters = {}, options }: Pro
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <IconMapper name="Ticket" size={20} className="text-coin-500" />
-              Ticket queue
-            </CardTitle>
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <IconMapper name="Ticket" size={20} className="text-coin-500 dark:text-coin-300" />
+                  Ticket queue
+                </CardTitle>
+                <CardDescription>Review and update requests in the current result set.</CardDescription>
+              </div>
+              <Badge variant="secondary">{tickets?.data?.length ?? 0} shown</Badge>
+            </div>
           </CardHeader>
           <CardContent className="p-0">
             {!tickets?.data?.length ? (
@@ -334,7 +340,7 @@ function TicketModal({
               value={data.title}
               onChange={(e) => setData('title', e.target.value)}
             />
-            {errors.title && <p className="text-sm text-red-600">{errors.title}</p>}
+            {errors.title && <p className="text-sm text-red-600 dark:text-red-400">{errors.title}</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Category</label>

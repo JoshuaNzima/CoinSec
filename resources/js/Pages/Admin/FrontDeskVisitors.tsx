@@ -5,7 +5,7 @@ import IconMapper from '@/Components/IconMapper';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { EmptyState } from '@/Components/ui/empty-state';
 import { Input } from '@/Components/ui/input';
@@ -16,7 +16,7 @@ import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
 
 const frontDeskFieldClassName =
-  'w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 focus:border-red-500 focus:ring-1 focus:ring-red-500';
+  'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-coin-600 focus:ring-1 focus:ring-coin-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-coin-500 dark:focus:ring-coin-500';
 
 const visitorStatusBadgeClassName = (status: string) => {
   const s = (status || '').toLowerCase();
@@ -147,10 +147,16 @@ export default function FrontDeskVisitors({
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <IconMapper name="Users" size={20} className="text-coin-500" />
-              Visitor register
-            </CardTitle>
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <IconMapper name="Users" size={20} className="text-coin-500 dark:text-coin-300" />
+                  Visitor register
+                </CardTitle>
+                <CardDescription>Review arrivals, check-in status and departures.</CardDescription>
+              </div>
+              <Badge variant="secondary">{visitors?.data?.length ?? 0} shown</Badge>
+            </div>
           </CardHeader>
           <CardContent className="p-0">
             {!visitors?.data?.length ? (
@@ -313,7 +319,7 @@ function VisitorModal({
               value={data.name}
               onChange={(e) => setData('name', e.target.value)}
             />
-            {errors.name && <p className="text-sm text-red-600">{errors.name}</p>}
+            {errors.name && <p className="text-sm text-red-600 dark:text-red-400">{errors.name}</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Company</label>

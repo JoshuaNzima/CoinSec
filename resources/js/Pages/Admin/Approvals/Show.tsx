@@ -1,9 +1,10 @@
 import React from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { safeRoute } from '@/utils/route';
 
 
@@ -59,85 +60,67 @@ export default function AdminApprovalsShow({ approval }: Props) {
           title={`Approval #${approval.id}`}
           description="Review the request details and record an approval decision."
           actions={
-            <a href={safeRoute('admin.approvals.index')}>
-              <Button variant="outline">Back to approvals</Button>
-            </a>
+            <Button asChild variant="outline">
+              <Link href={safeRoute('admin.approvals.index')}>Back to approvals</Link>
+            </Button>
           }
         />
-          <div className="rounded-xl border border-gray-200 bg-white shadow-sm shadow-black/5 overflow-hidden dark:border-gray-800 dark:bg-gray-900/60 dark:shadow-none">
-            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Request details</h2>
-            </div>
-            <div className="p-6 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <div className="text-xs text-gray-500">Status</div>
-                  <div className="mt-1 inline-flex items-center gap-2">
-                    <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">{approval.status}</div>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeClassName(approval.status)}`}
-                    >
-                      {approval.status}
-                    </span>
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs text-gray-500">Stage</div>
-                  <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">{approval.stage ?? '-'}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-gray-500">Approver</div>
-                  <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                    {approval.approver?.name ?? '-'}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs text-gray-500">Amount</div>
-                  <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                    {approval.expense?.amount ?? '-'}
-                  </div>
-                </div>
+        <Card className="overflow-hidden">
+          <CardHeader>
+            <CardTitle>Request details</CardTitle>
+            <CardDescription>Approval status and request information.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800/70">
+                <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Status</dt>
+                <dd className="mt-2">
+                  <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusBadgeClassName(approval.status)}`}>
+                    {approval.status}
+                  </span>
+                </dd>
               </div>
-              {approval.expense?.description && (
-                <div>
-                  <div className="text-xs text-gray-500">Description</div>
-                  <div className="text-sm text-gray-900 dark:text-gray-100">{approval.expense.description}</div>
-                </div>
-              )}
-              {approval.comments && (
-                <div>
-                  <div className="text-xs text-gray-500">Comments</div>
-                  <div className="text-sm text-gray-900 dark:text-gray-100 whitespace-pre-wrap">
-                    {approval.comments}
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="px-6 py-4 bg-gray-50 dark:bg-gray-950 border-t border-gray-200 dark:border-gray-800 flex flex-col sm:flex-row justify-end gap-2">
-              <a
-                href={safeRoute('admin.approvals.index')}
-                className="w-full sm:w-auto px-4 py-2 rounded bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-coin-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 text-center"
-              >
-                Close
-              </a>
-              {approval.status === 'pending' && (
-                <>
-                  <button
-                    onClick={doApprove}
-                    className="w-full sm:w-auto px-4 py-2 rounded bg-emerald-600 text-white hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-coin-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-                  >
-                    Approve
-                  </button>
-                  <button
-                    onClick={doReject}
-                    className="w-full sm:w-auto px-4 py-2 rounded bg-rose-600 text-white hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-coin-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
-                  >
-                    Reject
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
+              <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800/70">
+                <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Stage</dt>
+                <dd className="mt-2 text-sm font-semibold text-gray-900 dark:text-gray-100">{approval.stage ?? '-'}</dd>
+              </div>
+              <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800/70">
+                <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Approver</dt>
+                <dd className="mt-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+                  {approval.approver?.name ?? '-'}
+                </dd>
+              </div>
+              <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800/70">
+                <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Amount</dt>
+                <dd className="mt-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+                  {approval.expense?.amount ?? '-'}
+                </dd>
+              </div>
+            </dl>
+            {approval.expense?.description && (
+              <section className="border-t border-gray-200 pt-5 dark:border-gray-800">
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Description</h3>
+                <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300">
+                  {approval.expense.description}
+                </p>
+              </section>
+            )}
+            {approval.comments && (
+              <section className="border-t border-gray-200 pt-5 dark:border-gray-800">
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Comments</h3>
+                <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300">
+                  {approval.comments}
+                </p>
+              </section>
+            )}
+          </CardContent>
+          {approval.status === 'pending' && (
+            <CardContent className="flex flex-col justify-end gap-2 border-t border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950 sm:flex-row">
+              <Button type="button" onClick={doApprove}>Approve</Button>
+              <Button type="button" variant="destructive" onClick={doReject}>Reject</Button>
+            </CardContent>
+          )}
+        </Card>
       </PageContainer>
     </AuthenticatedLayout>
   );

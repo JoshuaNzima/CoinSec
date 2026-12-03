@@ -14,7 +14,6 @@ import AddClientModal from '@/Components/Clients/AddClientModal';
 import EmptyState from '@/Components/ui/empty-state';
 import { formatCurrencyMWK, formatDistanceToNow } from '@/Components/format';
 import { StatCard } from '@/Components/ui/StatCard';
-import { ActionTile } from '@/Components/ui/ActionTile';
 import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
@@ -36,11 +35,11 @@ const ClientCard: React.FC<{
   const isLoading = loadingId === client.id;
 
   return (
-    <Card className="group overflow-hidden hover:shadow-xl transition-all duration-300 border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
-      <div className="flex flex-col md:flex-row">
+    <Card className="group overflow-hidden border border-gray-200 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-card-hover dark:border-gray-800 dark:bg-gray-950 dark:hover:border-gray-700">
+      <div className="flex flex-col">
         {/* Status Indicator Bar */}
         <div
-          className={`w-full md:w-1.5 ${
+          className={`h-1 w-full ${
             client.status === 'overdue'
               ? 'bg-rose-500'
               : client.status === 'inactive'
@@ -54,7 +53,7 @@ const ClientCard: React.FC<{
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               {/* Avatar */}
-              <div className="w-12 h-12 bg-gradient-to-br from-red-600 to-red-700 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-md shrink-0">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-coin-700 text-lg font-bold text-white shadow-sm dark:bg-coin-600">
                 {client.name.charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
@@ -529,37 +528,6 @@ export default function ClientsIndex({
     [clients, meta, totalSites, totalServices],
   );
 
-  const quickActions = [
-    ...(canCreateClients ? [{
-      icon: <IconMapper name="Plus" size={18} />,
-      title: 'Add Client',
-      description: 'Register new client',
-      color: 'bg-red-600',
-      onClick: () => setShowAddClient(true),
-    }] : []),
-    ...(canCreateClients ? [{
-      icon: <IconMapper name="FileUp" size={18} />,
-      title: 'Bulk Import',
-      description: 'Import clients CSV',
-      color: 'bg-blue-600',
-      onClick: () => setShowBulkImport(true),
-    }] : []),
-    {
-      icon: <IconMapper name="RefreshCw" size={18} />,
-      title: 'Refresh',
-      description: 'Reload data',
-      color: 'bg-emerald-600',
-      onClick: () => router.reload(),
-    },
-    {
-      icon: <IconMapper name="Filter" size={18} />,
-      title: 'Filters',
-      description: 'Advanced options',
-      color: 'bg-purple-600',
-      onClick: () => {},
-    },
-  ];
-
   const urlParams = useMemo<Record<string, string>>(() => {
     if (typeof window === 'undefined') return {};
     const p = new URLSearchParams(window.location.search);
@@ -586,10 +554,16 @@ export default function ClientsIndex({
                 </Link>
               </Button>
               {canCreateClients && (
-                <Button onClick={() => setShowAddClient(true)}>
-                  <IconMapper name="Plus" size={16} className="mr-2" />
-                  Add client
-                </Button>
+                <>
+                  <Button variant="outline" onClick={() => setShowBulkImport(true)}>
+                    <IconMapper name="FileUp" size={16} className="mr-2" />
+                    Bulk import
+                  </Button>
+                  <Button onClick={() => setShowAddClient(true)}>
+                    <IconMapper name="Plus" size={16} className="mr-2" />
+                    Add client
+                  </Button>
+                </>
               )}
             </>
           }
@@ -601,15 +575,12 @@ export default function ClientsIndex({
             ))}
           </StatGrid>
 
-          {/* Quick Actions */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-            {quickActions.map((action, idx) => (
-              <ActionTile key={idx} {...action} />
-            ))}
-          </div>
-
           {/* Filters */}
-          <Card className="p-4 md:p-5 mb-6">
+          <Card className="mb-6 p-4 md:p-5">
+            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+              <IconMapper name="SlidersHorizontal" size={16} className="text-coin-600 dark:text-coin-400" />
+              Search and filters
+            </div>
             <div className="flex flex-col md:flex-row gap-3">
               <div className="flex-1 relative">
                 <IconMapper
@@ -623,10 +594,10 @@ export default function ClientsIndex({
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
                   placeholder="Search clients by name, contact person, or email..."
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-4 text-gray-900 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                 />
               </div>
-              <Button onClick={handleSearch} className="bg-red-600 hover:bg-red-700">
+              <Button onClick={handleSearch}>
                 <IconMapper name="Search" size={18} className="mr-2" />
                 Search
               </Button>
@@ -634,7 +605,7 @@ export default function ClientsIndex({
 
             <div className="flex flex-wrap gap-2 mt-4">
               <Button
-                variant="outline"
+                variant={filters.status ? 'outline' : 'default'}
                 size="sm"
                 onClick={() => {
                   setHasSites('');
@@ -644,7 +615,7 @@ export default function ClientsIndex({
                 All
               </Button>
               <Button
-                variant="outline"
+                variant={filters.status === 'active' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() =>
                   router.get(safeRoute('admin.clients.index'), {
@@ -658,7 +629,7 @@ export default function ClientsIndex({
                 Active
               </Button>
               <Button
-                variant="outline"
+                variant={filters.status === 'overdue' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() =>
                   router.get(safeRoute('admin.clients.index'), {
@@ -672,7 +643,7 @@ export default function ClientsIndex({
                 Overdue
               </Button>
               <Button
-                variant="outline"
+                variant={filters.status === 'inactive' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() =>
                   router.get(safeRoute('admin.clients.index'), {
@@ -731,7 +702,7 @@ export default function ClientsIndex({
               icon="Users"
             />
           ) : (
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
               {clients.data.map((client) => (
                 <ClientCard
                   key={client.id}
@@ -808,7 +779,7 @@ export default function ClientsIndex({
                             { preserveState: true },
                           )
                         }
-                        className={item === meta.current_page ? 'bg-red-600 hover:bg-red-700' : ''}
+                        className={item === meta.current_page ? 'bg-coin-700 text-white hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500' : ''}
                       >
                         {item}
                       </Button>

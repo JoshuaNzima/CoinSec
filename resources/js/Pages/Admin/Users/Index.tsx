@@ -74,6 +74,7 @@ interface UsersIndexProps {
 export default function UsersIndex({ users, filters, roles, zones, clients }: UsersIndexProps) {
   const [search, setSearch] = useState(filters.search || '');
   const [roleFilter, setRoleFilter] = useState(filters.role || '!client');
+  const [statusFilter, setStatusFilter] = useState(filters.status || 'all');
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const initialPerPage = Number(filters?.per_page ?? users.per_page ?? 20);
   const [perPage, setPerPage] = useState<number>(initialPerPage);
@@ -169,12 +170,29 @@ export default function UsersIndex({ users, filters, roles, zones, clients }: Us
   }
 
   const handleSearch = () => {
-    router.get(safeRoute('admin.users.index'), { search, per_page: perPage, role: roleFilter || '' }, { preserveState: true });
+    router.get(
+      safeRoute('admin.users.index'),
+      { search, per_page: perPage, role: roleFilter, status: statusFilter === 'all' ? '' : statusFilter, page: 1 },
+      { preserveState: true },
+    );
   };
 
   const handleRoleFilterChange = (role: string) => {
     setRoleFilter(role);
-    router.get(safeRoute('admin.users.index'), { search, per_page: perPage, role }, { preserveState: true });
+    router.get(
+      safeRoute('admin.users.index'),
+      { search, per_page: perPage, role, status: statusFilter === 'all' ? '' : statusFilter, page: 1 },
+      { preserveState: true },
+    );
+  };
+
+  const handleStatusFilterChange = (status: string) => {
+    setStatusFilter(status);
+    router.get(
+      safeRoute('admin.users.index'),
+      { search, per_page: perPage, role: roleFilter, status: status === 'all' ? '' : status, page: 1 },
+      { preserveState: true },
+    );
   };
 
   const openEdit = (user: User) => {
@@ -253,12 +271,13 @@ export default function UsersIndex({ users, filters, roles, zones, clients }: Us
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                 placeholder="Search by name or email..."
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-coin-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
               />
             </div>
             <button
+              type="button"
               onClick={handleSearch}
               className="w-full sm:w-auto px-6 py-2 bg-coin-700 hover:bg-coin-600 text-white rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-coin-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
             >
@@ -272,7 +291,11 @@ export default function UsersIndex({ users, filters, roles, zones, clients }: Us
               onChange={(e) => {
                 const v = Number(e.target.value);
                 setPerPage(v);
-                router.get(safeRoute('admin.users.index'), { search, per_page: v, page: 1, role: roleFilter }, { preserveState: true });
+                router.get(
+                  safeRoute('admin.users.index'),
+                  { search, per_page: v, page: 1, role: roleFilter, status: statusFilter === 'all' ? '' : statusFilter },
+                  { preserveState: true },
+                );
               }}
               className="px-3 py-1.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-coin-500"
             >
@@ -296,6 +319,17 @@ export default function UsersIndex({ users, filters, roles, zones, clients }: Us
                   {r.name.replace('_', ' ')}
                 </option>
               ))}
+            </select>
+
+            <label className="text-sm text-gray-600 dark:text-gray-400">Status:</label>
+            <select
+              value={statusFilter}
+              onChange={(e) => handleStatusFilterChange(e.target.value)}
+              className="px-3 py-1.5 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-coin-500"
+            >
+              <option value="all">All statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </select>
 
             <span className="text-sm text-gray-500 dark:text-gray-400">
@@ -380,18 +414,20 @@ export default function UsersIndex({ users, filters, roles, zones, clients }: Us
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={async () => {
+                          onClick={() => {
                             const newStatus = user.status === 'active' ? 'inactive' : 'active';
                             if (!confirm(`Are you sure you want to set status to ${newStatus}?`)) return;
                             setLoadingId(user.id);
-                            try {
-                              await router.put(safeRoute('admin.users.update', { user: user.id }), { status: newStatus });
-                              showToast(`User ${user.name} set to ${newStatus}`);
-                            } catch (e) {
-                              showToast('Failed to update user status');
-                            } finally {
-                              setLoadingId(null);
-                            }
+                            router.put(
+                              safeRoute('admin.users.update', { user: user.id }),
+                              { status: newStatus },
+                              {
+                                preserveScroll: true,
+                                onSuccess: () => showToast(`User ${user.name} set to ${newStatus}`),
+                                onError: () => showToast(`Failed to update ${user.name}'s status`),
+                                onFinish: () => setLoadingId(null),
+                              },
+                            );
                           }}
                           disabled={loadingId === user.id}
                           title={user.status === 'active' ? 'Deactivate user' : 'Activate user'}

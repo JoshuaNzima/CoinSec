@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Guards\{Guard, ClientSite};
+use App\Support\ReportCatalog;
 
 class ReportController extends Controller
 {
@@ -21,17 +21,9 @@ class ReportController extends Controller
             ->orderBy('name')
             ->get();
 
-        $reportTypes = [
-            ['id' => 'attendance', 'name' => 'Attendance Report'],
-            ['id' => 'shifts', 'name' => 'Shifts Report'],
-            ['id' => 'guard_performance', 'name' => 'Guard Performance'],
-            ['id' => 'site_coverage', 'name' => 'Site Coverage'],
-        ];
-
-        // Phase 4 consolidation: render the unified Reports page in admin mode.
         return Inertia::render('Reports/Index', [
             'mode' => 'admin',
-            'reportTypes' => $reportTypes,
+            'reportTypes' => ReportCatalog::all(),
             'guards' => $guards,
             'sites' => $sites,
         ]);

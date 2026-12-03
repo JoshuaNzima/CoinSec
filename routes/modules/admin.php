@@ -76,7 +76,6 @@ Route::middleware(['auth', 'role:admin,super_admin,finance_officer,business_dev,
             ->name('settings.hr.guard-grades.update');
         Route::delete('/settings/hr/guard-grades/{guardGrade}', [\App\Http\Controllers\Admin\GuardGradeController::class, 'destroy'])
             ->name('settings.hr.guard-grades.destroy');
-        Route::get('/reports', [\App\Http\Controllers\Admin\ReportController::class, 'index'])->name('reports.index');
         // Client contract archive (signed / hard-copy records)
         Route::get('/contracts/archive', [\App\Http\Controllers\Admin\ContractArchiveController::class, 'index'])->name('contracts.archive');
         // Contract file access for staff (archive download/view) — the client
@@ -225,13 +224,6 @@ Route::middleware(['auth', 'role:admin,super_admin,finance_officer,business_dev,
         Route::post('/guards/unassign-site', [\App\Http\Controllers\Admin\GuardAssignmentController::class, 'unassignFromSite'])->name('guards.unassign-site');
         // Guard promotion (admin access)
         Route::post('/guards/{guard}/promote', [\App\Http\Controllers\HR\EmployeeController::class, 'promote'])->name('guards.promote');
-        // Admin Finance landing (module-level admin page)
-        Route::get('/finance', [\App\Http\Controllers\Admin\FinanceController::class, 'index'])->name('finance');
-
-        
-
-        
-
         // Payments checker
         Route::get('/payments', [\App\Http\Controllers\Admin\PaymentController::class, 'index'])->name('payments.index');
         Route::post('/payments/toggle', [\App\Http\Controllers\Admin\PaymentController::class, 'toggle'])->name('payments.toggle');
@@ -282,8 +274,13 @@ Route::middleware(['auth', 'role:admin,super_admin,finance_officer,business_dev,
         // Admin Control Room dashboard
         Route::get('/control-room', [\App\Http\Controllers\Admin\ControlRoomController::class, 'dashboard'])->name('control-room.dashboard');
 
-        // Zone Commander mini dashboard (admin window)
-        Route::get('/zone-commander/window', [\App\Http\Controllers\Admin\ZoneCommanderWindowController::class, 'index'])->name('zone-commander.window');
+    });
+
+Route::middleware(['auth', 'role:admin,super_admin,finance_officer,business_dev,business_development,bdo'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/reports', [\App\Http\Controllers\Admin\ReportController::class, 'index'])->name('reports.index');
     });
 
 Route::middleware(['auth', 'role:admin,super_admin,business_dev,business_development,bdo'])

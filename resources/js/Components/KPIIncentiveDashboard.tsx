@@ -3,6 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Link } from '@inertiajs/react';
 import { DollarSign, Users, TrendingUp, Award, ArrowRight, Clock, CheckCircle, AlertTriangle } from 'lucide-react';
+import { formatCurrencyMWK } from '@/Components/format';
+import { safeRoute } from '@/utils/route';
 
 interface KPIDashboardProps {
   commissionSummary?: {
@@ -29,10 +31,6 @@ interface KPIDashboardProps {
 }
 
 export default function KPIIncentiveDashboard({ commissionSummary, incentiveSummary, userRole }: KPIDashboardProps) {
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(amount);
-  };
-
   const isAdmin = ['admin', 'super_admin'].includes(userRole);
   const isControlRoom = userRole === 'control_room';
 
@@ -47,13 +45,13 @@ export default function KPIIncentiveDashboard({ commissionSummary, incentiveSumm
         <div className="flex gap-2">
           {isAdmin && (
             <>
-              <Link href={route('admin.commissions.index')}>
+              <Link href={safeRoute('admin.business-dev.commissions.index')}>
                 <Button variant="outline" size="sm">
                   View Commissions
                   <ArrowRight className="h-4 w-4 ml-1" />
                 </Button>
               </Link>
-              <Link href={route('admin.incentives.index')}>
+              <Link href={safeRoute('admin.business-dev.incentives.index')}>
                 <Button variant="outline" size="sm">
                   View Incentives
                   <ArrowRight className="h-4 w-4 ml-1" />
@@ -62,7 +60,7 @@ export default function KPIIncentiveDashboard({ commissionSummary, incentiveSumm
             </>
           )}
           {(userRole === 'supervisor' || userRole === 'sergeant') && (
-            <Link href={route('supervisor.incentives.index')}>
+            <Link href={safeRoute('supervisor.incentives.index')}>
               <Button variant="outline" size="sm">
                 My Incentives
                 <ArrowRight className="h-4 w-4 ml-1" />
@@ -88,7 +86,7 @@ export default function KPIIncentiveDashboard({ commissionSummary, incentiveSumm
                   <div>
                     <p className="text-xs text-gray-500 dark:text-gray-400">Total Commissions</p>
                     <p className="text-lg font-bold dark:text-gray-100">
-                      {formatCurrency(commissionSummary.total_amount)}
+                      {formatCurrencyMWK(commissionSummary.total_amount)}
                     </p>
                   </div>
                 </div>
@@ -103,7 +101,7 @@ export default function KPIIncentiveDashboard({ commissionSummary, incentiveSumm
                   <div>
                     <p className="text-xs text-gray-500 dark:text-gray-400">Paid</p>
                     <p className="text-lg font-bold dark:text-gray-100">
-                      {formatCurrency(commissionSummary.paid_amount)}
+                      {formatCurrencyMWK(commissionSummary.paid_amount)}
                     </p>
                   </div>
                 </div>
@@ -118,7 +116,7 @@ export default function KPIIncentiveDashboard({ commissionSummary, incentiveSumm
                   <div>
                     <p className="text-xs text-gray-500 dark:text-gray-400">Pending</p>
                     <p className="text-lg font-bold dark:text-gray-100">
-                      {formatCurrency(commissionSummary.pending_amount)}
+                      {formatCurrencyMWK(commissionSummary.pending_amount)}
                     </p>
                   </div>
                 </div>
@@ -133,7 +131,7 @@ export default function KPIIncentiveDashboard({ commissionSummary, incentiveSumm
                   <div>
                     <p className="text-xs text-gray-500 dark:text-gray-400">This Month</p>
                     <p className="text-lg font-bold dark:text-gray-100">
-                      {formatCurrency(commissionSummary.this_month_amount)}
+                      {formatCurrencyMWK(commissionSummary.this_month_amount)}
                     </p>
                   </div>
                 </div>
@@ -153,7 +151,7 @@ export default function KPIIncentiveDashboard({ commissionSummary, incentiveSumm
                     <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">
                       {item.source.replace('_', ' ')}
                     </p>
-                    <p className="text-lg font-bold dark:text-gray-100">{formatCurrency(item.amount)}</p>
+                    <p className="text-lg font-bold dark:text-gray-100">{formatCurrencyMWK(item.amount)}</p>
                     <p className="text-xs text-gray-400">{item.count} commissions</p>
                   </div>
                 ))}
@@ -204,7 +202,7 @@ export default function KPIIncentiveDashboard({ commissionSummary, incentiveSumm
                   </div>
                   <div>
                     <p className="text-xs text-gray-500 dark:text-gray-400">YTD Paid</p>
-                    <p className="text-lg font-bold dark:text-gray-100">{formatCurrency(incentiveSummary.ytd_total)}</p>
+                    <p className="text-lg font-bold dark:text-gray-100">{formatCurrencyMWK(incentiveSummary.ytd_total)}</p>
                   </div>
                 </div>
               </CardContent>

@@ -288,32 +288,67 @@ export default function ClientsDashboard({
           </div>
 
           {/* ── Payment Status + Zone Distribution ────────────────── */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
             {/* Payment Status Pie */}
             <Card className="p-4 sm:p-6">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 mb-2">
                 <IconMapper name="PieChart" size={20} className="text-purple-600" />
                 Payment Status
               </h3>
-              <ResponsiveContainer width="100%" height={250}>
-                <PieChart>
-                  <Pie
-                    data={paymentDistribution}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={90}
-                    paddingAngle={3}
-                    dataKey="value"
-                  >
-                    {paymentDistribution.map((entry, idx) => (
-                      <Cell key={idx} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip {...chartTooltipStyle} />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
+              {paymentDistribution.length === 0 ? (
+                <p className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">No payment data yet</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={250}>
+                  <PieChart>
+                    <Pie
+                      data={paymentDistribution}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={55}
+                      outerRadius={90}
+                      paddingAngle={3}
+                      dataKey="value"
+                    >
+                      {paymentDistribution.map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip {...chartTooltipStyle} />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
+            </Card>
+
+            {/* Client Status */}
+            <Card className="p-4 sm:p-6">
+              <h3 className="mb-2 flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
+                <IconMapper name="Users" size={20} className="text-coin-500 dark:text-coin-300" />
+                Client Status
+              </h3>
+              {statusDistribution.length === 0 ? (
+                <p className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">No client status data yet</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={250}>
+                  <PieChart>
+                    <Pie
+                      data={statusDistribution}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={55}
+                      outerRadius={90}
+                      paddingAngle={3}
+                      dataKey="value"
+                    >
+                      {statusDistribution.map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip {...chartTooltipStyle} />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
             </Card>
 
             {/* Zone Distribution */}

@@ -3,12 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Guards\{Guard, Shift, Attendance, ClientSite};
-use App\Models\User;
+use App\Support\ReportCatalog;
 use App\Services\GuardScopingService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon;
 
 class ReportsController extends Controller
 {
@@ -82,7 +83,7 @@ class ReportsController extends Controller
 
         return Inertia::render('Reports/Index', [
             'mode' => $mode,
-            'reportTypes' => $this->getAvailableReports(),
+            'reportTypes' => ReportCatalog::all(),
             'guards' => $guards,
             'sites' => $sites,
         ]);
@@ -91,19 +92,21 @@ class ReportsController extends Controller
     public function generate(Request $request)
     {
         $validated = $request->validate([
-            'type' => 'required|string',
+            'type' => ['required', 'string', Rule::in(ReportCatalog::ids())],
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
             'guard_id' => 'nullable|exists:guards,id',
             'site_id' => 'nullable|exists:client_sites,id',
         ]);
 
-        $data = match($validated['type']) {
+        $data = match ($validated['type']) {
             'attendance' => $this->generateAttendanceReport($validated),
             'shifts' => $this->generateShiftsReport($validated),
             'guard_performance' => $this->generateGuardPerformanceReport($validated),
             'site_coverage' => $this->generateSiteCoverageReport($validated),
-            default => throw new \Exception('Invalid report type'),
+            default => throw ValidationException::withMessages([
+                'type' => 'The selected report type is invalid.',
+            ]),
         };
 
         return response()->json($data);
@@ -231,29 +234,4 @@ class ReportsController extends Controller
         });
     }
 
-    private function getAvailableReports()
-    {
-        return [
-            [
-                'id' => 'attendance',
-                'name' => 'Attendance Report',
-                'description' => 'Daily attendance records including check-in/out times and hours worked',
-            ],
-            [
-                'id' => 'shifts',
-                'name' => 'Shifts Report',
-                'description' => 'Detailed shift assignments and completion status',
-            ],
-            [
-                'id' => 'guard_performance',
-                'name' => 'Guard Performance Report',
-                'description' => 'Individual guard performance metrics including attendance rates and punctuality',
-            ],
-            [
-                'id' => 'site_coverage',
-                'name' => 'Site Coverage Report',
-                'description' => 'Site-wise shift coverage and guard allocation analysis',
-            ],
-        ];
-    }
 }

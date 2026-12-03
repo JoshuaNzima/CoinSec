@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
 import { Head, usePage, Link, router } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
-import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
 import { Pagination } from '@/Components/ui/Pagination';
 import { PageProps } from '@/types';
-import { ArrowLeft, Plus, Search, Filter, DollarSign, Users, CheckCircle, Clock } from 'lucide-react';
-import { PageContainer } from '@/Components/ui/page-container';
+import { Plus, Filter, DollarSign, Users, CheckCircle, Clock } from 'lucide-react';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { formatCurrencyMWK } from '@/Components/format';
+import { safeRoute } from '@/utils/route';
 
 interface CommissionSplit {
   id: number;
@@ -56,13 +58,12 @@ interface CommissionsPageProps extends PageProps {
 
 export default function CommissionsIndex() {
   const { commissions, stats, filters } = usePage<CommissionsPageProps>().props;
-  const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState(filters.status || 'all');
   const [sourceFilter, setSourceFilter] = useState(filters.source || 'all');
 
   const handleFilter = () => {
     router.get(
-      route('admin.commissions.index'),
+      safeRoute('admin.business-dev.commissions.index'),
       {
         status: statusFilter,
         source: sourceFilter,
@@ -99,37 +100,30 @@ export default function CommissionsIndex() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(amount);
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <AuthenticatedLayout header="Commissions">
       <Head title="Commissions" />
       <PageContainer>
-        <PageHeader title="Commissions" />
-
-        <div className="p-6">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <div className="flex items-center gap-3">
-              <Link href={route('admin.dashboard')}>
-                <Button variant="ghost" size="icon">
-                  <ArrowLeft className="h-5 w-5" />
-                </Button>
-              </Link>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Commissions</h1>
-            </div>
-            <Link href={route('admin.commissions.create')}>
-              <Button className="bg-red-600 hover:bg-red-700">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Commission
+        <PageHeader
+          title="Commissions"
+          description="Review commission allocations, approvals and payments."
+          actions={
+            <>
+              <Button asChild variant="outline">
+                <Link href={safeRoute('admin.business-dev')}>Business Development</Link>
               </Button>
-            </Link>
-          </div>
+              <Button asChild>
+                <Link href={safeRoute('admin.business-dev.commissions.create')}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add commission
+                </Link>
+              </Button>
+            </>
+          }
+        />
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+          <StatGrid columns={6}>
             <Card className="dark:bg-gray-800 dark:border-gray-700">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
@@ -165,7 +159,7 @@ export default function CommissionsIndex() {
                   <div>
                     <p className="text-sm text-gray-600 dark:text-gray-400">Paid Total</p>
                     <p className="text-lg font-bold text-gray-900 dark:text-gray-100">
-                      {formatCurrency(stats.total_amount_paid)}
+                      {formatCurrencyMWK(stats.total_amount_paid)}
                     </p>
                   </div>
                 </div>
@@ -180,7 +174,7 @@ export default function CommissionsIndex() {
                   <div>
                     <p className="text-sm text-gray-600 dark:text-gray-400">Pending Amt</p>
                     <p className="text-lg font-bold text-gray-900 dark:text-gray-100">
-                      {formatCurrency(stats.total_amount_pending)}
+                      {formatCurrencyMWK(stats.total_amount_pending)}
                     </p>
                   </div>
                 </div>
@@ -199,7 +193,7 @@ export default function CommissionsIndex() {
                 </div>
               </CardContent>
             </Card>
-          </div>
+          </StatGrid>
 
           {/* Filters */}
           <Card className="mb-6 dark:bg-gray-800 dark:border-gray-700">
@@ -232,7 +226,7 @@ export default function CommissionsIndex() {
                     </SelectContent>
                   </Select>
                 </div>
-                <Button onClick={handleFilter} variant="secondary">
+                <Button type="button" onClick={handleFilter} variant="secondary">
                   <Filter className="h-4 w-4 mr-2" />
                   Filter
                 </Button>
@@ -260,11 +254,18 @@ export default function CommissionsIndex() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {commissions.data.map((commission) => (
+                    {commissions.data.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={7} className="py-10 text-center text-gray-500 dark:text-gray-400">
+                          No commissions match these filters.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      commissions.data.map((commission) => (
                       <TableRow key={commission.id} className="dark:border-gray-700">
                         <TableCell className="dark:text-gray-300">{commission.client?.name}</TableCell>
                         <TableCell className="font-medium dark:text-gray-300">
-                          {formatCurrency(commission.total_amount)}
+                          {formatCurrencyMWK(commission.total_amount)}
                         </TableCell>
                         <TableCell className="dark:text-gray-400">{getSourceLabel(commission.source)}</TableCell>
                         <TableCell className="dark:text-gray-400">{commission.splits?.length} user(s)</TableCell>
@@ -277,14 +278,13 @@ export default function CommissionsIndex() {
                           {new Date(commission.created_at).toLocaleDateString()}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Link href={route('admin.commissions.show', commission.id)}>
-                            <Button variant="ghost" size="sm">
-                              View
-                            </Button>
-                          </Link>
+                          <Button variant="ghost" size="sm" asChild>
+                            <Link href={safeRoute('admin.business-dev.commissions.show', commission.id)}>View</Link>
+                          </Button>
                         </TableCell>
                       </TableRow>
-                    ))}
+                      ))
+                    )}
                   </TableBody>
                 </Table>
               </div>
@@ -297,13 +297,12 @@ export default function CommissionsIndex() {
                   perPage={20}
                   from={(commissions.current_page - 1) * 20 + 1}
                   to={Math.min(commissions.current_page * 20, commissions.total)}
-                  baseUrl={route('admin.commissions.index')}
+                  baseUrl={safeRoute('admin.business-dev.commissions.index')}
                 />
               )}
             </CardContent>
           </Card>
-        </div>
       </PageContainer>
-    </div>
+    </AuthenticatedLayout>
   );
 }

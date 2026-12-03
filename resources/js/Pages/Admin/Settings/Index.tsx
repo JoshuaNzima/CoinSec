@@ -30,7 +30,7 @@ const SectionCard: React.FC<{ title: string; children: React.ReactNode; action?:
 
 // Form field styles
 const inputClassName =
-  'mt-1 block w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950';
+  'mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-coin-500 focus:ring-offset-2 focus:ring-offset-white dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:ring-offset-gray-950';
 
 type GuardGrade = {
   id: number;
@@ -145,26 +145,23 @@ export default function SettingsIndex() {
     <AuthenticatedLayout header="Settings" user={auth.user}>
       <Head title="Settings" />
       <PageContainer>
-        <PageHeader title={"Settings"} />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">System Settings</h1>
-            <p className="text-gray-600 dark:text-gray-400">Configure system preferences and defaults</p>
-          </div>
-        </div>
+        <PageHeader
+          title="System settings"
+          description="Manage your profile, appearance, workforce grades and payroll defaults."
+        />
 
         {/* Tab Navigation */}
-        <div className="flex gap-2 p-1 bg-gray-100 dark:bg-gray-800 rounded-xl w-fit flex-wrap">
+        <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-sm dark:border-gray-800 dark:bg-gray-900">
           {tabs.map((tab) => (
             <button
               key={tab.id}
+              type="button"
+              aria-pressed={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
+              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium whitespace-nowrap transition-all ${
                 activeTab === tab.id
-                  ? 'bg-white dark:bg-gray-700 text-red-600 dark:text-red-400 shadow-sm'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                  ? 'bg-coin-100 text-coin-900 shadow-sm dark:bg-coin-900/40 dark:text-coin-200'
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200'
               }`}
             >
               <IconMapper name={tab.icon} size={16} />
@@ -203,7 +200,7 @@ export default function SettingsIndex() {
                     {auth.user.roles?.map((r) => (
                       <span
                         key={r}
-                        className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800 dark:bg-gray-800 dark:text-red-200 border border-red-200 dark:border-gray-700"
+                        className="inline-flex items-center rounded-full border border-coin-200 bg-coin-100 px-2.5 py-0.5 text-xs font-medium text-coin-900 dark:border-coin-800 dark:bg-coin-900/40 dark:text-coin-200"
                       >
                         {r}
                       </span>
@@ -230,7 +227,7 @@ export default function SettingsIndex() {
                   </div>
                   <input
                     type="checkbox"
-                    className="rounded border-gray-300 dark:border-gray-700 text-red-600 focus:ring-red-500"
+                    className="rounded border-gray-300 text-coin-600 focus:ring-coin-500 dark:border-gray-700 dark:text-coin-400"
                     checked={theme === 'dark'}
                     onChange={() => toggle()}
                   />
@@ -248,7 +245,7 @@ export default function SettingsIndex() {
                   </div>
                   <input
                     type="checkbox"
-                    className="rounded border-gray-300 dark:border-gray-700 text-red-600 focus:ring-red-500"
+                    className="rounded border-gray-300 text-coin-600 focus:ring-coin-500 dark:border-gray-700 dark:text-coin-400"
                     defaultChecked
                   />
                 </label>
@@ -448,13 +445,13 @@ export default function SettingsIndex() {
             <SectionCard
               title="Payroll Defaults"
               action={
-                <Button onClick={submitDefaults}>
+                <Button type="submit" form="payroll-defaults-form">
                   <IconMapper name="Save" size={16} className="mr-2" />
                   Save Defaults
                 </Button>
               }
             >
-              <form onSubmit={submitDefaults} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <form id="payroll-defaults-form" onSubmit={submitDefaults} className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Guard Absence Deduction/Day
@@ -516,8 +513,6 @@ export default function SettingsIndex() {
             </SectionCard>
           </div>
         )}
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );
