@@ -77,8 +77,7 @@ class KpiAggregationService
     public function guardsOnDutyCount(Carbon $date): int
     {
         return (int) Attendance::whereDate('date', $date)
-            ->whereNotNull('check_in_time')
-            ->whereNull('check_out_time')
+            ->onDutyNow()
             ->count();
     }
 

@@ -172,7 +172,7 @@ class CounterController extends Controller
             $payload['attendance_absent_today'] = (int) Attendance::whereDate('date', $today)->where('status', 'absent')->count();
             $payload['attendance_covered_today'] = (int) Attendance::whereDate('date', $today)->where('status', 'covered')->count();
             $payload['attendance_checked_in_today'] = (int) Attendance::whereDate('date', $today)
-                ->whereNotNull('check_in_time')->distinct('guard_id')->count('guard_id');
+                ->attended()->distinct('guard_id')->count('guard_id');
             $payload['deployments_today'] = (int) GuardAssignment::whereDate('created_at', $today)->count();
         }
 

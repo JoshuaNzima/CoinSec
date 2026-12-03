@@ -150,7 +150,7 @@ class TrainerGuardsController extends Controller
         // Calculate attendance KPI (last 30 days)
         $attendanceDays = $guard->attendance()
             ->whereDate('date', '>=', now()->subDays(30))
-            ->whereNotNull('check_in_time')
+            ->attended()
             ->count();
         $attendanceRate = round(($attendanceDays / 30) * 100, 1);
 

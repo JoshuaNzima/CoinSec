@@ -176,8 +176,7 @@ class ClientSite extends Model
     {
         return $this->attendance()
             ->whereDate('date', today())
-            ->whereNotNull('check_in_time')
-            ->whereNull('check_out_time')
+            ->onDutyNow()
             ->count();
     }
 

@@ -55,7 +55,7 @@ class SiteController extends Controller
 				->select('client_site_id', DB::raw('COUNT(DISTINCT guard_id) as present_count'))
 				->whereIn('client_site_id', $siteIds)
 				->whereDate('date', today())
-				->whereNotNull('check_in_time')
+				->attended()
 				->groupBy('client_site_id')
 				->pluck('present_count', 'client_site_id');
 

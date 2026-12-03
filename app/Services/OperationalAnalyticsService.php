@@ -36,7 +36,7 @@ class OperationalAnalyticsService
 
         $checkedInToday = (int) Attendance::query()
             ->whereDate('date', $dateString)
-            ->whereNotNull('check_in_time')
+            ->attended()
             ->distinct('guard_id')
             ->count('guard_id');
 

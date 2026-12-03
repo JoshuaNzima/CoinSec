@@ -85,6 +85,11 @@ export function getControlRoomSections(ctx: LayoutContext): NavSection[] {
       href: safeRoute('control-room.attendance.index'),
       icon: <IconMapper name="ClipboardList" size={20} />,
     },
+    {
+      name: 'Attendance Catch-up',
+      href: safeRoute('control-room.attendance.catch-up'),
+      icon: <IconMapper name="CalendarCheck" size={20} />,
+    },
   ];
 
   const siteLinks: NavItem[] = [

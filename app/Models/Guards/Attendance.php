@@ -187,6 +187,24 @@ class Attendance extends Model
         return $query->whereIn($this->qualifyColumn('status'), self::ATTENDED_STATUSES);
     }
 
+    /**
+     * Guards at work right now: not checked out, and either checked in or marked present.
+     *
+     * Same rule as Guard::isOnDuty(). Dashboards used to ask only for a check-in time,
+     * which auto-present guards never have (their row is "provisional" until someone checks
+     * them in), so they were invisible on every on-duty count. Check-in and check-out times
+     * matter on the guard and supervisor screens; everything else reads status.
+     */
+    public function scopeOnDutyNow($query)
+    {
+        return $query
+            ->whereNull($this->qualifyColumn('check_out_time'))
+            ->where(function ($inner) {
+                $inner->whereNotNull($this->qualifyColumn('check_in_time'))
+                    ->orWhereIn($this->qualifyColumn('status'), self::ATTENDED_STATUSES);
+            });
+    }
+
     public function scopeToday($query)
     {
         return $query->whereDate('date', today());

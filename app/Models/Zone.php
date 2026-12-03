@@ -76,21 +76,18 @@ class Zone extends Model
             ->count();
     }
 
+    /**
+     * The share of guards ROSTERED at this zone's sites on the date who attended. Not
+     * headcount-based (guards on their day off counted as absent) and not check-in-based
+     * (auto-present and supervisor-marked guards have no check-in time).
+     */
     public function getDailyAttendanceRate(string $date = null)
     {
         $date = $date ? Carbon::parse($date) : today();
-        
-        $expectedGuards = $this->getActiveGuardCountAttribute();
-        if ($expectedGuards === 0) return 0;
 
-        $presentGuards = $this->guardsBaseQuery()
-            ->whereHas('attendance', function($query) use ($date) {
-                $query->whereDate('date', $date)
-                    ->whereNotNull('check_in_time');
-            })
-            ->count();
+        $siteIds = ClientSite::query()->where('zone_id', $this->id)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-        return round(($presentGuards / $expectedGuards) * 100, 1);
+        return app(\App\Services\Roster\AttendanceLedger::class)->forDay($date, $siteIds)['rate'] ?? 0;
     }
 
     public function getZoneCoverageStats(int $days = 7)
@@ -107,7 +104,7 @@ class Zone extends Model
                 'present_guards' => $this->guardsBaseQuery()
                     ->whereHas('attendance', function($query) use ($date) {
                         $query->whereDate('date', $date)
-                            ->whereNotNull('check_in_time');
+                            ->attended();
                     })
                     ->count(),
             ];

@@ -1056,7 +1056,7 @@ class ChatController extends Controller
 
         $query = DB::table('attendance')
             ->whereDate('date', $today)
-            ->whereNotNull('check_in_time');
+            ->whereIn('status', \App\Models\Guards\Attendance::ATTENDED_STATUSES);
 
         // Filter by zone for zone_commander and supervisor
         if (in_array($role, ['zone_commander', 'supervisor']) && $user?->zone_id) {
@@ -1179,7 +1179,7 @@ class ChatController extends Controller
         try {
             $checkedIn = DB::table('attendance')
                 ->whereDate('date', $today)
-                ->whereNotNull('check_in_time')
+                ->whereIn('status', \App\Models\Guards\Attendance::ATTENDED_STATUSES)
                 ->count();
 
             $openIncidents = Incident::whereIn('status', ['open', 'in_progress'])->count();

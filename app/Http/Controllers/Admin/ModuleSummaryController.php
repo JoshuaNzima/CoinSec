@@ -27,7 +27,7 @@ class ModuleSummaryController extends Controller
                 // Attendance
                 $attendanceToday = (int) (\App\Models\Guards\Attendance::whereDate('date', $today)->count() ?? 0);
                 $checkedInNow = (int) (\App\Models\Guards\Attendance::whereDate('date', $today)
-                    ->whereNotNull('check_in_time')->whereNull('check_out_time')->count() ?? 0);
+                    ->onDutyNow()->count() ?? 0);
 
                 // Incidents
                 $incidentsOpen = (int) (\App\Models\Incident::where('status', 'open')->count() ?? 0);
@@ -74,7 +74,7 @@ class ModuleSummaryController extends Controller
                     'guards_total' => (int) (\App\Models\Guards\Guard::count() ?? 0),
                     'active_guards' => (int) (\App\Models\Guards\Guard::active()->count() ?? 0),
                     'on_duty_now' => (int) (\App\Models\Guards\Attendance::whereDate('date', now()->toDateString())
-                        ->whereNotNull('check_in_time')->whereNull('check_out_time')->count() ?? 0),
+                        ->onDutyNow()->count() ?? 0),
                     'sites_active' => (int) (\App\Models\Guards\ClientSite::where('status','active')->count() ?? 0),
                 ];
                 break;

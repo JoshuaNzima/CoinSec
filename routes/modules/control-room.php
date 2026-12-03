@@ -295,6 +295,8 @@ Route::middleware(['auth'])->group(function () {
 			Route::post('/mark-present', [\App\Http\Controllers\ControlRoom\AttendanceController::class, 'markPresent'])->name('mark-present');
 			Route::post('/mark-absent', [\App\Http\Controllers\ControlRoom\AttendanceController::class, 'markAbsent'])->name('mark-absent');
 			Route::post('/mark-covered', [\App\Http\Controllers\ControlRoom\AttendanceController::class, 'markCovered'])->name('mark-covered');
+			Route::get('/catch-up', [\App\Http\Controllers\ControlRoom\AttendanceCatchUpController::class, 'index'])->name('catch-up');
+			Route::post('/catch-up', [\App\Http\Controllers\ControlRoom\AttendanceCatchUpController::class, 'store'])->name('catch-up.store');
 			Route::post('/check-out', [\App\Http\Controllers\ControlRoom\AttendanceController::class, 'checkOut'])->name('check-out');
 		});
 

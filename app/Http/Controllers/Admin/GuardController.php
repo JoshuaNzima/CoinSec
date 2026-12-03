@@ -89,25 +89,22 @@ class GuardController extends Controller
         $monthStart = now()->startOfMonth();
         $monthEnd = now()->endOfMonth();
         
-        $guards->getCollection()->transform(function ($g) use ($monthStart, $monthEnd) {
+        // One ledger lookup for the whole page. The rate is attended days over the days
+        // the guard was ROSTERED (this month, up to today), so a day nobody recorded
+        // counts against it instead of vanishing from the maths.
+        $ledgerStats = app(\App\Services\Roster\AttendanceLedger::class)
+            ->forGuards($guards->getCollection()->pluck('id')->all(), $monthStart, $monthEnd);
+
+        $guards->getCollection()->transform(function ($g) use ($monthStart, $monthEnd, $ledgerStats) {
             // Get current site assignment
             $currentAssignment = $g->assignments->firstWhere('is_active', true);
-            
-            // Calculate attendance rate for this month
-            $totalDays = Attendance::where('guard_id', $g->id)
-                ->whereBetween('date', [$monthStart, $monthEnd])
-                ->count();
-            $presentDays = Attendance::where('guard_id', $g->id)
-                ->whereBetween('date', [$monthStart, $monthEnd])
-                ->where('status', 'present')
-                ->count();
-            $attendanceRate = $totalDays > 0 ? round(($presentDays / $totalDays) * 100) : null;
+
+            // Attendance rate for this month, measured against the roster
+            $ledgerRate = $ledgerStats[(int) $g->id]['rate'] ?? null;
+            $attendanceRate = $ledgerRate === null ? null : round($ledgerRate);
             
             // Calculate shifts this month
-            $shiftsThisMonth = Attendance::where('guard_id', $g->id)
-                ->whereBetween('date', [$monthStart, $monthEnd])
-                ->whereNotNull('check_in_time')
-                ->count();
+            $shiftsThisMonth = (int) ($ledgerStats[(int) $g->id]['attended'] ?? 0);
             
             // Simple performance score based on attendance and profile completeness
             $performanceScore = null;
@@ -145,7 +142,7 @@ class GuardController extends Controller
         
         // On duty today (unfiltered)
         $onDutyToday = Attendance::whereDate('date', today())
-            ->whereNotNull('check_in_time')
+            ->attended()
             ->whereIn('guard_id', $activeGuardIds)
             ->distinct('guard_id')
             ->count('guard_id');
@@ -588,8 +585,9 @@ class GuardController extends Controller
 
         // Calculate attendance rate
         $totalAttendance = array_sum($byStatus);
-        $presentDays = $byStatus['present'] ?? 0;
-        $attendanceRate = $totalAttendance > 0 ? round(($presentDays / $totalAttendance) * 100) : null;
+        $ledger = app(\App\Services\Roster\AttendanceLedger::class)
+            ->forGuards([(int) $guard->id], now()->startOfMonth(), now()->endOfMonth())[(int) $guard->id];
+        $attendanceRate = $ledger['rate'] === null ? null : round($ledger['rate']);
 
         // Get current assignment details
         $currentAssignment = $guard->currentAssignmentRelation;
@@ -606,6 +604,8 @@ class GuardController extends Controller
                 'hours_worked' => (float) ($hoursRow->hours_worked ?? 0),
                 'overtime_hours' => (float) ($hoursRow->overtime_hours ?? 0),
                 'rate_percent' => $attendanceRate,
+                'expected' => $ledger['expected'],
+                'unrecorded' => $ledger['unrecorded'],
             ],
             'recent_attendance' => $recentAttendance,
             'recent_infractions' => $recentInfractions,

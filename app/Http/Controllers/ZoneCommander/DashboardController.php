@@ -35,13 +35,13 @@ class DashboardController extends Controller
         $totalGuards = (int) $zone->active_guard_count;
         $totalPresent = Attendance::query()
             ->whereDate('date', today())
-            ->whereNotNull('check_in_time')
+            ->attended()
             ->whereHas('clientSite', fn($q) => $q->where('zone_id', $zone->id))
             ->count();
 
-        $attendanceRate = $totalGuards > 0 
-            ? round(($totalPresent / $totalGuards) * 100, 1)
-            : 0;
+        // Attended over the guards ROSTERED today at this zone's sites - not over headcount,
+        // which counted every guard on their day off as absent.
+        $attendanceRate = app(\App\Services\Roster\AttendanceLedger::class)->forDay(today(), $siteIds)['rate'] ?? 0;
 
         // Prepare site data
         $sites = $zone->sites->map(function($site) use ($requiredBySite) {
@@ -59,7 +59,7 @@ class DashboardController extends Controller
             $attendanceToday = Attendance::query()
                 ->whereDate('date', today())
                 ->where('client_site_id', $site->id)
-                ->whereNotNull('check_in_time')
+                ->attended()
                 ->count();
 
             return [

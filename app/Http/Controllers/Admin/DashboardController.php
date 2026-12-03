@@ -203,21 +203,21 @@ class DashboardController extends Controller
     private function onDutyCount(Carbon $today): int
     {
         return Attendance::whereDate('date', $today)
-            ->whereNotNull('check_in_time')
-            ->whereNull('check_out_time')
+            ->onDutyNow()
             ->count();
     }
 
     private function coverageSummary(Carbon $today): array
     {
-        $totalRequiredGuards = (int) \App\Models\Zone::sum('required_guard_count');
+        // What the active sites need, not the zone total: zones are 0 for any site outside one.
+        $totalRequiredGuards = (int) ClientSite::where('status', 'active')->sum('required_guards');
         $guardsDeployedToday = (int) Attendance::whereDate('date', $today)
-            ->whereNotNull('check_in_time')
+            ->attended()
             ->distinct('guard_id')
             ->count('guard_id');
-        $totalSites = (int) ClientSite::count();
+        $totalSites = (int) ClientSite::where('status', 'active')->count();
         $sitesCoveredToday = (int) Attendance::whereDate('date', $today)
-            ->whereNotNull('check_in_time')
+            ->attended()
             ->whereNotNull('client_site_id')
             ->distinct('client_site_id')
             ->count('client_site_id');
@@ -308,15 +308,14 @@ class DashboardController extends Controller
         ];
     }
 
+    /**
+     * Guards who attended, as a share of the guards ROSTERED to work that day. This used to
+     * divide by every active guard, so the guards who were off that day counted as absent and
+     * a fully staffed day could never read 100%.
+     */
     private function calculateAttendanceRate(Carbon $date): float
     {
-        $totalActive = $this->kpis->activeGuardCount();
-        if ($totalActive === 0) {
-            return 0;
-        }
-
-        $present = $this->kpis->attendanceCount($date);
-        return round(($present / $totalActive) * 100, 1);
+        return (float) (app(\App\Services\Roster\AttendanceLedger::class)->forDay($date)['rate'] ?? 0);
     }
 
     private function getRecentActivity(): array
@@ -353,7 +352,7 @@ class DashboardController extends Controller
             ->withCount(['attendance' => function ($q) {
                 $q->whereYear('date', now()->year)
                     ->whereMonth('date', now()->month)
-                    ->whereNotNull('check_in_time');
+                    ->attended();
             }])
             ->orderBy('attendance_count', 'desc')
             ->take(5)

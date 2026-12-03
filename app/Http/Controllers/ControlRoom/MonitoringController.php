@@ -176,8 +176,7 @@ class MonitoringController extends Controller
     {
         $onDutyBySite = Attendance::query()
             ->whereDate('date', today())
-            ->whereNotNull('check_in_time')
-            ->whereNull('check_out_time')
+            ->onDutyNow()
             ->selectRaw('client_site_id, COUNT(*) as c')
             ->groupBy('client_site_id')
             ->pluck('c', 'client_site_id');

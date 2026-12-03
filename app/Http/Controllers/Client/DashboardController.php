@@ -71,8 +71,7 @@ class DashboardController extends Controller
         $guardsOnDuty = Attendance::with(['guardRelation:id,name,phone,position', 'clientSite:id,name'])
             ->whereIn('client_site_id', $siteIds)
             ->whereDate('date', today())
-            ->whereNotNull('check_in_time')
-            ->whereNull('check_out_time')
+            ->onDutyNow()
             ->get()
             ->map(fn($att) => [
                 'id' => $att->id,

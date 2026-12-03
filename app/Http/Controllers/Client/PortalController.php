@@ -127,8 +127,7 @@ class PortalController extends Controller
         $guardsOnDuty = Attendance::with(['guardRelation:id,name,phone,position'])
             ->whereIn('client_site_id', $siteIds)
             ->whereDate('date', today())
-            ->whereNotNull('check_in_time')
-            ->whereNull('check_out_time')
+            ->onDutyNow()
             ->get()
             ->groupBy('client_site_id');
 
