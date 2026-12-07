@@ -12,6 +12,11 @@ import IconMapper from '@/Components/IconMapper';
 import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
+import { showConfirm, showPrompt } from '@/Components/ui/dialog-service';
+import TodayBatchModal from '@/Components/Requisitions/TodayBatchModal';
+import BatchesHistoryModal from '@/Components/Requisitions/BatchesHistoryModal';
+import BatchDetailsModal from '@/Components/Requisitions/BatchDetailsModal';
+
 
 
 interface BudgetLite {
@@ -35,6 +40,7 @@ interface Props {
   requisitionsPending?: RequisitionLite[];
   requisitionsExpired?: RequisitionLite[];
   reqFilter?: 'pending' | 'expired';
+  canManageRequisitionBatches?: boolean;
 }
 
 interface RequisitionLite {
@@ -95,12 +101,17 @@ export default function AdminApprovalsIndex({
   requisitionsPending,
   requisitionsExpired,
   reqFilter = 'pending',
+  canManageRequisitionBatches = false,
 }: Props) {
   const pendingRequisitions = requisitionsPending ?? EMPTY_REQUISITIONS;
   const expiredRequisitions = requisitionsExpired ?? EMPTY_REQUISITIONS;
   const [tab, setTab] = useState<'requisitions' | 'budgets'>(selectedTab);
   const [reqOpen, setReqOpen] = useState(false);
   const [reqId, setReqId] = useState<number | null>(null);
+  const [todayBatchOpen, setTodayBatchOpen] = useState(false);
+  const [batchHistoryOpen, setBatchHistoryOpen] = useState(false);
+  const [batchDetailsOpen, setBatchDetailsOpen] = useState(false);
+  const [selectedBatchId, setSelectedBatchId] = useState<number | null>(null);
 
   useEffect(() => {
     if (tab !== selectedTab) {
@@ -112,14 +123,14 @@ export default function AdminApprovalsIndex({
     setTab(selectedTab);
   }, [selectedTab]);
 
-  const approveReq = (r: RequisitionLite) => {
-    if (!confirm('Approve this requisition?')) return;
+  const approveReq = async (r: RequisitionLite) => {
+    if (!await showConfirm('Approve this requisition?')) return;
     router.post(safeRoute('requisitions.approve', r.id), {}, { preserveScroll: true });
   };
 
-  const declineReq = (r: RequisitionLite) => {
-    const reason = prompt('Reason (optional)') || '';
-    if (!confirm('Decline this requisition?')) return;
+  const declineReq = async (r: RequisitionLite) => {
+    const reason = await showPrompt('Reason (optional)') || '';
+    if (!await showConfirm('Decline this requisition?')) return;
     router.post(safeRoute('requisitions.decline', r.id), { notes_admin: reason }, { preserveScroll: true });
   };
 
@@ -265,6 +276,27 @@ export default function AdminApprovalsIndex({
                     </button>
                   </div>
                 </div>
+
+                {canManageRequisitionBatches && (
+                  <section className="mx-4 mt-4 flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-950 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Requisition batches</h3>
+                      <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                        Acknowledge today&apos;s batch, select items to fund, or review previous batches.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" onClick={() => setTodayBatchOpen(true)}>
+                        <IconMapper name="Wallet" size={16} className="mr-2" />
+                        Today&apos;s batch
+                      </Button>
+                      <Button type="button" variant="outline" onClick={() => setBatchHistoryOpen(true)}>
+                        <IconMapper name="Clock" size={16} className="mr-2" />
+                        Batch history
+                      </Button>
+                    </div>
+                  </section>
+                )}
 
                 {reqs.length === 0 ? (
                   <EmptyState
@@ -443,7 +475,34 @@ export default function AdminApprovalsIndex({
             )}
           </Card>
       <RequisitionViewModal open={reqOpen} requisitionId={reqId} onClose={() => setReqOpen(false)} />
-    
+      {canManageRequisitionBatches && (
+        <>
+          <TodayBatchModal
+            open={todayBatchOpen}
+            onClose={() => setTodayBatchOpen(false)}
+            isAdmin
+            isAssetManager={false}
+          />
+          <BatchesHistoryModal
+            open={batchHistoryOpen}
+            onClose={() => setBatchHistoryOpen(false)}
+            isAdmin
+            isAssetManager={false}
+            onViewBatch={(batchId) => {
+              setSelectedBatchId(batchId);
+              setBatchHistoryOpen(false);
+              setBatchDetailsOpen(true);
+            }}
+          />
+          <BatchDetailsModal
+            open={batchDetailsOpen}
+            onClose={() => setBatchDetailsOpen(false)}
+            batchId={selectedBatchId}
+            isAdmin
+            isAssetManager={false}
+          />
+        </>
+      )}
       </PageContainer>
     </AuthenticatedLayout>
   );

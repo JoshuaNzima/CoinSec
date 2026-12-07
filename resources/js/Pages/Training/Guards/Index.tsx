@@ -3,6 +3,8 @@ import { Head, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { safeRoute } from '@/utils/route';
+import { PageContainer } from '@/Components/ui/page-container';
+import TrainingPageHeader from '@/Components/Training/TrainingPageHeader';
 
 interface Guard {
   id: number;
@@ -30,7 +32,7 @@ interface PageProps {
 }
 
 const statusColors: Record<string, string> = {
-  active: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+  active: 'bg-coin-100 text-coin-800 dark:bg-coin-900/30 dark:text-coin-400',
   inactive: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
   suspended: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
   terminated: 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400',
@@ -48,12 +50,12 @@ export default function GuardsIndex() {
   return (
     <AuthenticatedLayout header="Guards Directory" user={auth?.user}>
       <Head title="Guards" />
-      <div className="p-4 md:p-6 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Guards Directory</h2>
-          <p className="text-gray-600 dark:text-gray-400">View guard profiles and assignments</p>
-        </div>
+      <PageContainer>
+        <TrainingPageHeader
+          title="Guards directory"
+          description="View guard profiles and assignments."
+        />
+      <div className="space-y-6">
 
         {/* Search */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-4 mb-6">
@@ -70,7 +72,7 @@ export default function GuardsIndex() {
             </div>
             <button
               onClick={() => (window.location.href = safeRoute('training.guards.index', { search: search || undefined }))}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+              className="rounded-lg bg-coin-700 px-4 py-2 text-sm font-medium text-white hover:bg-coin-800"
             >
               Search
             </button>
@@ -125,7 +127,7 @@ export default function GuardsIndex() {
                     <td className="px-4 py-3 whitespace-nowrap">
                       <button
                         onClick={() => setSelectedGuard(guard)}
-                        className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 text-sm font-medium"
+                        className="text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200 text-sm font-medium"
                       >
                         View Details
                       </button>
@@ -149,7 +151,7 @@ export default function GuardsIndex() {
                 href={safeRoute('training.guards.index', { ...filters, page })}
                 className={`px-3 py-1 rounded-lg text-sm font-medium ${
                   page === guards.current_page
-                    ? 'bg-red-600 text-white'
+                    ? 'bg-coin-700 text-white'
                     : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
                 }`}
               >
@@ -220,6 +222,7 @@ export default function GuardsIndex() {
           </div>
         </div>
       )}
+      </PageContainer>
     </AuthenticatedLayout>
   );
 }

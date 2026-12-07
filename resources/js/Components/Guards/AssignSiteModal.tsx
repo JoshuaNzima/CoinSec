@@ -2,6 +2,8 @@ import React from 'react';
 import Modal from '@/Components/Modal';
 import { router } from '@inertiajs/react';
 import { safeRoute } from '@/utils/route';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 type Site = { id: number; name: string; client_name: string };
 
@@ -104,9 +106,9 @@ export default function AssignSiteModal({
 
   const [unassigning, setUnassigning] = React.useState(false);
 
-  const unassign = () => {
+  const unassign = async () => {
     if (!guardId) return;
-    if (!confirm('Unassign guard from current site?')) return;
+    if (!await showConfirm('Unassign guard from current site?')) return;
     setUnassigning(true);
     setError('');
     const unassignRoute =

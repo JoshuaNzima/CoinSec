@@ -12,6 +12,8 @@ import { Input } from '@/Components/ui/input';
 import { cn } from '@/lib/utils';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface CalendarEvent {
   id: number;
@@ -128,8 +130,8 @@ export default function CalendarIndex() {
     }
   };
 
-  const handleDelete = () => {
-    if (selectedEvent && confirm('Delete this event?')) {
+  const handleDelete = async () => {
+    if (selectedEvent && await showConfirm('Delete this event?')) {
       router.delete(safeRoute('front-office.calendar.destroy', selectedEvent.id), {
         onSuccess: () => {
           setIsModalOpen(false);

@@ -13,7 +13,11 @@ import type {
   EditRequisitionForm,
   RequisitionDetail,
   RequisitionForm,
+  getRequesterLabel,
+  getUserReferenceId,
 } from '@/Components/Requisitions/types';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface RequisitionShowProps extends PageProps {
   requisition: RequisitionDetail;
@@ -35,7 +39,7 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
   const roles = auth.user.roles ?? [];
   const isAdmin = roles.includes('admin') || roles.includes('super_admin');
   const isAssetManager = roles.includes('asset_manager') || roles.includes('assets_manager');
-  const isOwner = String(auth.user.id) === String(requisition.requested_by);
+  const isOwner = getUserReferenceId(requisition.requested_by) === auth.user.id;
   const isFinanceUser = roles.some((role) =>
     ['finance_officer', 'accountant', 'finance', 'accounting', 'finance_manager'].includes(role),
   );
@@ -82,7 +86,7 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
       <PageContainer>
         <PageHeader
           title={requisition.title || 'Requisition'}
-          description={`Requested by User #${requisition.requested_by} · Created ${new Date(requisition.created_at).toLocaleString()}${
+          description={`Requested by ${getRequesterLabel(requisition.requested_by, requisition.requestedBy)} · Created ${new Date(requisition.created_at).toLocaleString()}${
             requisition.needed_by ? ` · Needed by ${new Date(requisition.needed_by).toLocaleDateString()}` : ''
           }`}
           actions={
@@ -271,8 +275,8 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (window.confirm('Delete this requisition? This cannot be undone.')) {
+                      onClick={async () => {
+                        if (await showConfirm('Delete this requisition? This cannot be undone.')) {
                           router.delete(safeRoute('requisitions.destroy', requisition.id), {
                             preserveScroll: true,
                             onSuccess: () => router.visit(safeRoute('requisitions.index')),
@@ -443,7 +447,9 @@ export default function RequisitionShow({ requisition, budgets }: RequisitionSho
                 </form>
               )}
 
-              {isAssetManager && statusIs(requisition.status) === 'pending_disbursement' && (
+              {isAssetManager &&
+                statusIs(requisition.status) === 'pending_disbursement' &&
+                (!requisition.items || requisition.items.length === 0) && (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();

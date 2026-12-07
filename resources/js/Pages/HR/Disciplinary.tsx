@@ -10,6 +10,8 @@ import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 interface DisciplinaryGuard {
@@ -106,8 +108,8 @@ export default function DisciplinaryPage() {
     router.get(safeRoute('hr.disciplinary.index'), base, { preserveState: true, replace: true, preserveScroll: true });
   };
 
-  const closeCase = (c: DisciplinaryCase) => {
-    if (!confirm('Close this case?')) return;
+  const closeCase = async (c: DisciplinaryCase) => {
+    if (!await showConfirm('Close this case?')) return;
     router.post(safeRoute('hr.disciplinary.close', { case: c.id }), {}, { preserveScroll: true });
   };
 

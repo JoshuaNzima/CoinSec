@@ -11,6 +11,8 @@ import UserCreateDialog from './Users/UserCreateDialog';
 import UserDirectory from './Users/UserDirectory';
 import UserEditDialog from './Users/UserEditDialog';
 import type { Role, UserFormValues, UserRow, UsersData, Zone } from './Users/types';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface UsersIndexProps {
   users: UsersData;
@@ -53,7 +55,7 @@ export default function SuperAdminUsers({ users, filters, roles, zones }: UsersI
   };
 
   const handleDelete = async (user: UserRow) => {
-    if (!confirm('Are you sure you want to delete this user?')) return;
+    if (!await showConfirm('Are you sure you want to delete this user?')) return;
     setLoadingState(`delete_${user.id}`, true);
     setErrorState(`delete_${user.id}`, '');
     router.delete(safeRoute('admin.users.destroy', { user: user.id }), {
@@ -70,7 +72,7 @@ export default function SuperAdminUsers({ users, filters, roles, zones }: UsersI
 
   const handleToggleStatus = async (user: UserRow) => {
     const newStatus = user.status === 'active' ? 'inactive' : 'active';
-    if (!confirm(`Set status to ${newStatus}?`)) return;
+    if (!await showConfirm(`Set status to ${newStatus}?`)) return;
     setLoadingState(`toggle_${user.id}`, true);
     setErrorState(`toggle_${user.id}`, '');
     try {

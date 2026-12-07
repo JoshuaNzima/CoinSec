@@ -32,6 +32,8 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { cn } from '@/lib/utils';
 import { safeRoute } from '@/utils/route';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface PettyCashProps {
   entries: {
@@ -106,26 +108,26 @@ export default function PettyCashIndex({ entries, stats, filters, categories }: 
     });
   };
 
-  const handleApprove = (id: number) => {
-    if (confirm('Approve this entry?')) {
+  const handleApprove = async (id: number) => {
+    if (await showConfirm('Approve this entry?')) {
       router.post(safeRoute('executive.petty-cash.approve', id));
     }
   };
 
-  const handleReject = (id: number) => {
-    if (confirm('Reject this entry?')) {
+  const handleReject = async (id: number) => {
+    if (await showConfirm('Reject this entry?')) {
       router.post(safeRoute('executive.petty-cash.reject', id));
     }
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this entry?')) {
+  const handleDelete = async (id: number) => {
+    if (await showConfirm('Delete this entry?')) {
       router.delete(safeRoute('executive.petty-cash.destroy', id));
     }
   };
 
-  const handleSyncToFinance = () => {
-    if (confirm(`Sync ${stats.pending_sync_amount.toLocaleString()} to Finance?`)) {
+  const handleSyncToFinance = async () => {
+    if (await showConfirm(`Sync ${stats.pending_sync_amount.toLocaleString()} to Finance?`)) {
       router.post(safeRoute('executive.petty-cash.sync-to-finance'), { sync_all: true });
     }
   };

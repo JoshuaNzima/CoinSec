@@ -90,13 +90,6 @@ class SettingController extends Controller
             }
         } catch (\Throwable $e) {}
 
-        $payProfiles = [];
-        try {
-            $payProfiles = \App\Models\PayProfile::orderBy('payee_type')->orderBy('payee_id')->get();
-        } catch (\Throwable $e) {
-            $payProfiles = [];
-        }
-
         $guardGrades = [];
         try {
             $guardGrades = \App\Models\Guards\GuardGrade::orderBy('name')->get([
@@ -114,25 +107,6 @@ class SettingController extends Controller
 
 		$attendanceMethods = \App\Models\Setting::getAttendanceMethods();
 
-        $guardOptions = [];
-        $userOptions = [];
-        try {
-            $guardOptions = \App\Models\Guards\Guard::orderBy('name')
-                ->get(['id', 'name', 'employee_id'])
-                ->map(fn($g) => [
-                    'id' => $g->id,
-                    'label' => trim(($g->employee_id ? ($g->employee_id.' - ') : '') . $g->name),
-                ]);
-        } catch (\Throwable $e) {}
-        try {
-            $userOptions = \App\Models\User::orderBy('name')
-                ->get(['id', 'name', 'employee_id', 'email'])
-                ->map(fn($u) => [
-                    'id' => $u->id,
-                    'label' => trim(($u->employee_id ? ($u->employee_id.' - ') : '') . $u->name),
-                ]);
-        } catch (\Throwable $e) {}
-
         return Inertia::render('SuperAdmin/Settings', [
             'auth' => [
                 'user' => [
@@ -145,12 +119,6 @@ class SettingController extends Controller
             'system' => $system,
             'finance' => [
                 'payrollDefaults' => $payrollDefaults,
-                'payProfiles' => $payProfiles,
-                'payrollGroups' => \App\Support\Finance\PayrollGroups::options(),
-                'payeeOptions' => [
-                    'guards' => $guardOptions,
-                    'users' => $userOptions,
-                ],
             ],
             'hr' => [
                 'guardGrades' => $guardGrades,

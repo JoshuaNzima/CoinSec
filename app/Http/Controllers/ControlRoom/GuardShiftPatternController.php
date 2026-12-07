@@ -70,6 +70,7 @@ class GuardShiftPatternController extends Controller
                 ->values(),
             'relievers' => $this->guardOptionsByType(0, 'reliever'),
             'standbyGuards' => $this->guardOptionsByType(0, 'standby'),
+            'rosterEngine' => \App\Services\Roster\RosterEngine::current(),
             'reliefBundles' => ReliefBundle::query()
                 ->with(['reliever:id,name,employee_id', 'sites.site:id,name', 'shiftTime:id,name,shift_type,start_time,end_time'])
                 ->whereHas('reliever', fn ($guard) => $guard

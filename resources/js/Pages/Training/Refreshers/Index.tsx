@@ -4,7 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { format, parseISO, addMonths } from 'date-fns';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import TrainingPageHeader from '@/Components/Training/TrainingPageHeader';
 import { safeRoute } from '@/utils/route';
 
 
@@ -103,7 +103,7 @@ export default function RefreshersIndex() {
   };
 
   const statusColors: Record<string, string> = {
-    active: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+    active: 'bg-coin-100 text-coin-800 dark:bg-coin-900/30 dark:text-coin-400',
     inactive: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
   };
 
@@ -111,31 +111,29 @@ export default function RefreshersIndex() {
     <AuthenticatedLayout header="Refreshers" user={auth.user}>
       <Head title="Refreshers" />
       <PageContainer>
-        <PageHeader title={"Refreshers"} />
-      <div className="p-4 md:p-6 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Refreshers</h2>
-            <p className="text-gray-600 dark:text-gray-400">Track refresher training and certifications</p>
-          </div>
-          <div className="flex gap-2">
+        <TrainingPageHeader
+          title="Refreshers"
+          description="Track refresher training and certifications."
+          actions={
+            <>
             <a
               href={safeRoute('training.refreshers.expiring')}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 rounded-lg hover:bg-amber-200 dark:hover:bg-amber-900/50"
+              className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
             >
               <IconMapper name="AlertTriangle" className="h-4 w-4" />
               Expiring
             </a>
             <button
               onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+              className="inline-flex items-center gap-2 rounded-lg bg-coin-700 px-3 py-2 text-sm font-medium text-white hover:bg-coin-800"
             >
               <IconMapper name="Plus" className="h-4 w-4" />
-              Add Refresher
+              Add refresher
             </button>
-          </div>
-        </div>
+            </>
+          }
+        />
+      <div className="space-y-6">
 
         {/* Refreshers Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -167,7 +165,7 @@ export default function RefreshersIndex() {
               <div className="flex gap-2">
                 <a
                   href={safeRoute('training.refreshers.show', refresher.id)}
-                  className="flex-1 text-center px-3 py-2 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-sm font-medium"
+                  className="flex-1 rounded-lg bg-coin-50 px-3 py-2 text-center text-sm font-medium text-coin-800 hover:bg-coin-100 dark:bg-coin-900/30 dark:text-coin-200 dark:hover:bg-coin-900/50"
                 >
                   View
                 </a>
@@ -202,7 +200,7 @@ export default function RefreshersIndex() {
                 href={safeRoute('training.refreshers.index', { page })}
                 className={`px-3 py-1 rounded-lg text-sm font-medium ${
                   page === refreshers.current_page
-                    ? 'bg-red-600 text-white'
+                    ? 'bg-coin-700 text-white'
                     : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
                 }`}
               >
@@ -287,7 +285,7 @@ export default function RefreshersIndex() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-coin-700 px-4 py-2 text-white hover:bg-coin-800 disabled:opacity-50"
                 >
                   {loading ? 'Creating...' : 'Create'}
                 </button>
@@ -340,7 +338,7 @@ export default function RefreshersIndex() {
                       type="checkbox"
                       checked={selectedTrainees.includes(trainee.id)}
                       onChange={() => toggleTrainee(trainee.id)}
-                      className="h-4 w-4 rounded border-gray-300 dark:border-gray-700 text-red-600"
+                      className="h-4 w-4 rounded border-gray-300 text-coin-700 dark:border-gray-700"
                     />
                     <span className="text-sm text-gray-900 dark:text-gray-100">{trainee.name}</span>
                     <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">{trainee.status}</span>
@@ -358,7 +356,7 @@ export default function RefreshersIndex() {
                 <button
                   type="submit"
                   disabled={loading || selectedTrainees.length === 0}
-                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-coin-700 px-4 py-2 text-white hover:bg-coin-800 disabled:opacity-50"
                 >
                   {loading ? 'Recording...' : `Record ${selectedTrainees.length}`}
                 </button>

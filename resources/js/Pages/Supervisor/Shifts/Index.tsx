@@ -17,6 +17,8 @@ import type { ShiftFormInitial } from '@/Components/ShiftForm';
 import { safeRoute } from '@/utils/route';
 import type { PageProps } from '@/types';
 import type { ShiftFilters, ShiftRow, ShiftsIndexPageProps } from '@/types/supervisor';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 type PagePropsWithShifts = PageProps & ShiftsIndexPageProps;
 
@@ -142,10 +144,8 @@ export default function ShiftsIndex() {
     );
   };
 
-  const deleteShift = (shift: ShiftRow) => {
-    const confirmed = window.confirm(
-      `Delete the ${shift.date ?? ''} shift for ${shift.guard?.name ?? 'this guard'}? This cannot be undone.`,
-    );
+  const deleteShift = async (shift: ShiftRow) => {
+    const confirmed = await showConfirm(`Delete the ${shift.date ?? ''} shift for ${shift.guard?.name ?? 'this guard'}? This cannot be undone.`);
 
     if (!confirmed) {
       return;

@@ -9,6 +9,8 @@ import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 type ChecklistType = 'onboarding' | 'offboarding';
@@ -268,8 +270,8 @@ export default function HRChecklists() {
                                   Edit
                                 </button>
                                 <button
-                                  onClick={() => {
-                                    if (confirm('Delete item?'))
+                                  onClick={async () => {
+                                    if (await showConfirm('Delete item?'))
                                       router.delete(safeRoute('hr.checklist-template-items.destroy', { item: it.id }), {
                                         preserveScroll: true,
                                       });
@@ -312,8 +314,8 @@ export default function HRChecklists() {
                           <IconMapper name="Pencil" className="w-3 h-3" /> Edit
                         </button>
                         <button
-                          onClick={() => {
-                            if (confirm('Delete template and its items?'))
+                          onClick={async () => {
+                            if (await showConfirm('Delete template and its items?'))
                               router.delete(safeRoute('hr.checklist-templates.destroy', { template: t.id }), {
                                 preserveScroll: true,
                               });

@@ -4,7 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { format, parseISO } from 'date-fns';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import TrainingPageHeader from '@/Components/Training/TrainingPageHeader';
 import type { PageProps as SharedPageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 
@@ -103,7 +103,7 @@ type TrainerGuardsPageData = {
 };
 
 const EVALUATION_OPTIONS = [
-  { value: 'passed', label: 'Passed', icon: 'CheckCircle', color: 'emerald' },
+  { value: 'passed', label: 'Passed', icon: 'CheckCircle', color: 'coin' },
   { value: 'promoted', label: 'Promoted', icon: 'TrendingUp', color: 'green' },
   { value: 'failed', label: 'Failed', icon: 'XCircle', color: 'rose' },
   { value: 'dismissed', label: 'Dismissed', icon: 'UserX', color: 'red' },
@@ -111,8 +111,8 @@ const EVALUATION_OPTIONS = [
 
 const statusConfig: Record<string, { color: string; bg: string; icon: string; label: string }> = {
   active: {
-    color: 'text-emerald-700 dark:text-emerald-400',
-    bg: 'bg-emerald-100 dark:bg-emerald-900/40',
+    color: 'text-coin-700 dark:text-coin-400',
+    bg: 'bg-coin-100 dark:bg-coin-900/40',
     icon: 'CheckCircle',
     label: 'Active',
   },
@@ -147,8 +147,8 @@ const statusConfig: Record<string, { color: string; bg: string; icon: string; la
     label: 'Completed',
   },
   passed: {
-    color: 'text-emerald-700 dark:text-emerald-400',
-    bg: 'bg-emerald-100 dark:bg-emerald-900/40',
+    color: 'text-coin-700 dark:text-coin-400',
+    bg: 'bg-coin-100 dark:bg-coin-900/40',
     icon: 'Award',
     label: 'Passed',
   },
@@ -173,15 +173,15 @@ const statusConfig: Record<string, { color: string; bg: string; icon: string; la
 };
 
 const fieldClassName =
-  'w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-red-500 focus:border-red-500 transition-colors';
+  'w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-coin-500 focus:border-coin-500 transition-colors';
 const btnPrimary =
-  'inline-flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center gap-2 px-4 py-2 bg-coin-700 hover:bg-coin-800 text-white rounded-lg font-medium transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed';
 const btnSecondary =
   'inline-flex items-center justify-center gap-2 px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg font-medium transition-all';
 const btnDanger =
   'inline-flex items-center justify-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-medium transition-all active:scale-95';
 const btnSuccess =
-  'inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-all active:scale-95';
+  'inline-flex items-center justify-center gap-2 px-4 py-2 bg-coin-600 hover:bg-coin-700 text-white rounded-lg font-medium transition-all active:scale-95';
 
 function getInitials(name: string): string {
   return name
@@ -224,7 +224,7 @@ function GuardAvatar({ guard, size = 'md' }: { guard: Guard; size?: 'sm' | 'md' 
 
   return (
     <div
-      className={`${sizeClasses[size]} rounded-full bg-gradient-to-br from-red-500 to-red-700 text-white flex items-center justify-center font-semibold shadow-sm`}
+      className={`${sizeClasses[size]} rounded-full bg-gradient-to-br from-coin-600 to-coin-800 text-white flex items-center justify-center font-semibold shadow-sm`}
     >
       {getInitials(guard.name)}
     </div>
@@ -409,20 +409,10 @@ export default function TrainerGuardsIndex() {
     <AuthenticatedLayout header="Refresher Guards" user={auth.user}>
       <Head title="Refresher Guards" />
       <PageContainer>
-        <PageHeader title={"Refresher Guards"} />
-      <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-6">
-        {/* Header Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              <IconMapper name="UserCheck" className="h-7 w-7 text-red-600" />
-              Refresher Guards
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
-              Manage guards for refresher training and evaluations
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
+        <TrainingPageHeader
+          title="Refresher guards"
+          description="Manage guards for refresher training and evaluations."
+          actions={
             <button
               onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
               className={btnSecondary}
@@ -431,8 +421,9 @@ export default function TrainerGuardsIndex() {
               <IconMapper name={viewMode === 'grid' ? 'List' : 'Grid3x3'} className="h-4 w-4" />
               <span className="hidden sm:inline">{viewMode === 'grid' ? 'List' : 'Grid'}</span>
             </button>
-          </div>
-        </div>
+          }
+        />
+      <div className="space-y-6">
 
         {/* Stats Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -449,8 +440,8 @@ export default function TrainerGuardsIndex() {
           </div>
           <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-emerald-100 dark:bg-emerald-900/40 rounded-lg">
-                <IconMapper name="CheckCircle" className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+              <div className="p-2.5 bg-coin-100 dark:bg-coin-900/40 rounded-lg">
+                <IconMapper name="CheckCircle" className="h-5 w-5 text-coin-600 dark:text-coin-400" />
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.available}</p>
@@ -552,7 +543,7 @@ export default function TrainerGuardsIndex() {
                                 record.status === 'completed' ||
                                 record.status === 'passed' ||
                                 record.status === 'promoted'
-                                  ? 'bg-emerald-500 border-emerald-500'
+                                  ? 'bg-coin-500 border-coin-500'
                                   : record.status === 'failed' || record.status === 'dismissed'
                                     ? 'bg-rose-500 border-rose-500'
                                     : 'border-gray-300 dark:border-gray-500 bg-white dark:bg-gray-800'
@@ -586,7 +577,7 @@ export default function TrainerGuardsIndex() {
                               {record.status === 'completed' && (
                                 <button
                                   onClick={() => openEvaluateModal(guard, record)}
-                                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap"
+                                  className="px-3 py-1.5 bg-coin-600 hover:bg-coin-700 text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap"
                                 >
                                   Evaluate
                                 </button>
@@ -705,7 +696,7 @@ export default function TrainerGuardsIndex() {
                                 {record.status === 'completed' && (
                                   <button
                                     onClick={() => openEvaluateModal(guard, record)}
-                                    className="text-xs font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
+                                    className="text-xs font-medium text-coin-600 hover:text-coin-700 dark:text-coin-400"
                                   >
                                     Evaluate
                                   </button>
@@ -831,7 +822,7 @@ export default function TrainerGuardsIndex() {
                       href={safeRoute('training.trainer-guards.index', { page, search })}
                       className={`inline-flex items-center justify-center w-10 h-10 rounded-lg text-sm font-medium transition-colors ${
                         page === guards.current_page
-                          ? 'bg-red-600 text-white'
+                          ? 'bg-coin-700 text-white'
                           : 'bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
                       }`}
                     >
@@ -871,8 +862,8 @@ export default function TrainerGuardsIndex() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="p-5 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-red-100 dark:bg-red-900/40 rounded-xl">
-                  <IconMapper name="Plus" className="h-5 w-5 text-red-600 dark:text-red-400" />
+                <div className="p-2 bg-coin-100 dark:bg-coin-900/40 rounded-xl">
+                  <IconMapper name="Plus" className="h-5 w-5 text-coin-700 dark:text-coin-300" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Add to Refresher</h3>
@@ -958,8 +949,8 @@ export default function TrainerGuardsIndex() {
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="p-5 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-emerald-100 dark:bg-emerald-900/40 rounded-xl">
-                  <IconMapper name="Award" className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                <div className="p-2 bg-coin-100 dark:bg-coin-900/40 rounded-xl">
+                  <IconMapper name="Award" className="h-5 w-5 text-coin-600 dark:text-coin-400" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Evaluate Guard</h3>
@@ -1163,7 +1154,7 @@ export default function TrainerGuardsIndex() {
                           <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Attendance</span>
                         </div>
                         <p
-                          className={`text-xl font-bold ${guardKPIs.attendance_rate >= 90 ? 'text-emerald-600 dark:text-emerald-400' : guardKPIs.attendance_rate >= 70 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}
+                          className={`text-xl font-bold ${guardKPIs.attendance_rate >= 90 ? 'text-coin-600 dark:text-coin-400' : guardKPIs.attendance_rate >= 70 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}
                         >
                           {guardKPIs.attendance_rate}%
                         </p>
@@ -1177,7 +1168,7 @@ export default function TrainerGuardsIndex() {
                           <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Training</span>
                         </div>
                         <p
-                          className={`text-xl font-bold ${guardKPIs.training_completion_rate >= 80 ? 'text-emerald-600 dark:text-emerald-400' : guardKPIs.training_completion_rate >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}
+                          className={`text-xl font-bold ${guardKPIs.training_completion_rate >= 80 ? 'text-coin-600 dark:text-coin-400' : guardKPIs.training_completion_rate >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}
                         >
                           {guardKPIs.training_completion_rate}%
                         </p>
@@ -1193,7 +1184,7 @@ export default function TrainerGuardsIndex() {
                           <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Infractions</span>
                         </div>
                         <p
-                          className={`text-xl font-bold ${guardKPIs.infraction_count === 0 ? 'text-emerald-600 dark:text-emerald-400' : guardKPIs.infraction_count <= 2 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}
+                          className={`text-xl font-bold ${guardKPIs.infraction_count === 0 ? 'text-coin-600 dark:text-coin-400' : guardKPIs.infraction_count <= 2 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}
                         >
                           {guardKPIs.infraction_count}
                         </p>
@@ -1213,7 +1204,7 @@ export default function TrainerGuardsIndex() {
                         <p
                           className={`text-xl font-bold capitalize ${
                             guardKPIs.risk_level === 'normal'
-                              ? 'text-emerald-600 dark:text-emerald-400'
+                              ? 'text-coin-600 dark:text-coin-400'
                               : guardKPIs.risk_level === 'warning'
                                 ? 'text-amber-600 dark:text-amber-400'
                                 : 'text-rose-600 dark:text-rose-400'

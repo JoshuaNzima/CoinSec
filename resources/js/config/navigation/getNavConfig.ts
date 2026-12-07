@@ -112,7 +112,7 @@ export function getNavConfig(ctx: LayoutContext): NavSection[] {
   // ============================
   // TRAINING
   // ============================
-  if (roles.includes('training')) {
+  if (roles.some((role) => ['trainer', 'training'].includes(role))) {
     sections.push(...getTrainingSections(ctx));
   }
 

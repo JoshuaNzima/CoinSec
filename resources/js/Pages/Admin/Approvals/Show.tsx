@@ -6,6 +6,8 @@ import { PageHeader } from '@/Components/ui/page-header';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { safeRoute } from '@/utils/route';
+import { showConfirm, showPrompt } from '@/Components/ui/dialog-service';
+
 
 
 function getStatusBadgeClassName(status: string) {
@@ -42,13 +44,13 @@ interface Props {
 }
 
 export default function AdminApprovalsShow({ approval }: Props) {
-  const doApprove = () => {
-    if (!confirm('Approve this requisition?')) return;
+  const doApprove = async () => {
+    if (!await showConfirm('Approve this requisition?')) return;
     router.post(safeRoute('admin.approvals.approve', approval.id));
   };
-  const doReject = () => {
-    const reason = prompt('Reason (optional)') || '';
-    if (!confirm('Reject this requisition?')) return;
+  const doReject = async () => {
+    const reason = await showPrompt('Reason (optional)') || '';
+    if (!await showConfirm('Reject this requisition?')) return;
     router.post(safeRoute('admin.approvals.reject', approval.id), { comments: reason });
   };
 

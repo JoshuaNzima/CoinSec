@@ -103,7 +103,7 @@ export default function Dashboard() {
   if (roles.includes('supervisor') || roles.includes('sergeant'))
     return <AuthenticatedLayout header="Dashboard">{content}</AuthenticatedLayout>;
   if (roles.includes('zone_commander')) return <AuthenticatedLayout header="Dashboard">{content}</AuthenticatedLayout>;
-  if (roles.includes('training'))
+  if (roles.some((role) => ['trainer', 'training'].includes(role)))
     return (
       <AuthenticatedLayout header="Dashboard" user={user}>
         {content}

@@ -4,6 +4,10 @@ namespace App\Http\Controllers\Training;
 
 use App\Http\Controllers\Controller;
 use App\Models\Training\Trainee;
+use App\Models\Training\TraineeAttendance;
+use App\Models\Training\Regimen;
+use App\Models\Training\CrashCourse;
+use App\Models\Training\Refresher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -32,30 +36,32 @@ class DashboardController extends Controller
 
     private function buildStats(): array
     {
-        try {
-            $base = Trainee::query();
+        $base = Trainee::query();
+        $monthStart = now()->startOfMonth()->toDateString();
+        $monthEnd = today()->toDateString();
+        $attendanceThisMonth = TraineeAttendance::query()
+            ->whereDate('date', '>=', $monthStart)
+            ->whereDate('date', '<=', $monthEnd);
+        $attendanceCount = (clone $attendanceThisMonth)->count();
+        $attendedCount = (clone $attendanceThisMonth)->whereIn('status', ['present', 'late'])->count();
 
-            return [
-                'total' => (clone $base)->count(),
-                'in_training' => (clone $base)->where('status', 'in_training')->count(),
-                'pending_review' => (clone $base)->where('status', 'pending_review')->count(),
-                'approved' => (clone $base)->where('status', 'approved')->count(),
-                'rejected' => (clone $base)->where('status', 'rejected')->count(),
-                'rapid_response' => (clone $base)->where('training_track', 'rapid_response')->count(),
-                'pending_assignment' => (clone $base)->where('status', 'pending_assignment')->count(),
-            ];
-        } catch (\Throwable $e) {
-            Log::error('Training dashboard stats failed: ' . $e->getMessage());
-            return [
-                'total' => 0,
-                'in_training' => 0,
-                'pending_review' => 0,
-                'approved' => 0,
-                'rejected' => 0,
-                'rapid_response' => 0,
-                'pending_assignment' => 0,
-            ];
-        }
+        return [
+            'total' => (clone $base)->count(),
+            'in_training' => (clone $base)->where('status', 'in_training')->count(),
+            'pending_review' => (clone $base)->where('status', 'pending_review')->count(),
+            'approved' => (clone $base)->where('status', 'approved')->count(),
+            'rejected' => (clone $base)->where('status', 'rejected')->count(),
+            'standard' => (clone $base)->where('training_track', 'standard')->count(),
+            'rapid_response' => (clone $base)->where('training_track', 'rapid_response')->count(),
+            'pending_assignment' => (clone $base)->where('status', 'pending_assignment')->count(),
+            'active_regimens' => Regimen::count(),
+            'active_crash_courses' => CrashCourse::where('status', 'active')->count(),
+            'active_refreshers' => Refresher::where('status', 'active')->count(),
+            'attendance_this_month' => $attendanceCount,
+            'attendance_rate_this_month' => $attendanceCount > 0
+                ? round(($attendedCount / $attendanceCount) * 100, 1)
+                : 0,
+        ];
     }
 
     private function getMyPrimaryTrainees($user): array

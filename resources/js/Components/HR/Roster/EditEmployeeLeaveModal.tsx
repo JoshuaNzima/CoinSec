@@ -3,6 +3,8 @@ import { useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
 import { safeRoute } from '@/utils/route';
 import type { Employee, EmployeeLeave, EventItem, LeaveStatus, LeaveType } from '@/Pages/HR/Roster/types';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 export function EditLeaveModal({
   open,
@@ -89,9 +91,9 @@ export function EditLeaveModal({
     });
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!event || event.entity !== 'employee_leave') return;
-    if (!confirm('Delete this leave record?')) return;
+    if (!await showConfirm('Delete this leave record?')) return;
     destroy(safeRoute('hr.employee-leaves.destroy', event.entity_id), {
       preserveScroll: true,
       onSuccess: () => {

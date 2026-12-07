@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link, router } from '@inertiajs/react';
 import IconMapper from '@/Components/IconMapper';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface SystemTabProps {
   systemStats: {
@@ -197,9 +199,9 @@ export default function SystemTab({
           </div>
           <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
             <button
-              onClick={() => {
+              onClick={async () => {
                 if (isMaintenance) {
-                  if (confirm('Disable maintenance mode?')) {
+                  if (await showConfirm('Disable maintenance mode?')) {
                     const href = safeRoute('superadmin.maintenance.disable');
                     if (href) router.post(href);
                   }
@@ -266,8 +268,8 @@ export default function SystemTab({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <button
-              onClick={() => {
-                if (confirm('Clear all system caches? This may temporarily slow down the application.')) {
+              onClick={async () => {
+                if (await showConfirm('Clear all system caches? This may temporarily slow down the application.')) {
                   const href = safeRoute('superadmin.cache.clear');
                   if (href) router.post(href);
                 }

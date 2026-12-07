@@ -1,11 +1,14 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import TrainingPageHeader from '@/Components/Training/TrainingPageHeader';
 import { safeRoute } from '@/utils/route';
+import type { User } from '@/types';
+import { showAlert } from '@/Components/ui/dialog-service';
+
 
 
 interface Trainee {
@@ -32,8 +35,8 @@ interface SummaryItem {
 }
 
 interface PageProps {
-  [key: string]: any;
-  auth: { user: any };
+  [key: string]: unknown;
+  auth: { user: User };
   trainees: Trainee[];
   summary: SummaryItem[];
   filters: { date: string; trainee_id?: number };
@@ -41,6 +44,11 @@ interface PageProps {
 
 const fieldClassName =
   'w-full rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-coin-500 focus:border-coin-500';
+
+function formatInputTime(value: string | null | undefined) {
+  if (!value) return '';
+  return value.includes('T') || value.includes(' ') ? value.slice(11, 16) : value.slice(0, 5);
+}
 
 export default function AttendanceIndex() {
   const props = usePage<PageProps>().props;
@@ -54,9 +62,14 @@ export default function AttendanceIndex() {
     Record<number, { status: string; check_in: string; check_out: string; notes: string }>
   >({});
   const [loading, setLoading] = useState(false);
+  const monthlyTotals = summary.reduce<Record<string, number>>((totals, item) => {
+    totals[item.status] = (totals[item.status] || 0) + Number(item.count || 0);
+    return totals;
+  }, {});
+  const selectedCount = Object.values(attendanceData).filter((item) => item.status).length;
 
   const statusColors: Record<string, string> = {
-    present: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+    present: 'bg-coin-100 text-coin-800 dark:bg-coin-900/30 dark:text-coin-400',
     absent: 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400',
     late: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
     excused: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
@@ -83,7 +96,7 @@ export default function AttendanceIndex() {
     }));
   };
 
-  const submitAttendance = () => {
+  const submitAttendance = async () => {
     const attendances = Object.entries(attendanceData)
       .filter(([_, data]) => data.status)
       .map(([traineeId, data]) => ({
@@ -95,13 +108,13 @@ export default function AttendanceIndex() {
       }));
 
     if (attendances.length === 0) {
-      alert('Please select at least one attendance status');
+      await showAlert('Please select at least one attendance status');
       return;
     }
 
     setLoading(true);
     router.post(
-      route('training.attendance.store.bulk'),
+      safeRoute('training.attendance.store.bulk'),
       {
         date: selectedDate,
         attendances,
@@ -124,16 +137,37 @@ export default function AttendanceIndex() {
     <AuthenticatedLayout header="Trainee Attendance" user={auth.user}>
       <Head title="Attendance" />
       <PageContainer>
-        <PageHeader title={"Trainee Attendance"} />
-      <div className="p-4 md:p-6 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Attendance Tracking</h2>
-          <p className="text-gray-600 dark:text-gray-400">Record and manage trainee daily attendance</p>
-        </div>
+        <TrainingPageHeader
+          title="Daily attendance"
+          description="Record attendance for active trainees and review monthly totals."
+          actions={
+            <a
+              href={safeRoute('training.attendance.report')}
+              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+            >
+              <IconMapper name="FileText" className="h-4 w-4" />
+              View report
+            </a>
+          }
+        />
+        <div className="space-y-6">
+
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Monthly attendance totals">
+          {(['present', 'late', 'absent', 'excused'] as const).map((status) => (
+            <div
+              key={status}
+              className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900"
+            >
+              <p className="text-sm capitalize text-gray-500 dark:text-gray-400">This month · {status}</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100">
+                {monthlyTotals[status] || 0}
+              </p>
+            </div>
+          ))}
+        </section>
 
         {/* Date Filter */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-4 mb-6">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date</label>
@@ -142,6 +176,7 @@ export default function AttendanceIndex() {
                 value={selectedDate}
                 onChange={(e) => {
                   setSelectedDate(e.target.value);
+                  setAttendanceData({});
                   router.get(safeRoute('training.attendance.index'), { date: e.target.value }, { preserveState: true });
                 }}
                 className={fieldClassName}
@@ -150,19 +185,12 @@ export default function AttendanceIndex() {
             <div className="flex gap-2">
               <button
                 onClick={submitAttendance}
-                disabled={loading}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+                disabled={loading || selectedCount === 0}
+                className="inline-flex items-center gap-2 rounded-lg bg-coin-700 px-4 py-2 text-sm font-medium text-white hover:bg-coin-800 disabled:opacity-50"
               >
                 <IconMapper name="Save" className="h-4 w-4" />
-                {loading ? 'Saving...' : 'Save Attendance'}
+                {loading ? 'Saving...' : `Save attendance${selectedCount ? ` (${selectedCount})` : ''}`}
               </button>
-              <a
-                href={safeRoute('training.attendance.report')}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600"
-              >
-                <IconMapper name="FileText" className="h-4 w-4" />
-                Report
-              </a>
             </div>
           </div>
         </div>
@@ -204,7 +232,7 @@ export default function AttendanceIndex() {
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <select
-                          value={currentData?.status || currentAttendance?.status || ''}
+                          value={currentData?.status ?? currentAttendance?.status ?? ''}
                           onChange={(e) => handleStatusChange(trainee.id, e.target.value)}
                           className={fieldClassName}
                         >
@@ -218,7 +246,7 @@ export default function AttendanceIndex() {
                       <td className="px-4 py-3 whitespace-nowrap">
                         <input
                           type="time"
-                          value={currentData?.check_in || currentAttendance?.check_in_time?.slice(0, 5) || ''}
+                          value={currentData?.check_in ?? formatInputTime(currentAttendance?.check_in_time)}
                           onChange={(e) => handleTimeChange(trainee.id, 'check_in', e.target.value)}
                           className={fieldClassName}
                         />
@@ -226,7 +254,7 @@ export default function AttendanceIndex() {
                       <td className="px-4 py-3 whitespace-nowrap">
                         <input
                           type="time"
-                          value={currentData?.check_out || currentAttendance?.check_out_time?.slice(0, 5) || ''}
+                          value={currentData?.check_out ?? formatInputTime(currentAttendance?.check_out_time)}
                           onChange={(e) => handleTimeChange(trainee.id, 'check_out', e.target.value)}
                           className={fieldClassName}
                         />
@@ -234,7 +262,7 @@ export default function AttendanceIndex() {
                       <td className="px-4 py-3 whitespace-nowrap">
                         <input
                           type="text"
-                          value={currentData?.notes || currentAttendance?.notes || ''}
+                          value={currentData?.notes ?? currentAttendance?.notes ?? ''}
                           onChange={(e) => handleNotesChange(trainee.id, e.target.value)}
                           placeholder="Notes..."
                           className={fieldClassName}
@@ -256,8 +284,12 @@ export default function AttendanceIndex() {
             </table>
           </div>
           {trainees.length === 0 && (
-            <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-              No trainees found for attendance tracking
+            <div className="px-4 py-12 text-center">
+              <IconMapper name="Users" className="mx-auto h-10 w-10 text-gray-400" />
+              <p className="mt-3 font-medium text-gray-900 dark:text-gray-100">No active trainees to mark</p>
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                Trainees appear here once their training has started.
+              </p>
             </div>
           )}
         </div>

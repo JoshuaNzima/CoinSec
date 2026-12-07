@@ -11,6 +11,8 @@ import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import type { PageProps as SharedPageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 // Settings card style
@@ -130,8 +132,8 @@ export default function SettingsIndex() {
     }
   };
 
-  const deleteGrade = (g: GuardGrade) => {
-    if (!confirm(`Delete grade ${g.code}?`)) return;
+  const deleteGrade = async (g: GuardGrade) => {
+    if (!await showConfirm(`Delete grade ${g.code}?`)) return;
     router.delete(safeRoute('admin.settings.hr.guard-grades.destroy', g.id), { preserveScroll: true });
   };
 

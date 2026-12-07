@@ -7,6 +7,8 @@ import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 interface JobPosting {
@@ -95,8 +97,8 @@ export default function HRJobs() {
     router.post(safeRoute('hr.jobs.unpublish', job.id), {}, { preserveScroll: true });
   };
 
-  const destroy = (job: JobPosting) => {
-    if (!confirm('Delete this job posting?')) return;
+  const destroy = async (job: JobPosting) => {
+    if (!await showConfirm('Delete this job posting?')) return;
     router.delete(safeRoute('hr.jobs.destroy', job.id), { preserveScroll: true });
   };
 

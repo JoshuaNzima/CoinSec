@@ -13,6 +13,8 @@ import { zoneRoutes } from './Zones/zoneRoutes';
 import type { ZoneCommanderOption, ZoneGuardOption, ZoneRow, ZoneSiteOption, ZoneStatus } from './types';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 /** The status filter's value: any zone status, or everything. */
 type StatusFilter = 'all' | ZoneStatus;
@@ -57,8 +59,8 @@ const Zones = ({ zones = [], commanders = [], sites = [], guards = [] }: ZonesPa
     setEditingZone(null);
   };
 
-  const handleDelete = (zone: ZoneRow) => {
-    if (!confirm(`Delete zone "${zone.name}"?`)) return;
+  const handleDelete = async (zone: ZoneRow) => {
+    if (!await showConfirm(`Delete zone "${zone.name}"?`)) return;
     router.delete(zoneRoutes.destroy(zone.id));
   };
 

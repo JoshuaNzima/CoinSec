@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Roster\GuardShiftScheduler;
+use App\Services\Roster\RosterEngine;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
@@ -34,6 +35,12 @@ class MaterialiseRoster extends Command
 
     public function handle(GuardShiftScheduler $scheduler): int
     {
+        if (RosterEngine::isPlanner()) {
+            $this->warn('Skipped: the Roster Planner now builds the roster. Run roster:generate, or roster:cutover --rollback to go back.');
+
+            return self::SUCCESS;
+        }
+
         $from = (string) ($this->option('from') ?: Carbon::today()->toDateString());
         $to = (string) ($this->option('to') ?: Carbon::parse($from)->addDays(self::DEFAULT_HORIZON_DAYS)->toDateString());
         $zoneId = $this->option('zone') !== null ? (int) $this->option('zone') : null;

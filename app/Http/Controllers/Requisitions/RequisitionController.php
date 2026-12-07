@@ -57,7 +57,13 @@ class RequisitionController extends Controller
             if ($mode === 'mine') {
                 $query->where('requested_by', $user->id);
             } else {
-                $query->where('status', 'pending_disbursement');
+                $query->where(function ($items) {
+                    $items->whereHas('items', fn ($lineItems) => $lineItems->where('status', 'funded'))
+                        ->orWhere(function ($legacy) {
+                            $legacy->where('status', 'pending_disbursement')
+                                ->whereDoesntHave('items');
+                        });
+                    });
             }
         } else {
             // regular users see their own
@@ -233,7 +239,7 @@ class RequisitionController extends Controller
         abort_unless($canViewAll || (int) $requisition->requested_by === (int) $user->id, 403);
 
         // Check and mark as expired if needed
-        if (in_array($requisition->status, ['pending_admin', 'pending_disbursement', 'pending_funding'])) {
+        if (!$requisition->batch_id && in_array($requisition->status, ['pending_admin', 'pending_disbursement', 'pending_funding'])) {
             $cutoffDate = now()->subDays(5)->toDateString();
             if ($requisition->needed_by && $requisition->needed_by->toDateString() <= $cutoffDate) {
                 $requisition->status = 'expired';
@@ -366,7 +372,14 @@ class RequisitionController extends Controller
         }
 
         if ($user->hasAnyRole(['asset_manager', 'assets_manager', 'super_admin'])) {
-            $pendingDisbursement = Requisition::where('status', 'pending_disbursement')->count();
+            $pendingDisbursement = Requisition::where(function ($items) {
+                    $items->whereHas('items', fn ($lineItems) => $lineItems->where('status', 'funded'))
+                        ->orWhere(function ($legacy) {
+                            $legacy->where('status', 'pending_disbursement')
+                                ->whereDoesntHave('items');
+                        });
+                })
+                ->count();
         }
 
         return response()->json([
@@ -404,6 +417,7 @@ class RequisitionController extends Controller
 
         Requisition::query()
             ->whereIn('status', ['pending_admin', 'pending_disbursement', 'pending_funding'])
+            ->whereNull('batch_id')
             ->whereNotNull('needed_by')
             ->whereDate('needed_by', '<=', $cutoffDate)
             ->update(['status' => 'expired']);

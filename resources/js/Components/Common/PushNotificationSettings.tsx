@@ -3,6 +3,8 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/Components/ui/card';
 import IconMapper from '@/Components/IconMapper';
 import usePushNotifications from '@/Hooks/usePushNotifications';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface PushNotificationSettingsProps {
   className?: string;
@@ -25,9 +27,7 @@ export default function PushNotificationSettings({ className = '' }: PushNotific
 
   const handleResetSubscription = async () => {
     if (
-      confirm(
-        'This will remove your push notification subscription. You will need to enable notifications again. Continue?',
-      )
+      await showConfirm('This will remove your push notification subscription. You will need to enable notifications again. Continue?')
     ) {
       await unsubscribe();
     }

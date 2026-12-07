@@ -18,6 +18,10 @@ use App\Models\Shift as ShiftTemplate;
 use App\Models\User;
 use Carbon\Carbon;
 use App\Services\RotaResolver;
+use App\Services\Roster\GuardPostSync;
+use App\Services\Roster\GuardScheduleService;
+use App\Services\Roster\PlannerPostAdapter;
+use App\Services\Roster\RosterEngine;
 use App\Services\StandbyCoverageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -316,6 +320,14 @@ class AttendanceController extends Controller
                 ->where('reliever_guard_id', $guard->id)
                 ->first()
             : null;
+        if (RosterEngine::isPlanner()) {
+            // The Roster Planner, not the old pattern and bundle tables, says where the guard is posted.
+            // Planner only: a stale pattern left over from before the switch must not point at the old site.
+            $adapter = app(PlannerPostAdapter::class);
+            $guardPattern = ($guard->guard_type ?? 'permanent') === 'permanent' ? $adapter->patternFor($guard) : null;
+            $reliefBundle = $guard->guard_type === 'reliever' ? $adapter->bundleFor($guard) : null;
+        }
+
         $coverageSiteId = $attendance?->client_site_id
             ?? $scheduledShift?->client_site_id
             ?? $guardPattern?->client_site_id
@@ -679,6 +691,15 @@ class AttendanceController extends Controller
         $standby->guard_type = 'permanent';
         $standby->default_off_day = $defaultOffDay;
         $standby->save();
+
+        // With the Roster Planner in charge, the replaced guard's post ends and the promoted standby
+        // is put on it. The pattern written above is inert once the old generator is switched off,
+        // so without this the new permanent guard would never appear on the roster.
+        if (RosterEngine::isPlanner()) {
+            $schedules = app(GuardScheduleService::class);
+            $schedules->siteUnassigned($coveredGuard);
+            $schedules->set($standby, $siteId, (int) $template->id, GuardPostSync::isoOffDay($defaultOffDay), $request->user()?->id);
+        }
     }
 
     /**

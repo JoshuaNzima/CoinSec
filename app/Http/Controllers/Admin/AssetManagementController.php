@@ -10,6 +10,7 @@ use App\Models\Requisition;
 use App\Models\VehicleUtilizationLog;
 use App\Models\VehicleFuelLog;
 use App\Models\VehicleMaintenanceLog;
+use App\Models\AssetHandover;
 use App\Services\FleetService;
 use Illuminate\Support\Facades\DB;
 
@@ -42,6 +43,16 @@ class AssetManagementController extends Controller
             'retired' => Equipment::where('status', 'retired')->count(),
             'lost' => Equipment::where('status', 'lost')->count(),
         ];
+        $equipmentCategoryCounts = DB::table('equipment')
+            ->selectRaw("NULLIF(category, '') as category")
+            ->selectRaw('COUNT(*) as total')
+            ->groupByRaw("NULLIF(category, '')")
+            ->orderBy('category')
+            ->get()
+            ->map(fn ($row) => [
+                'category' => $row->category,
+                'total' => (int) $row->total,
+            ]);
 
         // 30-day activity metrics
         $from = now()->subDays(30)->startOfDay();
@@ -51,6 +62,7 @@ class AssetManagementController extends Controller
         $fuelCost = (float) VehicleFuelLog::where('date', '>=', $from)->sum('cost');
         $maintCost = (float) VehicleMaintenanceLog::where('date', '>=', $from)->sum('cost');
         $maintDowntime = (int) VehicleMaintenanceLog::where('date', '>=', $from)->sum('down_time_hours');
+        $openHandovers = AssetHandover::whereNull('returned_at')->count();
 
         $summary = [
             'total_assets' => $totalVehicles + $totalEquipment,
@@ -61,8 +73,11 @@ class AssetManagementController extends Controller
             'in_service_equipment' => $inServiceEquipment,
             'assigned_vehicles' => $assignedVehicles,
             'assigned_equipment' => $assignedEquipment,
+            'open_handovers' => $openHandovers,
+            'active_dispatches' => $this->fleetService->activeDispatches(),
             'vehicle_status_counts' => $vehicleStatusCounts,
             'equipment_status_counts' => $equipmentStatusCounts,
+            'equipment_category_counts' => $equipmentCategoryCounts,
             // Activity (last 30 days)
             'util_hours_30d' => round($utilHours, 2),
             'util_km_30d' => (int) $utilKm,
@@ -73,8 +88,14 @@ class AssetManagementController extends Controller
         ];
 
         $pendingDisbursement = Requisition::query()
-            ->where('status', 'pending_disbursement')
-            ->with('requestedBy')
+            ->where(function ($items) {
+                $items->whereHas('items', fn ($lineItems) => $lineItems->where('status', 'funded'))
+                    ->orWhere(function ($legacy) {
+                        $legacy->where('status', 'pending_disbursement')
+                            ->whereDoesntHave('items');
+                    });
+            })
+            ->with(['requestedBy', 'items' => fn ($items) => $items->where('status', 'funded')])
             ->orderByDesc('created_at')
             ->limit(50)
             ->get();

@@ -8,6 +8,8 @@ import type { Paginated } from '@/types/supervisor';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 interface Applicant {
@@ -89,8 +91,8 @@ export default function Applicants() {
   const updateStatus = (id: number, newStatus: string) => {
     router.put(safeRoute('hr.job-applications.update', id), { status: newStatus }, { preserveScroll: true });
   };
-  const destroy = (id: number) => {
-    if (!confirm('Delete this application?')) return;
+  const destroy = async (id: number) => {
+    if (!await showConfirm('Delete this application?')) return;
     router.delete(safeRoute('hr.job-applications.destroy', id), { preserveScroll: true });
   };
 

@@ -46,6 +46,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const ts = require('typescript');
 
 const repoRoot = path.resolve(__dirname, '..');
 const sourceRoot = path.join(repoRoot, 'resources', 'js');
@@ -179,6 +180,36 @@ function lineOf(source, offset) {
   return line;
 }
 
+function findNativeDialogCalls(source, file) {
+  const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const calls = [];
+
+  function visit(node) {
+    if (ts.isCallExpression(node)) {
+      let method = null;
+      if (ts.isIdentifier(node.expression) && ['alert', 'confirm', 'prompt'].includes(node.expression.text)) {
+        method = node.expression.text;
+      } else if (
+        ts.isPropertyAccessExpression(node.expression) &&
+        ts.isIdentifier(node.expression.expression) &&
+        node.expression.expression.text === 'window' &&
+        ['alert', 'confirm', 'prompt'].includes(node.expression.name.text)
+      ) {
+        method = node.expression.name.text;
+      }
+
+      if (method) {
+        calls.push({ method, offset: node.getStart(sourceFile) });
+      }
+    }
+
+    ts.forEachChild(node, visit);
+  }
+
+  visit(sourceFile);
+  return calls;
+}
+
 function walkDirectory(directory, found) {
   let entries;
   try {
@@ -223,6 +254,7 @@ function auditTag(rawTag, groups = BANNED_TOKEN_GROUPS) {
 
 const files = walkDirectory(sourceRoot, []);
 const violations = [];
+const nativeDialogViolations = [];
 let inspectedTags = 0;
 let sizedTags = 0;
 let inspectedRegions = 0;
@@ -252,6 +284,14 @@ for (const file of files) {
       }
     }
   }
+
+  for (const call of findNativeDialogCalls(source, file)) {
+    nativeDialogViolations.push({
+      file: path.relative(repoRoot, file),
+      line: lineOf(source, call.offset),
+      method: call.method,
+    });
+  }
 }
 
 const bannedTokens = violations.reduce((sum, entry) => sum + entry.findings.length, 0);
@@ -259,12 +299,13 @@ const bannedTokens = violations.reduce((sum, entry) => sum + entry.findings.leng
 console.log('Dialog shell audit - design contract 7.2.6-7.2.10, banned 8.19-8.21');
 console.log(`Scanned ${inspectedTags} DialogContent tag(s) in ${files.length} file(s); ${sizedTags} take a \`size\`.`);
 console.log(`Checked ${inspectedRegions} dialog region tag(s) for a doubled gutter.`);
+console.log(`Checked for native application dialogs; ${nativeDialogViolations.length} remain.`);
 console.log('');
 
-if (violations.length === 0) {
+if (violations.length === 0 && nativeDialogViolations.length === 0) {
   console.log('OK - every DialogContent takes its width from `size` and carries no');
   console.log('surface, scroll-ceiling or gutter class, and no dialog region adds its');
-  console.log('own horizontal padding.');
+  console.log('own horizontal padding. No native application dialogs remain.');
   process.exit(0);
 }
 
@@ -280,9 +321,21 @@ if (!summaryOnly) {
     }
   }
   console.log('');
+
+  if (nativeDialogViolations.length > 0) {
+    console.log('Native application dialogs (use the shared modal dialog service):');
+    console.log('');
+    for (const entry of nativeDialogViolations) {
+      console.log(`  ${entry.file}:${entry.line}  ${entry.method}()`);
+    }
+    console.log('');
+  }
 }
 
-console.error(`FAIL - ${violations.length} legacy call site(s), ${bannedTokens} banned token(s).`);
-console.error('Every DialogContent above must take `size` and carry no surface, scroll');
-console.error('ceiling or gutter class. See docs/docs/design-contract.md section 7.2.');
+console.error(
+  `FAIL - ${violations.length} dialog-shell site(s), ${bannedTokens} banned token(s), ` +
+    `${nativeDialogViolations.length} native dialog call(s).`,
+);
+console.error('DialogContent must follow section 7.2 and application prompts must use the shared DialogHost.');
+console.error('See docs/docs/design-contract.md sections 5.3 and 7.2.');
 process.exit(1);

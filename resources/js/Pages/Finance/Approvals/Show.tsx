@@ -7,6 +7,8 @@ import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { formatCurrencyMWK as formatCurrency, formatDateMW as formatDate } from '@/Components/format';
 import type { PageProps } from '@/types';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 type Expense = {
   id: number;
@@ -71,9 +73,9 @@ export default function ApprovalShow({ approval }: Props) {
   const isPending = approval.status === 'pending';
   const statusClasses = getStatusClasses(approval.status);
 
-  const handleAction = (action: 'approve' | 'reject') => {
+  const handleAction = async (action: 'approve' | 'reject') => {
     if (!isPending) return;
-    if (!window.confirm('Are you sure you want to ' + action + ' this expense?')) return;
+    if (!await showConfirm('Are you sure you want to ' + action + ' this expense?')) return;
 
     router.post(safeRoute(prefix + '.approvals.' + action, { approval: approval.id }), {
       comments,

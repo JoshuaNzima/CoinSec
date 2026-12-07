@@ -6,6 +6,8 @@ import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface Scheme {
   id: number;
@@ -172,8 +174,8 @@ export default function Pensions() {
                               Edit
                             </button>
                             <button
-                              onClick={() => {
-                                if (confirm('Delete scheme?'))
+                              onClick={async () => {
+                                if (await showConfirm('Delete scheme?'))
                                   router.delete(safeRoute('hr.pensions.schemes.destroy', s.id));
                               }}
                               className="text-red-600 hover:text-red-800"
@@ -296,8 +298,8 @@ export default function Pensions() {
                             Toggle
                           </Link>
                           <button
-                            onClick={() => {
-                              if (confirm('Delete enrollment?'))
+                            onClick={async () => {
+                              if (await showConfirm('Delete enrollment?'))
                                 router.delete(safeRoute('hr.pensions.enrollments.destroy', m.id));
                             }}
                             className="text-red-600 hover:text-red-800"

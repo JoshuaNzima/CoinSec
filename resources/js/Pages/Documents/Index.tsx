@@ -1,11 +1,28 @@
 import React, { useMemo, useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { Edit, Filter, Plus, Search, Trash2, Upload } from 'lucide-react';
+import {
+  Edit,
+  FileArchive,
+  FileImage,
+  FileText,
+  Film,
+  Filter,
+  FolderOpen,
+  Paperclip,
+  Search,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import DocumentUploadModal from '@/Components/DocumentUploadModal';
 import Modal from '@/Components/Modal';
 import { resolveDocumentLayout } from './resolveDocumentLayout';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/Components/ui/card';
+import { EmptyState } from '@/Components/ui/empty-state';
+import { Input } from '@/Components/ui/input';
+import { Badge } from '@/Components/ui/badge';
 import { safeRoute } from '@/utils/route';
 import { assetUrl } from '@/utils/assetUrl';
 import type { PageProps as InertiaPageProps } from '@/types';
@@ -79,11 +96,11 @@ export default function DocumentsIndex({
   const roles: string[] = (page?.props?.auth?.user?.roles ?? []).map(String);
   const searchParams = getCurrentSearchParams();
 
-  const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [selectedFileType, setSelectedFileType] = useState('');
-  const [selectedModule, setSelectedModule] = useState('');
-  const [sortBy, setSortBy] = useState('newest');
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '');
+  const [selectedFileType, setSelectedFileType] = useState(searchParams.get('file_type') || '');
+  const [selectedModule, setSelectedModule] = useState(searchParams.get('module') || '');
+  const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'newest');
 
   const selectedDocumentId = searchParams.get('document');
   const modalMode = searchParams.get('modal');
@@ -157,14 +174,15 @@ export default function DocumentsIndex({
   const { delete: destroyDocument, processing: deletingDocument } = useForm();
 
   const getFileIcon = (fileType: string) => {
-    const icons: Record<string, string> = {
-      image: '🖼️',
-      video: '🎥',
-      document: '📄',
-      archive: '📦',
+    const iconClassName = 'h-8 w-8 text-coin-700 dark:text-coin-300';
+    const icons: Record<string, React.ReactNode> = {
+      image: <FileImage className={iconClassName} />,
+      video: <Film className={iconClassName} />,
+      document: <FileText className={iconClassName} />,
+      archive: <FileArchive className={iconClassName} />,
     };
 
-    return icons[fileType] || '📎';
+    return icons[fileType] || <Paperclip className={iconClassName} />;
   };
 
   const formatFileSize = (bytes: number) => {
@@ -215,200 +233,271 @@ export default function DocumentsIndex({
     <Layout title="Documents">
       <Head title="Documents" />
       <PageContainer>
-        <PageHeader title="Documents" />
+        <PageHeader
+          title="Documents"
+          description="Browse and manage shared files across your modules."
+          actions={
+            <Button type="button" onClick={openCreateModal}>
+              <Upload className="mr-2 h-4 w-4" />
+              Upload document
+            </Button>
+          }
+        />
 
-        <div className="px-6 py-8">
-          <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h1 className="mb-2 text-3xl font-bold text-gray-900 dark:text-white">Documents</h1>
-              <p className="text-gray-600 dark:text-gray-400">{documents.total} documents available</p>
-            </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Card>
+            <CardContent className="flex items-center gap-3 p-4">
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-coin-100 text-coin-700 dark:bg-coin-900/30 dark:text-coin-300">
+                <FolderOpen className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Matching documents</p>
+                <p className="text-xl font-semibold text-gray-900 dark:text-gray-100">{documents.total}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="flex items-center gap-3 p-4">
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                <FileText className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Categories</p>
+                <p className="text-xl font-semibold text-gray-900 dark:text-gray-100">{categories.length}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="flex items-center gap-3 p-4">
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                <FolderOpen className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Available modules</p>
+                <p className="text-xl font-semibold text-gray-900 dark:text-gray-100">{Object.keys(modules).length}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white transition hover:bg-blue-700"
-            >
-              <Upload size={18} />
-              Upload Document
-            </button>
-          </div>
-
-          <div className="mb-8 rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-            <form onSubmit={handleSearch} className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
-              <div className="col-span-full md:col-span-2">
-                <div className="relative">
-                  <Search className="absolute left-3 top-3 text-gray-400" size={18} />
-                  <input
-                    type="text"
-                    placeholder="Search documents..."
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Filter className="h-5 w-5 text-coin-500" />
+              Find a document
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSearch} className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 xl:grid-cols-6">
+              <label className="space-y-1.5 sm:col-span-2">
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-200">Search</span>
+                <span className="relative block">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <Input
+                    type="search"
+                    placeholder="Title, description or tag"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                    className="pl-9"
                   />
-                </div>
+                </span>
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-200">Category</span>
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100"
+                >
+                  <option value="">All categories</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={String(cat.id)}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-200">File type</span>
+                <select
+                  value={selectedFileType}
+                  onChange={(e) => setSelectedFileType(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100"
+                >
+                  <option value="">All types</option>
+                  {Object.entries(fileTypes).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-200">Module</span>
+                <select
+                  value={selectedModule}
+                  onChange={(e) => setSelectedModule(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100"
+                >
+                  <option value="">All modules</option>
+                  {Object.entries(modules).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="flex flex-col gap-1.5 sm:col-span-2 xl:col-span-1">
+                <label htmlFor="documents-sort" className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                  Sort by
+                </label>
+                <select
+                  id="documents-sort"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="oldest">Oldest</option>
+                  <option value="most_downloaded">Most downloaded</option>
+                  <option value="name">Name</option>
+                </select>
               </div>
 
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-              >
-                <option value="">All Categories</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={String(cat.id)}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={selectedFileType}
-                onChange={(e) => setSelectedFileType(e.target.value)}
-                className="rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-              >
-                <option value="">All Types</option>
-                {Object.entries(fileTypes).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={selectedModule}
-                onChange={(e) => setSelectedModule(e.target.value)}
-                className="rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-              >
-                <option value="">All Modules</option>
-                {Object.entries(modules).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-              >
-                <option value="newest">Newest</option>
-                <option value="oldest">Oldest</option>
-                <option value="most_downloaded">Most Downloaded</option>
-                <option value="name">Name</option>
-              </select>
-
-              <button
-                type="submit"
-                className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
-              >
-                <Filter size={18} />
-                Apply
-              </button>
-            </form>
-          </div>
-
-          {documents.data.length > 0 ? (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {documents.data.map((doc) => (
-                <div
-                  key={doc.id}
-                  className="overflow-hidden rounded-lg bg-white shadow transition hover:shadow-lg dark:bg-gray-800"
+              <div className="flex gap-2 sm:col-span-2 xl:col-span-6">
+                <Button type="submit">
+                  <Filter className="mr-2 h-4 w-4" />
+                  Apply filters
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setSearch('');
+                    setSelectedCategory('');
+                    setSelectedFileType('');
+                    setSelectedModule('');
+                    setSortBy('newest');
+                    window.location.href = safeRoute('documents.index');
+                  }}
                 >
-                  <Link href={safeRoute('documents.show', doc.id)} className="block">
-                    <div className="relative flex aspect-video items-center justify-center bg-gray-100 transition hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600">
-                      {doc.file_type === 'image' ? (
-                        <img
-                          src={assetUrl(`storage/${doc.file_path}`)}
-                          alt={doc.title}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : doc.file_type === 'video' ? (
-                        <video src={assetUrl(`storage/${doc.file_path}`)} className="h-full w-full object-cover" />
-                      ) : (
-                        <div className="text-4xl">{getFileIcon(doc.file_type)}</div>
-                      )}
-                    </div>
+                  Clear
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
 
-                    <div className="p-4">
-                      <div className="mb-2 flex items-start justify-between gap-3">
-                        <h3 className="line-clamp-2 font-semibold text-gray-900 dark:text-white">{doc.title}</h3>
-                        {doc.pinned && (
-                          <span className="rounded-full bg-yellow-100 px-2 py-1 text-[11px] font-semibold text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
-                            Pinned
-                          </span>
-                        )}
-                      </div>
+        {documents.data.length > 0 ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {documents.data.map((doc) => (
+              <Card key={doc.id} className="overflow-hidden transition-shadow hover:shadow-card-hover">
+                <Link href={safeRoute('documents.show', doc.id)} className="group block">
+                  <div className="relative flex aspect-[16/9] items-center justify-center overflow-hidden bg-gray-50 dark:bg-gray-950">
+                    {doc.file_type === 'image' ? (
+                      <img
+                        src={assetUrl(`storage/${doc.file_path}`)}
+                        alt={doc.title}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
+                    ) : doc.file_type === 'video' ? (
+                      <video src={assetUrl(`storage/${doc.file_path}`)} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-sm dark:bg-gray-900">
+                        {getFileIcon(doc.file_type)}
+                      </span>
+                    )}
+                    {doc.pinned && (
+                      <Badge variant="warning" className="absolute right-3 top-3">
+                        Pinned
+                      </Badge>
+                    )}
+                  </div>
+                </Link>
 
-                      <div className="mb-3 flex flex-wrap gap-2">
-                        {getAccessBadge(doc.access_level)}
-                        <span className="rounded bg-gray-100 px-2 py-1 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-300">
-                          {doc.category?.name}
-                        </span>
-                      </div>
-
-                      <p className="mb-3 line-clamp-2 text-sm text-gray-600 dark:text-gray-400">{doc.description}</p>
-
-                      <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
-                        <span>{formatFileSize(doc.file_size)}</span>
-                        <span>{doc.download_count || 0} downloads</span>
-                      </div>
-                    </div>
-                  </Link>
-
-                  <div className="flex flex-wrap gap-2 border-t border-gray-200 px-4 py-3 dark:border-gray-700">
+                <CardContent className="space-y-3 p-4">
+                  <div className="min-w-0">
                     <Link
                       href={safeRoute('documents.show', doc.id)}
-                      className="rounded-lg bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-900 transition hover:bg-gray-200 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600"
+                      className="line-clamp-1 font-semibold text-gray-900 hover:text-coin-700 dark:text-gray-100 dark:hover:text-coin-300"
                     >
-                      View
+                      {doc.title}
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(doc)}
-                      className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
-                    >
-                      <Edit size={16} />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openDeleteModal(doc)}
-                      className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
-                    >
-                      <Trash2 size={16} />
-                      Delete
-                    </button>
+                    <p className="mt-1 line-clamp-2 min-h-10 text-sm text-gray-600 dark:text-gray-300">
+                      {doc.description || doc.original_filename}
+                    </p>
                   </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-lg bg-white p-12 text-center shadow dark:bg-gray-800">
-              <p className="text-gray-600 dark:text-gray-400">
-                No documents found. Try adjusting your filters or upload a new document.
-              </p>
-            </div>
-          )}
 
-          {documents.last_page > 1 && (
-            <div className="mt-8 flex justify-center gap-2">
-              {documents.links?.map((link, idx) => (
-                <Link
-                  key={idx}
-                  href={link.url || '#'}
-                  className={`rounded px-4 py-2 ${
-                    link.active
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
-                  } ${!link.url ? 'cursor-not-allowed opacity-50' : ''}`}
-                  dangerouslySetInnerHTML={{ __html: link.label }}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+                  <div className="flex flex-wrap gap-2">
+                    {getAccessBadge(doc.access_level)}
+                    {doc.category?.name && <Badge variant="outline">{doc.category.name}</Badge>}
+                    <Badge variant="secondary">{modules[doc.module] || doc.module.replace(/_/g, ' ')}</Badge>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                    <span>{formatFileSize(doc.file_size)}</span>
+                    <span>{doc.download_count || 0} downloads</span>
+                  </div>
+                </CardContent>
+
+                <CardFooter className="flex gap-2 p-4 pt-0">
+                  <Button asChild size="sm" className="flex-1">
+                    <Link href={safeRoute('documents.show', doc.id)}>View document</Link>
+                  </Button>
+                  <Button type="button" size="icon" variant="outline" aria-label={`Edit ${doc.title}`} onClick={() => openEditModal(doc)}>
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    aria-label={`Delete ${doc.title}`}
+                    className="text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/40"
+                    onClick={() => openDeleteModal(doc)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            variant="card"
+            title="No documents found"
+            description="Try another search or adjust the filters. You can also add a document to this library."
+            icon={<FolderOpen className="h-8 w-8" />}
+            action={
+              <Button type="button" onClick={openCreateModal}>
+                <Upload className="mr-2 h-4 w-4" />
+                Upload document
+              </Button>
+            }
+          />
+        )}
+
+        {documents.last_page > 1 && (
+          <nav aria-label="Document pages" className="flex flex-wrap justify-center gap-2">
+            {documents.links?.map((link, idx) => (
+              <Link
+                key={idx}
+                href={link.url || '#'}
+                aria-current={link.active ? 'page' : undefined}
+                aria-disabled={!link.url}
+                className={`inline-flex min-h-10 items-center justify-center rounded-lg border px-3 text-sm font-medium ${
+                  link.active
+                    ? 'border-coin-700 bg-coin-700 text-white dark:border-coin-600 dark:bg-coin-600'
+                    : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800'
+                } ${!link.url ? 'pointer-events-none opacity-50' : ''}`}
+                dangerouslySetInnerHTML={{ __html: link.label }}
+              />
+            ))}
+          </nav>
+        )}
 
         <DocumentUploadModal
           open={showCreateModal || showEditModal}
@@ -441,7 +530,7 @@ export default function DocumentsIndex({
 
         {showDeleteModal && activeDocument && (
           <Modal show={true} onClose={closeModal} maxWidth="md">
-            <div className="bg-white p-6 dark:bg-gray-800">
+            <div className="bg-white p-6 dark:bg-gray-900">
               <div className="flex items-start gap-3">
                 <div className="rounded-full bg-red-100 p-3 text-red-600 dark:bg-red-900/30 dark:text-red-300">
                   <Trash2 size={22} />
@@ -456,22 +545,24 @@ export default function DocumentsIndex({
               </div>
 
               <div className="mt-6 flex flex-col gap-3 border-t border-gray-200 pt-6 sm:flex-row dark:border-gray-700">
-                <button
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={closeModal}
-                  className="flex-1 rounded-lg bg-gray-300 px-4 py-2 font-semibold text-gray-900 transition hover:bg-gray-400 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600"
+                  className="flex-1"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={handleDeleteDocument}
                   disabled={deletingDocument}
-                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  variant="destructive"
+                  className="flex-1"
                 >
                   <Trash2 size={18} />
                   {deletingDocument ? 'Deleting...' : 'Delete'}
-                </button>
+                </Button>
               </div>
             </div>
           </Modal>

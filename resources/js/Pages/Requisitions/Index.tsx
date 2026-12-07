@@ -19,6 +19,7 @@ import IconMapper from '@/Components/IconMapper';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
+import { getRequesterLabel, getUserReferenceId, type UserReference } from '@/Components/Requisitions/types';
 
 interface RequisitionUser {
   id: number;
@@ -53,11 +54,12 @@ export interface Requisition {
   amount?: number | string | null;
   created_at: string;
   updated_at: string;
-  requested_by: number;
+  requested_by: UserReference;
   requestedBy?: RequisitionUser | null;
   approvedBy?: RequisitionUser | null;
   disbursedBy?: RequisitionUser | null;
   batch?: { id: number; status: string } | null;
+  items?: { id: number; status: string }[];
 }
 
 interface RequisitionPaginator {
@@ -155,8 +157,8 @@ export default function RequisitionsIndex({
   const [selectedBatchId, setSelectedBatchId] = React.useState<number | null>(null);
   const [showReport, setShowReport] = React.useState(false);
 
-  const getRequestedByLabel = (req: Requisition) => req.requestedBy?.name || `User #${req.requested_by}`;
-  const isMine = (req: Requisition) => req.requested_by === userId;
+  const getRequestedByLabel = (req: Requisition) => getRequesterLabel(req.requested_by, req.requestedBy);
+  const isMine = (req: Requisition) => getUserReferenceId(req.requested_by) === userId;
 
   return (
     <AuthenticatedLayout header="Requisitions">
@@ -437,6 +439,7 @@ export default function RequisitionsIndex({
                           <div className="flex items-center gap-1">
                             {isAssetManager &&
                               req.status === 'pending_disbursement' &&
+                              (!req.items || req.items.length === 0) &&
                               req.batch?.status === 'acknowledged' && (
                                 <Button
                                   variant="default"

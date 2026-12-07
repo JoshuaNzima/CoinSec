@@ -37,6 +37,8 @@ import { PageHeader } from '@/Components/ui/page-header';
 import { StatCard } from '@/Components/ui/StatCard';
 import EmptyState from '@/Components/ui/empty-state';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface PettyCashProps {
   entries: {
@@ -137,8 +139,8 @@ export default function PettyCashIndex({
     });
   };
 
-  const handleApprove = (id: number) => {
-    if (confirm('Approve this entry?')) {
+  const handleApprove = async (id: number) => {
+    if (await showConfirm('Approve this entry?')) {
       setLoadingState(`approve_${id}`, true);
       setError('');
       router.post(
@@ -152,8 +154,8 @@ export default function PettyCashIndex({
     }
   };
 
-  const handleReject = (id: number) => {
-    if (confirm('Reject this entry?')) {
+  const handleReject = async (id: number) => {
+    if (await showConfirm('Reject this entry?')) {
       setLoadingState(`reject_${id}`, true);
       setError('');
       router.post(
@@ -167,8 +169,8 @@ export default function PettyCashIndex({
     }
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this entry?')) {
+  const handleDelete = async (id: number) => {
+    if (await showConfirm('Delete this entry?')) {
       setLoadingState(`delete_${id}`, true);
       setError('');
       router.delete(safeRoute('finance.petty-cash.destroy', id), {

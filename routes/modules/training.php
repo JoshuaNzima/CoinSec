@@ -27,6 +27,18 @@ Route::middleware(['auth'])->prefix('training')->name('training.')->group(functi
             ->middleware('permission:training.trainees.manage')
             ->name('store');
 
+        Route::get('/import-template', [TraineeController::class, 'importTemplate'])
+            ->middleware('permission:training.trainees.manage')
+            ->name('import-template');
+
+        Route::post('/import', [TraineeController::class, 'import'])
+            ->middleware('permission:training.trainees.manage')
+            ->name('import');
+
+        Route::post('/bulk-assign-trainer', [TraineeController::class, 'bulkAssignTrainer'])
+            ->middleware('permission:training.trainees.manage')
+            ->name('bulk-assign-trainer');
+
         Route::get('/{trainee}/json', [TraineeController::class, 'showJson'])
             ->middleware('permission:training.trainees.view')
             ->name('json');

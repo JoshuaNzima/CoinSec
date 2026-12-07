@@ -13,6 +13,7 @@ import { NotificationProvider } from './Providers/NotificationProvider';
 import { ThemeProvider } from './Providers/ThemeProvider';
 import FlashBridge from '@/Components/FlashBridge';
 import PwaControls from '@/Components/PwaControls';
+import DialogHost from '@/Components/ui/dialog-host';
 import './pwa';
 
 class ErrorBoundary extends React.Component<
@@ -103,6 +104,7 @@ createInertiaApp({
             <App {...props} />
             <FlashBridge initialPage={props.initialPage} />
             <PwaControls />
+            <DialogHost />
             <Toaster
               position="top-right"
               toastOptions={{

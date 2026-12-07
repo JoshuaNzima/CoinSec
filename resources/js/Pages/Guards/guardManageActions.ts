@@ -14,6 +14,8 @@ import { safeRoute } from '@/utils/route';
 import { guardActionRoutes } from '@/Pages/Guards/guardActionRoutes';
 import { guardStatusAction, type GuardStatusAction } from '@/Pages/Guards/guardStatusActions';
 import type { GuardRow, GuardsMode } from '@/types/guards';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 export type { GuardStatusAction };
 
@@ -59,9 +61,9 @@ export function guardManageActions(mode: GuardsMode): GuardManageActions {
       });
     },
 
-    deleteGuard: (guard, onDone) => {
+    deleteGuard: async (guard, onDone) => {
       if (routes.guardDestroy === null) return;
-      if (!window.confirm(`Delete ${guard.name}? This cannot be undone.`)) return;
+      if (!await showConfirm(`Delete ${guard.name}? This cannot be undone.`)) return;
 
       router.delete(safeRoute(routes.guardDestroy, guard.id), {
         preserveScroll: true,

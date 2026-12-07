@@ -75,4 +75,29 @@ class Requisition extends Model
     {
         return $this->hasMany(RequisitionItem::class);
     }
+
+    public function syncStatusFromItems(): void
+    {
+        $statuses = $this->items()->pluck('status');
+
+        if ($statuses->isEmpty()) {
+            return;
+        }
+
+        $activeStatuses = $statuses->reject(fn (string $status) => $status === 'declined');
+
+        if ($activeStatuses->isEmpty()) {
+            $this->status = 'needs_revision';
+        } elseif ($activeStatuses->every(fn (string $status) => $status === 'disbursed')) {
+            $this->status = 'disbursed';
+        } elseif ($statuses->contains('funded')) {
+            $this->status = 'pending_disbursement';
+        } elseif ($statuses->contains('approved')) {
+            $this->status = 'pending_funding';
+        } else {
+            return;
+        }
+
+        $this->save();
+    }
 }

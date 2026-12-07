@@ -5,6 +5,8 @@ import Modal from '@/Components/Modal';
 import { formatCurrencyMWK, formatDateMW } from '@/Components/format';
 import type { Expense, ExpenseRouteNames } from './types';
 import { approvalStageLabel, humanize, humanizeStatus } from './types';
+import { showPrompt } from '@/Components/ui/dialog-service';
+
 
 interface Props {
   open: boolean;
@@ -170,8 +172,8 @@ export default function ViewExpenseModal({ open, onClose, expense, currentUserId
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  const reason = window.prompt('Rejection reason (optional)') || '';
+                onClick={async () => {
+                  const reason = await showPrompt('Rejection reason (optional)') || '';
                   postAction('reject', routeNames.reject, { reason });
                 }}
                 disabled={loading.reject}

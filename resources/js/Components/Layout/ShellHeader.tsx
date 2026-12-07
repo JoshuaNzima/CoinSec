@@ -12,7 +12,7 @@ interface ShellHeaderProps {
   extraActions?: React.ReactNode;
   /** Show super admin link */
   superAdminLink?: React.ReactNode;
-  variant?: 'default' | 'admin' | 'control-room' | 'finance' | 'hr';
+  variant?: 'default' | 'admin' | 'control-room' | 'finance' | 'hr' | 'training' | 'assets';
 }
 
 export default function ShellHeader({
@@ -26,6 +26,8 @@ export default function ShellHeader({
   const { theme, toggle } = useTheme();
   const isLightVariant = variant !== 'default';
   const isHrVariant = variant === 'hr';
+  const isTrainingVariant = variant === 'training';
+  const isAssetsVariant = variant === 'assets';
 
   return (
     <div
@@ -40,7 +42,7 @@ export default function ShellHeader({
               type="button"
               className={`inline-flex h-10 w-10 items-center justify-center rounded-lg focus:outline-none focus:ring-2 focus:ring-inset md:hidden touch-target-min ${
                 isLightVariant
-                  ? `text-gray-600 hover:bg-gray-100 ${isHrVariant ? 'hover:text-amber-800 focus:ring-amber-600' : 'hover:text-red-900 focus:ring-red-700'} dark:text-gray-300 dark:hover:bg-gray-800`
+                  ? `text-gray-600 hover:bg-gray-100 ${isHrVariant ? 'hover:text-amber-800 focus:ring-amber-600' : isTrainingVariant ? 'hover:text-emerald-800 focus:ring-emerald-600' : isAssetsVariant ? 'hover:text-coin-800 focus:ring-coin-600' : 'hover:text-red-900 focus:ring-red-700'} dark:text-gray-300 dark:hover:bg-gray-800`
                   : 'text-red-700 hover:bg-red-100 hover:text-red-900 focus:ring-red-600'
               }`}
               onClick={onToggleSidebar}

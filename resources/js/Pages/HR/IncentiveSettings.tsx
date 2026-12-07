@@ -60,6 +60,8 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 interface IncentiveRule {
@@ -355,16 +357,16 @@ export default function IncentiveSettings({ types, settings, stats }: PageProps)
     setShowRuleModal(true);
   };
 
-  const deleteType = (type: IncentiveType) => {
-    if (!confirm(`Delete "${type.name}"? This cannot be undone.`)) return;
+  const deleteType = async (type: IncentiveType) => {
+    if (!await showConfirm(`Delete "${type.name}"? This cannot be undone.`)) return;
     router.delete(safeRoute('hr.incentive-settings.types.destroy', { type: type.id }), {
       onSuccess: () => toast({ title: 'Type deleted' }),
       onError: () => toast({ title: 'Failed to delete', variant: 'destructive' }),
     });
   };
 
-  const deleteRule = (rule: IncentiveRule) => {
-    if (!confirm(`Delete rule "${rule.name}"?`)) return;
+  const deleteRule = async (rule: IncentiveRule) => {
+    if (!await showConfirm(`Delete rule "${rule.name}"?`)) return;
     router.delete(safeRoute('hr.incentive-settings.rules.destroy', { rule: rule.id }), {
       onSuccess: () => toast({ title: 'Rule deleted' }),
       onError: () => toast({ title: 'Failed to delete', variant: 'destructive' }),

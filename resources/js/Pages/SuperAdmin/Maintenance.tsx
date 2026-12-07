@@ -6,6 +6,8 @@ import IconMapper from '@/Components/IconMapper';
 import { PageContainer } from '@/Components/ui/page-container';
 import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 import type { PageProps } from '@/types';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface Props extends PageProps {
   isMaintenance?: boolean;
@@ -62,8 +64,8 @@ const Maintenance: React.FC<Props> = ({ auth, isMaintenance, maintenanceSecret }
               ) : (
                 <>
                   <button
-                    onClick={() => {
-                      if (confirm('Disable maintenance mode?')) {
+                    onClick={async () => {
+                      if (await showConfirm('Disable maintenance mode?')) {
                         const href = safeRoute('superadmin.maintenance.disable');
                         if (!href) return;
                         router.post(href);

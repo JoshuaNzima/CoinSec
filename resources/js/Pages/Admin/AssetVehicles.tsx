@@ -1,14 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Modal from '@/Components/Modal';
+import IconMapper from '@/Components/IconMapper';
 import { EmptyState } from '@/Components/ui/empty-state';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { PageContainer } from '@/Components/ui/page-container';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { StatCard } from '@/Components/ui/StatCard';
 import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import type { AssetPaginated, AssetPaginationLink } from './assets.types';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface Vehicle {
   id: number;
@@ -37,12 +41,12 @@ interface Handover {
 }
 
 const assetFieldClassName =
-  'w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 p-2 focus:border-red-500 focus:ring-1 focus:ring-red-500';
+  'w-full rounded-md border border-gray-300 bg-white p-2 text-gray-900 focus:border-coin-600 focus:ring-1 focus:ring-coin-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-coin-400 dark:focus:ring-coin-400';
 
 const vehicleStatusBadgeClassName = (status: string) => {
   const s = (status || '').toLowerCase();
   if (s.includes('active') || s.includes('available')) {
-    return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200';
+    return 'bg-coin-100 text-coin-800 dark:bg-coin-900/30 dark:text-coin-200';
   }
   if (s.includes('maint') || s.includes('repair') || s.includes('service')) {
     return 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200';
@@ -56,15 +60,67 @@ const vehicleStatusBadgeClassName = (status: string) => {
 interface Props extends PageProps {
   vehicles?: AssetPaginated<Vehicle>;
   options?: { statuses: string[]; users: UserOpt[] };
+  stats?: { total: number; active: number; maintenance: number; retired: number; assigned: number };
   openHandovers?: Record<number, Handover>;
+  filters?: { q?: string | null; status?: string | null };
 }
 
-export default function AssetVehicles({ auth, vehicles, options, openHandovers = {} }: Props) {
+export default function AssetVehicles({ auth, vehicles, options, stats, openHandovers = {}, filters }: Props) {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [selected, setSelected] = useState<Vehicle | null>(null);
   const [handoverTarget, setHandoverTarget] = useState<Vehicle | null>(null);
   const [returnTarget, setReturnTarget] = useState<{ asset: Vehicle; handover: Handover } | null>(null);
+  const [query, setQuery] = useState(filters?.q ?? '');
+  const [status, setStatus] = useState(filters?.status ?? '');
+  const fileInput = useRef<HTMLInputElement>(null);
+  const importForm = useForm<{ file: File | null }>({ file: null });
+  const bulkForm = useForm<{ ids: number[]; status: string }>({
+    ids: [],
+    status: options?.statuses?.[0] ?? 'active',
+  });
+  const visibleIds = vehicles?.data?.map((vehicle) => vehicle.id) ?? [];
+  const visiblePageKey = visibleIds.join(',');
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => bulkForm.data.ids.includes(id));
+  const setBulkData = bulkForm.setData;
+
+  useEffect(() => {
+    setBulkData('ids', []);
+  }, [visiblePageKey, setBulkData]);
+
+  const applyFilters = (event: React.FormEvent) => {
+    event.preventDefault();
+    router.get(
+      safeRoute('assets.vehicles.index'),
+      { q: query, status },
+      { preserveState: true, preserveScroll: true, replace: true },
+    );
+  };
+  const resetFilters = () => {
+    setQuery('');
+    setStatus('');
+    router.get(safeRoute('assets.vehicles.index'), {}, { preserveState: true, preserveScroll: true, replace: true });
+  };
+
+  const submitImport = (event: React.FormEvent) => {
+    event.preventDefault();
+    importForm.post(safeRoute('assets.vehicles.import'), {
+      forceFormData: true,
+      preserveScroll: true,
+      onSuccess: () => {
+        importForm.reset('file');
+        if (fileInput.current) fileInput.current.value = '';
+      },
+    });
+  };
+
+  const submitBulkUpdate = (event: React.FormEvent) => {
+    event.preventDefault();
+    bulkForm.post(safeRoute('assets.vehicles.bulk-update'), {
+      preserveScroll: true,
+      onSuccess: () => bulkForm.reset('ids'),
+    });
+  };
 
   return (
     <AuthenticatedLayout header="Vehicles" user={auth.user}>
@@ -75,12 +131,6 @@ export default function AssetVehicles({ auth, vehicles, options, openHandovers =
           description="Manage fleet vehicles, availability and assignments."
           actions={
             <>
-              <Link
-                href={safeRoute('assets.index')}
-                className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-950"
-              >
-                Assets
-              </Link>
               <button
                 onClick={() => setCreateOpen(true)}
                 className="inline-flex items-center justify-center rounded-lg bg-coin-700 px-4 py-2 text-sm font-semibold text-white hover:bg-coin-800 focus:outline-none focus:ring-2 focus:ring-coin-600 focus:ring-offset-2 dark:bg-coin-600 dark:hover:bg-coin-500 dark:focus:ring-coin-400 dark:focus:ring-offset-gray-950"
@@ -91,12 +141,188 @@ export default function AssetVehicles({ auth, vehicles, options, openHandovers =
           }
         />
 
+        <StatGrid columns={4}>
+          <StatCard
+            icon={<IconMapper name="Truck" size={20} />}
+            title="Vehicles tracked"
+            value={stats?.total ?? 0}
+            subtitle="Across the fleet"
+            color="blue"
+          />
+          <StatCard
+            icon={<IconMapper name="CircleCheck" size={20} />}
+            title="In service"
+            value={stats?.active ?? 0}
+            subtitle="Available for operations"
+            color="cyan"
+          />
+          <StatCard
+            icon={<IconMapper name="Wrench" size={20} />}
+            title="In maintenance"
+            value={stats?.maintenance ?? 0}
+            subtitle="Unavailable for dispatch"
+            color="amber"
+          />
+          <StatCard
+            icon={<IconMapper name="UserRound" size={20} />}
+            title="Assigned"
+            value={stats?.assigned ?? 0}
+            subtitle="Currently assigned"
+            color="purple"
+          />
+        </StatGrid>
+
+        <section className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Import vehicles in bulk</h2>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                CSV only, up to 500 records. Tags are required, and <code className="mx-1">assigned_to_id</code> uses a
+                user ID. Blank status defaults to active.
+              </p>
+            </div>
+            <a
+              href={safeRoute('assets.vehicles.import-template')}
+              className="text-sm font-medium text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
+            >
+              Download CSV template
+            </a>
+          </div>
+          <form onSubmit={submitImport} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1">
+              <label htmlFor="vehicle-csv" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Vehicle CSV
+              </label>
+              <input
+                id="vehicle-csv"
+                ref={fileInput}
+                type="file"
+                accept=".csv,.txt,text/csv"
+                required
+                onChange={(event) => importForm.setData('file', event.target.files?.[0] ?? null)}
+                className={assetFieldClassName}
+              />
+              {importForm.errors.file && <p className="mt-1 text-sm text-red-600">{importForm.errors.file}</p>}
+            </div>
+            <button
+              type="submit"
+              disabled={importForm.processing || !importForm.data.file}
+              className="rounded-lg bg-coin-700 px-4 py-2 text-sm font-semibold text-white hover:bg-coin-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {importForm.processing ? 'Importing…' : 'Import CSV'}
+            </button>
+          </form>
+        </section>
+
+        <form
+          onSubmit={applyFilters}
+          className="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 sm:grid-cols-[minmax(0,1fr)_12rem_auto_auto]"
+        >
+          <label className="sr-only" htmlFor="vehicle-search">
+            Search vehicles
+          </label>
+          <input
+            id="vehicle-search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search tag, make, or model"
+            className={assetFieldClassName}
+          />
+          <label className="sr-only" htmlFor="vehicle-status">
+            Filter by status
+          </label>
+          <select
+            id="vehicle-status"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+            className={assetFieldClassName}
+          >
+            <option value="">All statuses</option>
+            {(options?.statuses ?? []).map((item) => (
+              <option key={item} value={item}>
+                {item.replaceAll('_', ' ')}
+              </option>
+            ))}
+          </select>
+          <button
+            type="submit"
+            className="rounded-lg bg-coin-700 px-4 py-2 text-sm font-semibold text-white hover:bg-coin-800"
+          >
+            Apply filters
+          </button>
+          <button
+            type="button"
+            onClick={resetFilters}
+            disabled={!query && !status}
+            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+          >
+            Reset
+          </button>
+        </form>
+
+        {bulkForm.data.ids.length > 0 && (
+          <form
+            onSubmit={submitBulkUpdate}
+            className="flex flex-col gap-3 rounded-xl border border-coin-200 bg-coin-50 p-4 dark:border-coin-900 dark:bg-coin-950/30 sm:flex-row sm:items-end"
+          >
+            <p className="text-sm font-medium text-gray-800 dark:text-gray-200 sm:mr-auto">
+              {bulkForm.data.ids.length} vehicle{bulkForm.data.ids.length === 1 ? '' : 's'} selected
+            </p>
+            <div>
+              <label htmlFor="vehicle-bulk-status" className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                Set status
+              </label>
+              <select
+                id="vehicle-bulk-status"
+                value={bulkForm.data.status}
+                onChange={(event) => bulkForm.setData('status', event.target.value)}
+                className={assetFieldClassName}
+              >
+                {(options?.statuses ?? []).map((item) => (
+                  <option key={item} value={item}>
+                    {item.replaceAll('_', ' ')}
+                  </option>
+                ))}
+              </select>
+              {bulkForm.errors.status && <p className="mt-1 text-sm text-red-600">{bulkForm.errors.status}</p>}
+            </div>
+            <button
+              type="submit"
+              disabled={bulkForm.processing}
+              className="rounded-lg bg-coin-700 px-4 py-2 text-sm font-semibold text-white hover:bg-coin-800 disabled:opacity-50"
+            >
+              {bulkForm.processing ? 'Updating…' : 'Apply'}
+            </button>
+            <button
+              type="button"
+              onClick={() => bulkForm.setData('ids', [])}
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-white dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+            >
+              Clear selection
+            </button>
+          </form>
+        )}
+
         <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
           <>
             {vehicles?.data?.length ? (
               <Table className="min-w-[980px] w-full text-sm">
                 <TableHeader className="bg-gray-50 dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800">
                   <TableRow>
+                    <TableHead className="w-10 px-3 py-2">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all vehicles on this page"
+                        checked={allVisibleSelected}
+                        onChange={(event) => {
+                          const ids = event.target.checked
+                            ? Array.from(new Set([...bulkForm.data.ids, ...visibleIds]))
+                            : bulkForm.data.ids.filter((id) => !visibleIds.includes(id));
+                          bulkForm.setData('ids', ids);
+                        }}
+                        className="rounded border-gray-300 text-coin-700 focus:ring-coin-600"
+                      />
+                    </TableHead>
                     <TableHead className="px-3 sm:px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
                       Tag
                     </TableHead>
@@ -123,6 +349,20 @@ export default function AssetVehicles({ auth, vehicles, options, openHandovers =
                 <TableBody className="divide-y divide-gray-200 dark:divide-gray-800">
                   {vehicles.data.map((v) => (
                     <TableRow key={v.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                      <TableCell className="px-3 py-2">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${v.tag}`}
+                          checked={bulkForm.data.ids.includes(v.id)}
+                          onChange={(event) => {
+                            const ids = event.target.checked
+                              ? [...bulkForm.data.ids, v.id]
+                              : bulkForm.data.ids.filter((id) => id !== v.id);
+                            bulkForm.setData('ids', ids);
+                          }}
+                          className="rounded border-gray-300 text-coin-700 focus:ring-coin-600"
+                        />
+                      </TableCell>
                       <TableCell className="px-4 py-2 text-gray-900 dark:text-gray-100">{v.tag}</TableCell>
                       <TableCell className="px-4 py-2 text-gray-700 dark:text-gray-300">
                         {[v.make, v.model].filter(Boolean).join(' ') || '—'}
@@ -151,7 +391,7 @@ export default function AssetVehicles({ auth, vehicles, options, openHandovers =
                         ) : (
                           <button
                             onClick={() => setHandoverTarget(v)}
-                            className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
+                            className="inline-flex items-center rounded-lg bg-coin-700 px-3 py-1 text-xs font-medium text-white hover:bg-coin-800 focus:outline-none focus:ring-2 focus:ring-coin-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
                           >
                             Handover
                           </button>
@@ -164,15 +404,15 @@ export default function AssetVehicles({ auth, vehicles, options, openHandovers =
                               setSelected(v);
                               setEditOpen(true);
                             }}
-                            className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1"
+                            className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-coin-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1"
                           >
                             Edit
                           </button>
                           <button
-                            onClick={() => {
-                              if (confirm('Delete vehicle?')) router.delete(safeRoute('assets.vehicles.destroy', v.id));
+                            onClick={async () => {
+                              if (await showConfirm('Delete vehicle?')) router.delete(safeRoute('assets.vehicles.destroy', v.id));
                             }}
-                            className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1"
+                            className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 focus:outline-none focus:ring-2 focus:ring-coin-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950 rounded-md px-2 py-1"
                           >
                             Delete
                           </button>
@@ -184,8 +424,12 @@ export default function AssetVehicles({ auth, vehicles, options, openHandovers =
               </Table>
             ) : (
               <EmptyState
-                title="No vehicles yet"
-                description="Add a vehicle to begin tracking fleet status and assignments."
+                title={query || status ? 'No vehicles match these filters' : 'No vehicles yet'}
+                description={
+                  query || status
+                    ? 'Adjust your search or status filter, or reset the filters to see the full fleet.'
+                    : 'Add a vehicle to begin tracking fleet status and assignments.'
+                }
                 icon={<span aria-hidden="true">▰</span>}
                 action={
                   <button
@@ -205,7 +449,7 @@ export default function AssetVehicles({ auth, vehicles, options, openHandovers =
                 <Link
                   key={idx}
                   href={link.url || '#'}
-                  className={`px-3 py-1 rounded text-xs ${link.active ? 'bg-red-600 text-white' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
+                  className={`rounded px-3 py-1 text-xs ${link.active ? 'bg-coin-700 text-white dark:bg-coin-600' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'}`}
                   dangerouslySetInnerHTML={{ __html: link.label }}
                 />
               ))}
@@ -409,7 +653,7 @@ function VehicleModal({
             <button
               type="submit"
               disabled={processing}
-              className="w-full sm:w-auto px-4 py-2 text-sm rounded-md bg-red-600 text-white hover:bg-red-700 disabled:bg-gray-400 dark:disabled:bg-gray-700"
+              className="w-full rounded-md bg-coin-700 px-4 py-2 text-sm text-white hover:bg-coin-800 disabled:bg-gray-400 dark:disabled:bg-gray-700 sm:w-auto"
             >
               Save
             </button>
@@ -546,7 +790,7 @@ function HandoverModal({
             <button
               type="submit"
               disabled={processing}
-              className="w-full sm:w-auto px-4 py-2 text-sm rounded-md bg-red-600 text-white hover:bg-red-700 disabled:bg-gray-400 dark:disabled:bg-gray-700"
+              className="w-full rounded-md bg-coin-700 px-4 py-2 text-sm text-white hover:bg-coin-800 disabled:bg-gray-400 dark:disabled:bg-gray-700 sm:w-auto"
             >
               Handover
             </button>
@@ -641,7 +885,7 @@ function ReturnModal({
             <button
               type="submit"
               disabled={processing}
-              className="w-full sm:w-auto px-4 py-2 text-sm rounded-md bg-red-600 text-white hover:bg-red-700 disabled:bg-gray-400 dark:disabled:bg-gray-700"
+              className="w-full rounded-md bg-coin-700 px-4 py-2 text-sm text-white hover:bg-coin-800 disabled:bg-gray-400 dark:disabled:bg-gray-700 sm:w-auto"
             >
               Record return
             </button>

@@ -10,7 +10,7 @@ import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 
 const assetFieldClassName =
-  'w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 p-2 focus:border-red-500 focus:ring-1 focus:ring-red-500';
+  'w-full rounded-md border border-gray-300 bg-white p-2 text-gray-900 focus:border-coin-600 focus:ring-1 focus:ring-coin-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-coin-400 dark:focus:ring-coin-400';
 
 interface VehicleOpt {
   id: number;
@@ -63,7 +63,7 @@ export default function AssetDispatches({
   sites = [],
 }: Props) {
   const [createOpen, setCreateOpen] = useState(false);
-  const [returnOpen, setReturnOpen] = useState<{ open: boolean; id: number | null }>(() => ({ open: false, id: null }));
+  const [returnTarget, setReturnTarget] = useState<OpenDispatch | null>(null);
 
   return (
     <AuthenticatedLayout header="Vehicle Dispatches" user={auth.user}>
@@ -98,8 +98,8 @@ export default function AssetDispatches({
                   <div className="text-xs text-gray-600 dark:text-gray-400">Out: {d.dispatched_at || '—'}</div>
                   <div className="mt-3 flex justify-end">
                     <button
-                      onClick={() => setReturnOpen({ open: true, id: d.id })}
-                      className="px-3 py-1.5 text-xs rounded-md bg-green-600 text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
+                      onClick={() => setReturnTarget(d)}
+                      className="rounded-md bg-coin-700 px-3 py-1.5 text-xs text-white hover:bg-coin-800 focus:outline-none focus:ring-2 focus:ring-coin-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-950"
                     >
                       Record Return
                     </button>
@@ -155,9 +155,9 @@ export default function AssetDispatches({
           sites={sites}
         />
         <ReturnDispatchModal
-          open={returnOpen.open}
-          onClose={() => setReturnOpen({ open: false, id: null })}
-          id={returnOpen.id}
+          open={!!returnTarget}
+          onClose={() => setReturnTarget(null)}
+          dispatch={returnTarget}
         />
       </PageContainer>
     </AuthenticatedLayout>
@@ -208,7 +208,10 @@ function CreateDispatchModal({
   };
 
   const handleClose = () => {
-    if (!processing) onClose();
+    if (!processing) {
+      reset();
+      onClose();
+    }
   };
 
   return (
@@ -236,6 +239,11 @@ function CreateDispatchModal({
                 </option>
               ))}
             </select>
+            {vehicles.length === 0 && (
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                No available active vehicles. Return an open dispatch or update a vehicle's status.
+              </p>
+            )}
             {errors.vehicle_id && <p className="text-sm text-red-600 mt-1">{errors.vehicle_id}</p>}
           </div>
           <div>
@@ -292,7 +300,9 @@ function CreateDispatchModal({
               className={assetFieldClassName}
               value={data.odometer_out}
               onChange={(e) => setData('odometer_out', e.target.value ? Number(e.target.value) : '')}
+              min={0}
             />
+            {errors.odometer_out && <p className="text-sm text-red-600 mt-1">{errors.odometer_out}</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -335,8 +345,8 @@ function CreateDispatchModal({
             </button>
             <button
               type="submit"
-              disabled={processing}
-              className="w-full sm:w-auto px-4 py-2 text-sm rounded-md bg-red-600 text-white hover:bg-red-700 disabled:bg-gray-400 dark:disabled:bg-gray-700"
+              disabled={processing || vehicles.length === 0}
+              className="w-full rounded-md bg-coin-700 px-4 py-2 text-sm text-white hover:bg-coin-800 disabled:bg-gray-400 dark:disabled:bg-gray-700 sm:w-auto"
             >
               Create
             </button>
@@ -347,21 +357,37 @@ function CreateDispatchModal({
   );
 }
 
-function ReturnDispatchModal({ open, onClose, id }: { open: boolean; onClose: () => void; id: number | null }) {
-  const { data, setData, post, processing } = useForm<{
+function ReturnDispatchModal({
+  open,
+  onClose,
+  dispatch,
+}: {
+  open: boolean;
+  onClose: () => void;
+  dispatch: OpenDispatch | null;
+}) {
+  const { data, setData, post, processing, errors, reset } = useForm<{
     odometer_in: number | '';
     fuel_level_in: number | '';
     notes_in: string;
   }>({ odometer_in: '', fuel_level_in: '', notes_in: '' });
 
   const handleClose = () => {
-    if (!processing) onClose();
+    if (!processing) {
+      reset();
+      onClose();
+    }
   };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!id) return handleClose();
-    post(safeRoute('assets.dispatches.return', id), { onSuccess: handleClose });
+    if (!dispatch) return handleClose();
+    post(safeRoute('assets.dispatches.return', dispatch.id), {
+      onSuccess: () => {
+        reset();
+        handleClose();
+      },
+    });
   };
   return (
     <Modal show={open} onClose={handleClose} maxWidth="md">
@@ -373,6 +399,14 @@ function ReturnDispatchModal({ open, onClose, id }: { open: boolean; onClose: ()
       </div>
       <div className="px-6 py-4 bg-white dark:bg-gray-900">
         <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">
+            <span className="font-semibold">{dispatch?.vehicle.tag}</span>
+            {dispatch?.odometer_out != null && (
+              <span className="ml-2 text-gray-500 dark:text-gray-400">
+                Odometer out: {dispatch.odometer_out.toLocaleString()}
+              </span>
+            )}
+          </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Odometer In</label>
             <input
@@ -380,7 +414,9 @@ function ReturnDispatchModal({ open, onClose, id }: { open: boolean; onClose: ()
               className={assetFieldClassName}
               value={data.odometer_in}
               onChange={(e) => setData('odometer_in', e.target.value ? Number(e.target.value) : '')}
+              min={dispatch?.odometer_out ?? 0}
             />
+            {errors.odometer_in && <p className="text-sm text-red-600 mt-1">{errors.odometer_in}</p>}
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fuel Level In (%)</label>
@@ -392,6 +428,7 @@ function ReturnDispatchModal({ open, onClose, id }: { open: boolean; onClose: ()
               value={data.fuel_level_in}
               onChange={(e) => setData('fuel_level_in', e.target.value ? Number(e.target.value) : '')}
             />
+            {errors.fuel_level_in && <p className="text-sm text-red-600 mt-1">{errors.fuel_level_in}</p>}
           </div>
           <div className="sm:col-span-2">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Notes</label>
@@ -401,6 +438,7 @@ function ReturnDispatchModal({ open, onClose, id }: { open: boolean; onClose: ()
               value={data.notes_in}
               onChange={(e) => setData('notes_in', e.target.value)}
             />
+            {errors.notes_in && <p className="text-sm text-red-600 mt-1">{errors.notes_in}</p>}
           </div>
           <div className="sm:col-span-2 flex flex-col sm:flex-row justify-end gap-2 pt-2">
             <button

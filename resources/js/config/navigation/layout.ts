@@ -126,7 +126,7 @@ export function getLayoutConfig(roles: string[], _counters?: Record<string, unkn
     };
   }
 
-  if (roles.includes('training')) {
+  if (roles.some((role) => ['trainer', 'training'].includes(role))) {
     return {
       sidebarTitle: 'Training',
       sidebarIcon: 'GraduationCap',
@@ -277,7 +277,7 @@ export function getAIContext(roles: string[]): string {
   if (roles.some((r) => ['asset_manager', 'assets_manager'].includes(r))) return 'assets';
   if (roles.some((r) => ['supervisor', 'sergeant'].includes(r))) return 'supervisor';
   if (roles.includes('zone_commander')) return 'zone-commander';
-  if (roles.includes('training')) return 'training';
+  if (roles.some((role) => ['trainer', 'training'].includes(role))) return 'training';
   if (roles.some((r) => ['business_dev', 'business_development'].includes(r))) return 'business-dev';
   if (roles.includes('client')) return 'client';
   if (roles.some((r) => ['front_office', 'executive_assistant', 'receptionist'].includes(r))) return 'front-office';

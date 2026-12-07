@@ -16,6 +16,9 @@ import type {
   RequisitionForm,
   RequisitionItem,
 } from '@/Components/Requisitions/types';
+import { showConfirm } from '@/Components/ui/dialog-service';
+import { getRequesterLabel, getUserReferenceId } from '@/Components/Requisitions/types';
+
 
 type Props = {
   requisitionId: number | null;
@@ -83,7 +86,7 @@ export default function RequisitionViewModal({ requisitionId, open, onClose, ini
           amount: data?.amount != null ? String(data.amount) : '',
           category: data?.category ?? 'general',
         });
-        if (initialEdit && userId && data?.requested_by === userId) {
+        if (initialEdit && userId && getUserReferenceId(data?.requested_by) === userId) {
           if (data?.status === 'pending_admin') {
             setShowEdit(true);
           }
@@ -99,11 +102,11 @@ export default function RequisitionViewModal({ requisitionId, open, onClose, ini
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, requisitionId, initialEdit]);
 
-  const isOwner = !!req && req.requested_by === userId;
+  const isOwner = !!req && getUserReferenceId(req.requested_by) === userId;
   const statusIs = (s: string) => String(s || '').toLowerCase();
 
   const requestedByLabel = (requisition: RequisitionDetail) =>
-    requisition.requestedBy?.name || `User #${requisition.requested_by}`;
+    getRequesterLabel(requisition.requested_by, requisition.requestedBy);
 
   const close = () => {
     setShowResubmit(false);
@@ -429,7 +432,7 @@ export default function RequisitionViewModal({ requisitionId, open, onClose, ini
 
                           {/* Asset Manager Disburse Action */}
                           {isAssetManager &&
-                            (item.status === 'approved' || item.status === 'funded') &&
+                            item.status === 'funded' &&
                             req?.batch?.status === 'acknowledged' && (
                               <button
                                 onClick={() => handleItemAction(item.id, 'disburse')}
@@ -602,9 +605,9 @@ export default function RequisitionViewModal({ requisitionId, open, onClose, ini
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={async () => {
                           if (!req) return;
-                          if (window.confirm('Delete this requisition? This cannot be undone.')) {
+                          if (await showConfirm('Delete this requisition? This cannot be undone.')) {
                             router.delete(route('requisitions.destroy', req.id), {
                               preserveScroll: true,
                               onSuccess: () => {
@@ -806,7 +809,9 @@ export default function RequisitionViewModal({ requisitionId, open, onClose, ini
                   </form>
                 )}
 
-                {isAssetManager && statusIs(req.status) === 'pending_disbursement' && (
+                {isAssetManager &&
+                  statusIs(req.status) === 'pending_disbursement' &&
+                  (!req.items || req.items.length === 0) && (
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();

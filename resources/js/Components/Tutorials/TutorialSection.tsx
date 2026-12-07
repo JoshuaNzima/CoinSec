@@ -3,6 +3,8 @@ import { router } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
 import IconMapper from '@/Components/IconMapper';
 import useNotification from '@/Providers/useNotifications';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 type VideoType = 'youtube' | 'vimeo' | 'upload';
 
@@ -179,7 +181,7 @@ export default function TutorialSection({
   };
 
   const handleDelete = async (tutorial: Tutorial) => {
-    if (!confirm('Are you sure you want to delete this tutorial?')) return;
+    if (!await showConfirm('Are you sure you want to delete this tutorial?')) return;
 
     try {
       const res = await fetch(route('tutorials.destroy', { tutorial: tutorial.id }), {

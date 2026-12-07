@@ -12,6 +12,7 @@ use App\Models\Shift as ShiftTemplate;
 use App\Services\Roster\GuardScheduleService;
 use App\Services\Roster\ReliefBatchSuggester;
 use App\Services\Roster\ReliefGroupService;
+use App\Services\Roster\RosterEngine;
 use App\Services\Roster\RosterGenerator;
 use App\Services\Roster\SiteRequirementService;
 use App\Services\Roster\SiteStaffingService;
@@ -155,6 +156,7 @@ class RosterPlannerController extends Controller
             'reliefNeed' => $staffing->reliefNeed()->values(),
             'gaps' => $gaps,
             'binding' => $binding->report(),
+            'engine' => RosterEngine::current(),
             'maxPerReliever' => max(1, (int) config('roster.guards_per_reliever', 6)),
             'canManage' => (bool) $request->user()?->hasAnyRole(['control_room_operator', 'operations_officer', 'super_admin']),
         ]);

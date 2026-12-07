@@ -11,6 +11,8 @@ import type { PageProps } from '@/types';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 // Account deletion removed for regular users
 
@@ -56,8 +58,8 @@ export default function ProfileDashboard() {
     );
   };
 
-  const claim = (id: number) => {
-    if (!confirm('Claim this commission?')) return;
+  const claim = async (id: number) => {
+    if (!await showConfirm('Claim this commission?')) return;
     router.post(safeRoute('profile.commissions.claim', { commission: id }), {}, { preserveScroll: true });
   };
 

@@ -10,7 +10,7 @@ interface UserSectionProps {
   showSuperAdmin?: boolean;
   superAdminRoute?: string;
   getInitials?: (name: string) => string;
-  variant?: 'default' | 'admin' | 'control-room' | 'finance' | 'hr';
+  variant?: 'default' | 'admin' | 'control-room' | 'finance' | 'hr' | 'training' | 'assets';
 }
 
 export default function UserSection({
@@ -34,6 +34,8 @@ export default function UserSection({
   const initials = user?.name ? initialsFn(user.name) : user?.name?.charAt(0) || 'U';
   const isLightVariant = variant !== 'default';
   const isHrVariant = variant === 'hr';
+  const isTrainingVariant = variant === 'training';
+  const isAssetsVariant = variant === 'assets';
 
   return (
     <div
@@ -49,7 +51,11 @@ export default function UserSection({
             isLightVariant
               ? isHrVariant
                 ? 'border-amber-100 bg-amber-50 text-amber-950 dark:border-gray-700 dark:bg-gray-800 dark:text-white'
-                : 'border-red-100 bg-red-50 text-red-950 dark:border-gray-700 dark:bg-gray-800 dark:text-white'
+                : isTrainingVariant
+                  ? 'border-emerald-100 bg-emerald-50 text-emerald-950 dark:border-gray-700 dark:bg-gray-800 dark:text-white'
+                  : isAssetsVariant
+                    ? 'border-coin-100 bg-coin-50 text-coin-950 dark:border-gray-700 dark:bg-gray-800 dark:text-white'
+                  : 'border-red-100 bg-red-50 text-red-950 dark:border-gray-700 dark:bg-gray-800 dark:text-white'
               : 'border-red-700 bg-red-800 text-white dark:border-gray-700 dark:bg-gray-800'
           }`}
         >
@@ -68,7 +74,11 @@ export default function UserSection({
               isLightVariant
                 ? isHrVariant
                   ? 'border-amber-100 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200'
-                  : 'border-red-100 bg-red-50 text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200'
+                  : isTrainingVariant
+                    ? 'border-emerald-100 bg-emerald-50 text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200'
+                    : isAssetsVariant
+                      ? 'border-coin-100 bg-coin-50 text-coin-900 dark:border-coin-900/50 dark:bg-coin-950/40 dark:text-coin-200'
+                    : 'border-red-100 bg-red-50 text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200'
                 : 'border-red-500/30 bg-red-500/20 text-red-200'
             }`}
           >

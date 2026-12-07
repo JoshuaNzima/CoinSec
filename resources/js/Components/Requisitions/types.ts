@@ -1,5 +1,22 @@
 export type UserLite = { id: number; name: string };
 
+export type UserReference = number | UserLite | null | undefined;
+
+export const getUserReferenceId = (user: UserReference): number | null => {
+  if (typeof user === 'number') return user;
+  return user?.id ?? null;
+};
+
+export const getRequesterLabel = (requestedBy: UserReference, requester?: UserLite | null): string => {
+  if (requester?.name) return requester.name;
+
+  const referencedUser = typeof requestedBy === 'object' && requestedBy ? requestedBy : null;
+  if (referencedUser?.name) return referencedUser.name;
+
+  const id = getUserReferenceId(requestedBy);
+  return id === null ? '-' : `User #${id}`;
+};
+
 export type RequisitionItem = {
   id: number;
   description: string;
@@ -34,7 +51,7 @@ export type RequisitionDetail = {
   budget?: { id: number; name: string } | null;
   amount?: number | string | null;
   status: string;
-  requested_by: number;
+  requested_by: UserReference;
   created_at: string;
   updated_at?: string | null;
   needed_by?: string | null;

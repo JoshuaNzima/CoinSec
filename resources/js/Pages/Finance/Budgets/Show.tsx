@@ -8,6 +8,8 @@ import Modal from '@/Components/Modal';
 import { formatCurrencyMWK as formatCurrency, formatPercent } from '@/Components/format';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface Budget {
   id: number;
@@ -91,8 +93,8 @@ export default function ShowBudget({
     });
   };
 
-  const handleDelete = () => {
-    if (window.confirm('Are you sure you want to delete this budget? This action cannot be undone.')) {
+  const handleDelete = async () => {
+    if (await showConfirm('Are you sure you want to delete this budget? This action cannot be undone.')) {
       router.delete(safeRoute('finance.budgets.destroy', budget.id));
     }
   };

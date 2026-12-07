@@ -10,6 +10,8 @@ import { formatCurrencyMWK } from '@/Components/format';
 import Modal from '@/Components/Modal';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 interface Service {
@@ -99,8 +101,8 @@ export default function ServicesIndex({
     );
   };
 
-  const remove = (id: number) => {
-    if (!confirm('Delete this service?')) return;
+  const remove = async (id: number) => {
+    if (!await showConfirm('Delete this service?')) return;
     router.delete(route('admin.services.destroy', id));
   };
 

@@ -5,6 +5,8 @@ import LocationPicker from '@/Components/Map/LocationPicker';
 import axios from 'axios';
 import IconMapper from '@/Components/IconMapper';
 import { safeRoute } from '@/utils/route';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 type Zone = { id: number; name: string };
 
@@ -135,7 +137,7 @@ export default function EditSiteModal({ open, onClose, clientId, siteId, onSaved
 
   const handleDelete = async () => {
     if (!siteId) return;
-    if (!confirm('Are you sure you want to delete this site? This action cannot be undone.')) return;
+    if (!await showConfirm('Are you sure you want to delete this site? This action cannot be undone.')) return;
     setSaving(true);
     try {
       const url = safeRoute('admin.clients.sites.destroy', { client: clientId, site: siteId });

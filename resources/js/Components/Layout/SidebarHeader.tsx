@@ -5,7 +5,7 @@ interface SidebarHeaderProps {
   title: string;
   appName: string;
   iconName?: string;
-  variant?: 'default' | 'admin' | 'control-room' | 'finance' | 'hr';
+  variant?: 'default' | 'admin' | 'control-room' | 'finance' | 'hr' | 'training' | 'assets';
 }
 
 export default function SidebarHeader({
@@ -26,13 +26,15 @@ export default function SidebarHeader({
         <div
           className={`flex h-10 w-10 items-center justify-center rounded-xl ${
             isLightVariant
-              ? variant === 'finance'
+              ? variant === 'finance' || variant === 'assets'
                 ? 'bg-coin-700 text-white'
                 : variant === 'hr'
                   ? 'bg-amber-500 text-amber-950'
-                  : variant === 'admin'
-                    ? 'bg-red-800 text-white'
-                    : 'bg-red-950 text-amber-300'
+                  : variant === 'training'
+                    ? 'bg-coin-700 text-white'
+                    : variant === 'admin'
+                      ? 'bg-red-800 text-white'
+                      : 'bg-red-950 text-amber-300'
               : 'bg-gradient-to-br from-red-500 to-red-700'
           }`}
         >

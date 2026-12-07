@@ -196,9 +196,16 @@ class RequisitionItemController extends Controller
             abort(404);
         }
 
-        if (!in_array($item->status, ['approved', 'funded'])) {
+        if ($item->status !== 'funded') {
             throw ValidationException::withMessages([
-                'item' => 'Item must be approved or funded before disbursement.',
+                'item' => 'Item must be funded before disbursement.',
+            ]);
+        }
+
+        $requisition->loadMissing('batch');
+        if (!$requisition->batch || $requisition->batch->status !== 'acknowledged') {
+            throw ValidationException::withMessages([
+                'item' => 'The requisition batch must be acknowledged before disbursement.',
             ]);
         }
 
@@ -206,14 +213,15 @@ class RequisitionItemController extends Controller
             'notes_disbursement' => ['nullable', 'string'],
         ]);
 
-        $item->status = 'disbursed';
-        $item->disbursed_by = $user->id;
-        $item->disbursed_at = now();
-        $item->notes_disbursement = $data['notes_disbursement'] ?? null;
-        $item->save();
+        DB::transaction(function () use ($item, $user, $data, $requisition) {
+            $item->status = 'disbursed';
+            $item->disbursed_by = $user->id;
+            $item->disbursed_at = now();
+            $item->notes_disbursement = $data['notes_disbursement'] ?? null;
+            $item->save();
 
-        // Check if all items are disbursed to update parent requisition
-        $this->checkAllDisbursed($requisition);
+            $requisition->syncStatusFromItems();
+        });
 
         if ($request->wantsJson()) {
             return $this->successResponse(['item' => $item], 'Item disbursed successfully.');
@@ -260,13 +268,4 @@ class RequisitionItemController extends Controller
         $requisition->save();
     }
 
-    protected function checkAllDisbursed(Requisition $requisition): void
-    {
-        $allDisbursed = $requisition->items->every(fn($i) => $i->status === 'disbursed');
-
-        if ($allDisbursed) {
-            $requisition->status = 'disbursed';
-            $requisition->save();
-        }
-    }
 }

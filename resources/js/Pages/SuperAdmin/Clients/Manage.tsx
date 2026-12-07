@@ -13,6 +13,8 @@ import BulkImportClientsModal from '@/Components/Clients/BulkImportClientsModal'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { PageContainer } from '@/Components/ui/page-container';
 import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
+import { showAlert } from '@/Components/ui/dialog-service';
+
 
 interface Client {
   id: number;
@@ -137,15 +139,15 @@ export default function Manage({ clients, filters, services = [], zones = [] }: 
 
   const runBulkAction = async () => {
     if (!selectedSiteIds.length) {
-      alert('Select at least one site.');
+      await showAlert('Select at least one site.');
       return;
     }
     if (bulkAction === 'move_zone' && !bulkTargetZone) {
-      alert('Select a target zone.');
+      await showAlert('Select a target zone.');
       return;
     }
     if (bulkAction === 'set_required_guards' && !bulkRequiredGuards) {
-      alert('Enter required guards value.');
+      await showAlert('Enter required guards value.');
       return;
     }
     setBulkLoading(true);
@@ -166,7 +168,7 @@ export default function Manage({ clients, filters, services = [], zones = [] }: 
       setBulkMessage(`Bulk operation completed on ${updated} site${updated === 1 ? '' : 's'}.`);
       setTimeout(() => setBulkMessage(null), 5000);
     } catch (e) {
-      alert('Bulk operation failed.');
+      await showAlert('Bulk operation failed.');
     } finally {
       setBulkLoading(false);
     }

@@ -13,6 +13,8 @@ import GuardDetailsModal from '@/Components/Guards/GuardDetailsModal';
 import ReasonModal from '@/Components/ReasonModal';
 import { Button } from '@/Components/ui/button';
 import { useNotification } from '@/Providers/NotificationProvider';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface Supervisor {
   id: number;
@@ -310,11 +312,11 @@ export default function GuardManagementDialogs({
               type="button"
               variant="outline"
               disabled={actionLoading.unassignSupervisor}
-              onClick={() => {
+              onClick={async () => {
                 const targetIds =
                   selectedGuardIds.length > 0 ? selectedGuardIds : selectedGuard?.id ? [selectedGuard.id] : [];
                 if (!targetIds.length) return;
-                if (!confirm('Unassign supervisor from selected guard(s)?')) return;
+                if (!await showConfirm('Unassign supervisor from selected guard(s)?')) return;
                 setActionLoading((prev) => ({ ...prev, unassignSupervisor: true }));
                 router.post(
                   safeRoute('guards.unassign-supervisor'),

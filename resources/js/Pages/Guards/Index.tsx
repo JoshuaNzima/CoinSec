@@ -32,6 +32,8 @@ import type { PageProps } from '@/types';
 import type { GuardRow, GuardsIndexPageProps, GuardsMode } from '@/types/guards';
 import type { GuardManageRequest } from '@/Pages/Guards/guardManageRequest';
 import type { GuardStatusAction } from '@/Pages/Guards/guardStatusActions';
+import { showAlert } from '@/Components/ui/dialog-service';
+
 
 type GuardsPageProps = PageProps & GuardsIndexPageProps;
 
@@ -201,7 +203,7 @@ export default function GuardsIndex() {
 
       const editCount = Number(record.edit_count ?? 0);
       if (resolvedMode === 'control-room' && editCount >= 3) {
-        window.alert(`${guard.name} has reached the maximum of 3 edits. An administrator has to make further changes.`);
+        await showAlert(`${guard.name} has reached the maximum of 3 edits. An administrator has to make further changes.`);
         return;
       }
 

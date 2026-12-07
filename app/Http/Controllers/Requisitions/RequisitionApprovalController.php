@@ -9,6 +9,7 @@ use App\Notifications\GenericDbNotification;
 use App\Events\RequisitionUpdated;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 class RequisitionApprovalController extends Controller
@@ -27,10 +28,20 @@ class RequisitionApprovalController extends Controller
         }
 
         $previousStatus = $requisition->status;
-        $requisition->status = 'pending_disbursement';
-        $requisition->approved_by = $user->id;
-        $requisition->notes_admin = $request->input('notes_admin');
-        $requisition->save();
+        DB::transaction(function () use ($requisition, $user, $request) {
+            $requisition->items()
+                ->where('status', 'pending')
+                ->update([
+                    'status' => 'approved',
+                    'approved_by' => $user->id,
+                    'approved_at' => now(),
+                ]);
+
+            $requisition->status = 'pending_disbursement';
+            $requisition->approved_by = $user->id;
+            $requisition->notes_admin = $request->input('notes_admin');
+            $requisition->save();
+        });
 
         // Dispatch event for push notification
         RequisitionUpdated::dispatch($requisition, 'approved', $previousStatus);

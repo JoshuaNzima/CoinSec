@@ -34,6 +34,8 @@ import {
 import { cn } from '@/lib/utils';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface DashboardProps {
   stats: {
@@ -98,14 +100,14 @@ export default function Dashboard({ stats, recentVisitors, todayEvents, tasks, r
     });
   };
 
-  const handleCompleteTask = (taskId: number) => {
-    if (confirm('Mark this task as complete?')) {
+  const handleCompleteTask = async (taskId: number) => {
+    if (await showConfirm('Mark this task as complete?')) {
       router.put(safeRoute('front-office.tasks.complete', taskId));
     }
   };
 
-  const handleDeleteTask = (taskId: number) => {
-    if (confirm('Delete this task?')) {
+  const handleDeleteTask = async (taskId: number) => {
+    if (await showConfirm('Delete this task?')) {
       router.delete(safeRoute('front-office.tasks.destroy', taskId));
     }
   };

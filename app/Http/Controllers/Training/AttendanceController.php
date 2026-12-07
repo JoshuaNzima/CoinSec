@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Training;
 use App\Http\Controllers\Controller;
 use App\Models\Training\Trainee;
 use App\Models\Training\TraineeAttendance;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Carbon\Carbon;
@@ -15,13 +18,17 @@ class AttendanceController extends Controller
 {
     public function index(Request $request): Response
     {
-        $date = $request->input('date', today()->toDateString());
-        $traineeId = $request->input('trainee_id');
+        $filters = $request->validate([
+            'date' => ['sometimes', 'date_format:Y-m-d'],
+            'trainee_id' => ['nullable', 'integer', 'exists:training_trainees,id'],
+        ]);
+        $date = $filters['date'] ?? today()->toDateString();
+        $traineeId = $filters['trainee_id'] ?? null;
 
         $trainees = Trainee::with(['attendance' => function ($q) use ($date) {
             $q->whereDate('date', $date);
         }])
-            ->whereIn('status', ['in_training', 'pending'])
+            ->where('status', 'in_training')
             ->orderBy('name')
             ->get();
 
@@ -81,11 +88,11 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function bulkStore(Request $request): JsonResponse
+    public function bulkStore(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'date' => ['required', 'date'],
-            'attendances' => ['required', 'array'],
+            'attendances' => ['required', 'array', 'min:1'],
             'attendances.*.trainee_id' => ['required', 'exists:training_trainees,id'],
             'attendances.*.status' => ['required', 'in:present,absent,late,excused'],
             'attendances.*.check_in_time' => ['nullable', 'date_format:H:i'],
@@ -96,36 +103,47 @@ class AttendanceController extends Controller
         $date = $validated['date'];
         $recordedBy = auth()->id();
 
-        foreach ($validated['attendances'] as $attendance) {
-            TraineeAttendance::updateOrCreate(
-                [
-                    'trainee_id' => $attendance['trainee_id'],
-                    'date' => $date,
-                ],
-                [
-                    'status' => $attendance['status'],
-                    'check_in_time' => $attendance['check_in_time'] ?? null,
-                    'check_out_time' => $attendance['check_out_time'] ?? null,
-                    'notes' => $attendance['notes'] ?? null,
-                    'recorded_by' => $recordedBy,
-                ]
-            );
-        }
+        DB::transaction(function () use ($validated, $date, $recordedBy) {
+            foreach ($validated['attendances'] as $attendance) {
+                TraineeAttendance::updateOrCreate(
+                    [
+                        'trainee_id' => $attendance['trainee_id'],
+                        'date' => $date,
+                    ],
+                    [
+                        'status' => $attendance['status'],
+                        'check_in_time' => $attendance['check_in_time'] ?? null,
+                        'check_out_time' => $attendance['check_out_time'] ?? null,
+                        'notes' => $attendance['notes'] ?? null,
+                        'recorded_by' => $recordedBy,
+                    ]
+                );
+            }
+        });
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Bulk attendance recorded successfully',
-        ]);
+        return back()->withSuccess('Attendance saved successfully.');
     }
 
     public function report(Request $request): Response
     {
-        $startDate = $request->input('start_date', today()->subDays(30)->toDateString());
-        $endDate = $request->input('end_date', today()->toDateString());
-        $traineeId = $request->input('trainee_id');
+        $filters = $request->validate([
+            'start_date' => ['sometimes', 'date_format:Y-m-d'],
+            'end_date' => ['sometimes', 'date_format:Y-m-d'],
+            'trainee_id' => ['nullable', 'integer', 'exists:training_trainees,id'],
+        ]);
+        $startDate = $filters['start_date'] ?? today()->subDays(30)->toDateString();
+        $endDate = $filters['end_date'] ?? today()->toDateString();
+        $traineeId = $filters['trainee_id'] ?? null;
+
+        if (Carbon::parse($endDate)->lt(Carbon::parse($startDate))) {
+            throw ValidationException::withMessages([
+                'end_date' => 'The end date must be on or after the start date.',
+            ]);
+        }
 
         $query = TraineeAttendance::with(['trainee:id,name', 'recorder:id,name'])
-            ->whereBetween('date', [$startDate, $endDate]);
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate);
 
         if ($traineeId) {
             $query->where('trainee_id', $traineeId);
@@ -133,7 +151,10 @@ class AttendanceController extends Controller
 
         $attendanceRecords = $query->orderBy('date', 'desc')->paginate(50)->withQueryString();
 
-        $summary = TraineeAttendance::whereBetween('date', [$startDate, $endDate])
+        $summary = TraineeAttendance::query()
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->when($traineeId, fn ($q) => $q->where('trainee_id', $traineeId))
             ->selectRaw('status, COUNT(*) as count')
             ->groupBy('status')
             ->pluck('count', 'status');

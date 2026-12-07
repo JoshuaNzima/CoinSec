@@ -2,6 +2,7 @@ import React from 'react';
 import Modal from '@/Components/Modal';
 import { router } from '@inertiajs/react';
 import { formatCurrencyMWK } from '@/Components/format';
+import { getRequesterLabel, type UserReference } from '@/Components/Requisitions/types';
 
 type UserLite = { id: number; name: string };
 
@@ -20,11 +21,19 @@ type Batch = {
 type RequisitionLite = {
   id: number;
   title: string;
-  amount?: number | string | null;
   status?: string;
-  requested_by: number;
+  requested_by: UserReference;
   requestedBy?: UserLite | null;
   approvedBy?: UserLite | null;
+  items: RequisitionItemLite[];
+};
+
+type RequisitionItemLite = {
+  id: number;
+  description: string;
+  quantity: number | string;
+  amount: number | string;
+  status: string;
 };
 
 interface Props {
@@ -49,21 +58,23 @@ export default function TodayBatchModal({ open, onClose, isAdmin, isAssetManager
       });
       const json = await res.json();
       const payload = json.data || json;
-      const nextBatch = payload.batch || null;
-      const nextItems = Array.isArray(payload.requisitions) ? payload.requisitions : [];
+      const nextBatch: Batch | null = payload.batch || null;
+      const nextItems: RequisitionLite[] = Array.isArray(payload.requisitions) ? payload.requisitions : [];
       setBatch(nextBatch);
       setItems(nextItems);
 
       const nextSelected: Record<number, boolean> = {};
       if (nextBatch?.status === 'pending_ack') {
-        nextItems.forEach((r: any) => {
-          nextSelected[Number(r.id)] = true;
-        });
+        nextItems.flatMap((r) => r.items || [])
+          .filter((item) => ['pending', 'approved'].includes(item.status))
+          .forEach((item) => {
+            nextSelected[item.id] = true;
+          });
       } else {
-        nextItems
-          .filter((r: any) => String(r?.status) === 'pending_funding')
-          .forEach((r: any) => {
-            nextSelected[Number(r.id)] = true;
+        nextItems.flatMap((r) => r.items || [])
+          .filter((item) => ['pending', 'approved'].includes(item.status))
+          .forEach((item) => {
+            nextSelected[item.id] = true;
           });
       }
       setSelected(nextSelected);
@@ -91,11 +102,11 @@ export default function TodayBatchModal({ open, onClose, isAdmin, isAssetManager
   };
 
   const acknowledgeToday = () => {
-    const ids = items.filter((r) => !!selected[r.id]).map((r) => r.id);
+    const ids = items.flatMap((r) => r.items || []).filter((item) => !!selected[item.id]).map((item) => item.id);
 
     router.post(
       route('requisitions.batches.acknowledge_today'),
-      { requisition_ids: ids },
+      { item_ids: ids },
       {
         preserveScroll: true,
         onStart: () => setBusy(true),
@@ -107,11 +118,14 @@ export default function TodayBatchModal({ open, onClose, isAdmin, isAssetManager
 
   const fundSelected = () => {
     if (!batch) return;
-    const ids = items.filter((r) => String(r?.status) === 'pending_funding' && !!selected[r.id]).map((r) => r.id);
+    const ids = items
+      .flatMap((r) => r.items || [])
+      .filter((item) => ['pending', 'approved'].includes(item.status) && !!selected[item.id])
+      .map((item) => item.id);
 
     router.post(
       route('requisitions.batches.fund', batch.id),
-      { requisition_ids: ids },
+      { item_ids: ids },
       {
         preserveScroll: true,
         onStart: () => setBusy(true),
@@ -121,28 +135,33 @@ export default function TodayBatchModal({ open, onClose, isAdmin, isAssetManager
     );
   };
 
-  const toAmount = (v: any) => {
+  const toAmount = (v: number | string) => {
     const n = Number(v);
     return Number.isFinite(n) ? n : 0;
   };
 
   const selectedIds = React.useMemo(() => {
-    return items.filter((r) => !!selected[r.id]).map((r) => r.id);
+    return items.flatMap((r) => r.items || []).filter((item) => !!selected[item.id]).map((item) => item.id);
   }, [items, selected]);
 
   const selectedTotal = React.useMemo(() => {
-    return items.filter((r) => !!selected[r.id]).reduce((sum, r) => sum + toAmount(r.amount), 0);
+    return items
+      .flatMap((r) => r.items || [])
+      .filter((item) => !!selected[item.id])
+      .reduce((sum, item) => sum + toAmount(item.amount), 0);
   }, [items, selected]);
 
   const pendingFundingCount = React.useMemo(() => {
-    return items.filter((r) => String(r?.status) === 'pending_funding').length;
+    return items.flatMap((r) => r.items || []).filter((item) => ['pending', 'approved'].includes(item.status)).length;
   }, [items]);
 
+  const itemCount = React.useMemo(() => items.reduce((count, requisition) => count + (requisition.items?.length ?? 0), 0), [items]);
+
   const statusTone = (status: string) => {
-    if (status === 'pending_funding') {
+    if (status === 'approved') {
       return 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-500/40';
     }
-    if (status === 'pending_disbursement') {
+    if (status === 'funded') {
       return 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-200 dark:border-indigo-500/40';
     }
     if (status === 'disbursed') {
@@ -196,7 +215,7 @@ export default function TodayBatchModal({ open, onClose, isAdmin, isAssetManager
                 <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/60 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <div className="text-gray-800 dark:text-gray-100">
-                      <span className="font-medium">{items.length}</span> item{items.length === 1 ? '' : 's'} • Total{' '}
+                      <span className="font-medium">{itemCount}</span> line item{itemCount === 1 ? '' : 's'} • Total{' '}
                       <span className="font-semibold">{formatCurrencyMWK(batch.total_amount ?? 0)}</span>
                       {isAdmin && batch.status === 'pending_ack' && (
                         <>
@@ -219,7 +238,7 @@ export default function TodayBatchModal({ open, onClose, isAdmin, isAssetManager
                       {isAdmin && batch.status === 'pending_ack' && (
                         <button
                           onClick={acknowledgeToday}
-                          disabled={busy || selectedIds.length === 0}
+                          disabled={busy}
                           className="inline-flex items-center rounded-md bg-emerald-600 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
                         >
                           {busy ? 'Acknowledging…' : 'Acknowledge batch'}
@@ -230,8 +249,7 @@ export default function TodayBatchModal({ open, onClose, isAdmin, isAssetManager
                           onClick={fundSelected}
                           disabled={
                             busy ||
-                            items.filter((r) => String(r?.status) === 'pending_funding' && !!selected[r.id]).length ===
-                              0
+                            items.flatMap((r) => r.items || []).filter((item) => ['pending', 'approved'].includes(item.status) && !!selected[item.id]).length === 0
                           }
                           className="inline-flex items-center rounded-md bg-amber-600 px-3 py-2 text-xs font-medium text-white hover:bg-amber-700 disabled:opacity-60"
                         >
@@ -261,39 +279,54 @@ export default function TodayBatchModal({ open, onClose, isAdmin, isAssetManager
                     <div className="p-4 text-center text-sm text-gray-500">No requisitions included.</div>
                   ) : (
                     items.map((r) => (
-                      <div key={r.id} className="px-3 sm:px-4 py-3 flex items-center justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0">
-                          {(isAdmin && batch.status === 'pending_ack') ||
-                          (isAdmin && batch.status === 'acknowledged' && String(r?.status) === 'pending_funding') ? (
-                            <input
-                              type="checkbox"
-                              checked={!!selected[r.id]}
-                              onChange={(e) => setSelected((prev) => ({ ...prev, [r.id]: e.target.checked }))}
-                              className="mt-1 h-4 w-4 rounded border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950"
-                            />
-                          ) : (
-                            <div className="mt-1 h-4 w-4" />
-                          )}
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{r.title}</p>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                              <p className="text-xs text-gray-500 dark:text-gray-400">
-                                Requested by {r.requestedBy?.name || `User #${r.requested_by}`}
-                              </p>
-                              {r.status && (
-                                <span
-                                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide border ${statusTone(String(r.status))}`}
-                                >
-                                  {String(r.status).replace('_', ' ')}
-                                </span>
-                              )}
-                            </div>
-                          </div>
+                      <div key={r.id} className="px-3 sm:px-4 py-3">
+                        <div className="mb-2">
+                          <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{r.title}</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            Requested by {getRequesterLabel(r.requested_by, r.requestedBy)}
+                          </p>
                         </div>
-                        {r.amount != null && (
-                          <div className="text-sm font-semibold text-gray-900 dark:text-gray-200">
-                            {formatCurrencyMWK(r.amount)}
+                        {r.items?.length ? (
+                          <div className="space-y-2 pl-3">
+                            {r.items.map((item) => {
+                              const canSelect =
+                                isAdmin &&
+                                (batch.status === 'pending_ack'
+                                  ? ['pending', 'approved'].includes(item.status)
+                                  : batch.status === 'acknowledged' && ['pending', 'approved'].includes(item.status));
+
+                              return (
+                                <div key={item.id} className="flex items-center justify-between gap-3">
+                                  <div className="flex min-w-0 items-start gap-3">
+                                    {canSelect ? (
+                                      <input
+                                        type="checkbox"
+                                        checked={!!selected[item.id]}
+                                        onChange={(e) => setSelected((prev) => ({ ...prev, [item.id]: e.target.checked }))}
+                                        className="mt-1 h-4 w-4 rounded border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950"
+                                      />
+                                    ) : (
+                                      <div className="mt-1 h-4 w-4" />
+                                    )}
+                                    <div className="min-w-0">
+                                      <p className="text-sm text-gray-800 dark:text-gray-200">{item.description}</p>
+                                      <div className="mt-0.5 flex items-center gap-2">
+                                        <span className="text-xs text-gray-500 dark:text-gray-400">Qty {item.quantity}</span>
+                                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide border ${statusTone(item.status)}`}>
+                                          {item.status.replace('_', ' ')}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <span className="text-sm font-semibold text-gray-900 dark:text-gray-200">
+                                    {formatCurrencyMWK(item.amount)}
+                                  </span>
+                                </div>
+                              );
+                            })}
                           </div>
+                        ) : (
+                          <p className="pl-3 text-xs text-gray-500">No line items in this requisition.</p>
                         )}
                       </div>
                     ))

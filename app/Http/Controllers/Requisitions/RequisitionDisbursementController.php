@@ -8,6 +8,7 @@ use App\Models\RequisitionBatch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class RequisitionDisbursementController extends Controller
 {
@@ -22,6 +23,12 @@ class RequisitionDisbursementController extends Controller
 
         if ($requisition->status !== 'pending_disbursement') {
             return back();
+        }
+
+        if ($requisition->items()->exists()) {
+            throw ValidationException::withMessages([
+                'requisition' => 'Disburse approved line items individually after they are funded.',
+            ]);
         }
 
         // Enforce acknowledgement before disbursement: must be in a batch and that batch must be acknowledged

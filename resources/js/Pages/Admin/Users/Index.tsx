@@ -21,6 +21,8 @@ import {
   Role,
   Zone,
 } from '@/Components/Admin/Users/types';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface User {
   id: number;
@@ -414,9 +416,9 @@ export default function UsersIndex({ users, filters, roles, zones, clients }: Us
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => {
+                          onClick={async () => {
                             const newStatus = user.status === 'active' ? 'inactive' : 'active';
-                            if (!confirm(`Are you sure you want to set status to ${newStatus}?`)) return;
+                            if (!await showConfirm(`Are you sure you want to set status to ${newStatus}?`)) return;
                             setLoadingId(user.id);
                             router.put(
                               safeRoute('admin.users.update', { user: user.id }),
@@ -438,8 +440,8 @@ export default function UsersIndex({ users, filters, roles, zones, clients }: Us
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => {
-                            if (confirm('Are you sure you want to delete this user?')) {
+                          onClick={async () => {
+                            if (await showConfirm('Are you sure you want to delete this user?')) {
                               router.delete(safeRoute('admin.users.destroy', { user: user.id }));
                             }
                           }}

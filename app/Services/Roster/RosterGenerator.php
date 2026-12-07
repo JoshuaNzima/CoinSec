@@ -4,6 +4,7 @@ namespace App\Services\Roster;
 
 use App\Models\Guards\Guard;
 use App\Models\Guards\Shift as GuardShift;
+use App\Models\RelieverRotation;
 use App\Models\Roster\GuardSchedule;
 use App\Models\Roster\ReliefGroup;
 use App\Models\Roster\ScheduleException;
@@ -30,6 +31,9 @@ use Illuminate\Validation\ValidationException;
 final class RosterGenerator
 {
     public const SOURCE = 'roster';
+
+    /** Marks the reliever_rotations rows this generator owns. */
+    private const ROTATION_NOTE = 'Roster relief';
 
     private const SHIFT_TYPES = ['day', 'night', 'morning', 'evening', 'custom'];
 
@@ -117,6 +121,15 @@ final class RosterGenerator
                 $extras[$date][] = $exception;
             } elseif ($exception->type === ScheduleException::TYPE_COVER) {
                 $covers[$date][] = $exception;
+            }
+        }
+
+        // Approved HR leave (dated off-days, rota exceptions) removes the day just like a
+        // leave exception. Without this a guard on leave was still rostered, and then
+        // showed up in attendance as a day nobody recorded.
+        foreach ((new LeaveCalendar)->days($start, $end) as $leaveGuardId => $leaveDates) {
+            foreach ($leaveDates as $leaveDate => $unused) {
+                $leave[$leaveGuardId][$leaveDate] = true;
             }
         }
 
@@ -359,11 +372,26 @@ final class RosterGenerator
         $report->cancelled = count($cancelIds);
 
         if (! $dryRun && $cancelIds !== []) {
+            // A cancelled relief shift also ends that reliever's rotation for the day.
+            $cancelSet = array_flip($cancelIds);
+            foreach ($existing as $cancelled) {
+                if (isset($cancelSet[$cancelled->id]) && $cancelled->relief_for_guard_id !== null) {
+                    RelieverRotation::query()
+                        ->where('guard_id', $cancelled->guard_id)
+                        ->whereDate('date', $this->dateOf($cancelled))
+                        ->where('notes', self::ROTATION_NOTE)
+                        ->delete();
+                }
+            }
+
             GuardShift::query()->whereIn('id', $cancelIds)->update([
                 'status' => 'cancelled',
                 'reason_for_cancellation' => 'Roster changed',
             ]);
         }
+
+        // Only relievers get a rotation row; a standby covering a post is not a reliever.
+        $relievers = $dryRun ? [] : Guard::query()->where('guard_type', 'reliever')->pluck('id')->flip()->all();
 
         // Create what is missing. Cancellations ran first, so a replaced shift
         // does not trip the overlap guard against the one it replaces.
@@ -399,6 +427,10 @@ final class RosterGenerator
                 ])->save();
 
                 $report->created++;
+
+                if ($shift['relief_for'] !== null && isset($relievers[$shift['guard_id']])) {
+                    $this->recordRotation($shift['guard_id'], $shift['client_site_id'], $shift['date']);
+                }
             } catch (ValidationException) {
                 $report->conflicts[] = [
                     'guard_id' => $shift['guard_id'],
@@ -436,6 +468,21 @@ final class RosterGenerator
         }
 
         return $keys;
+    }
+
+    /**
+     * The client portal, the guards page and standby coverage read a reliever's day from
+     * `reliever_rotations`. Nothing else writes it now, so the roster does, and marks its rows
+     * so it never touches one a person entered.
+     */
+    private function recordRotation(int $guardId, int $siteId, string $date): void
+    {
+        $rotation = RelieverRotation::query()->where('guard_id', $guardId)->whereDate('date', $date)->first()
+            ?? new RelieverRotation(['guard_id' => $guardId, 'date' => $date]);
+
+        $rotation->client_site_id = $siteId;
+        $rotation->notes = self::ROTATION_NOTE;
+        $rotation->save();
     }
 
     private function dateOf(GuardShift $shift): string

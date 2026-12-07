@@ -10,6 +10,8 @@ import type { Paginated } from '@/types/supervisor';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 interface Benefit {
@@ -106,8 +108,8 @@ export default function HRBenefits() {
     });
   };
 
-  const cancelEnrollment = (en: BenefitEnrollment) => {
-    if (!confirm('Cancel this enrollment?')) return;
+  const cancelEnrollment = async (en: BenefitEnrollment) => {
+    if (!await showConfirm('Cancel this enrollment?')) return;
     router.post(safeRoute('hr.benefits.enrollments.cancel', { enrollment: en.id }), {}, { preserveScroll: true });
   };
 

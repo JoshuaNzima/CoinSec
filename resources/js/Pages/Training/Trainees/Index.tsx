@@ -8,8 +8,9 @@ import IconMapper from '@/Components/IconMapper';
 import EmptyState from '@/Components/ui/empty-state';
 import Modal from '@/Components/Modal';
 import { Pagination } from '@/Components/ui/Pagination';
-import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
+import { StatCard } from '@/Components/ui/StatCard';
+import TrainingPageHeader from '@/Components/Training/TrainingPageHeader';
 import type { PageProps as SharedPageProps, User } from '@/types';
 import { safeRoute } from '@/utils/route';
 
@@ -74,6 +75,14 @@ type TraineeCollection = TraineeListItem[] | Paginated<TraineeListItem>;
 
 type TraineePageData = {
   trainees: TraineeCollection;
+  stats: {
+    total: number;
+    in_training: number;
+    pending_assignment: number;
+    pending_review: number;
+    standard: number;
+    rapid_response: number;
+  };
   filters: { q?: string; status?: string; track?: string; per_page?: number | string };
   trainers: Trainer[];
   regimens: Regimen[];
@@ -143,13 +152,15 @@ function badgeForTrack(track: string) {
 function badgeForStatus(status: string) {
   switch (status) {
     case 'approved':
-      return 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-200';
+      return 'bg-coin-100 text-coin-900 dark:bg-coin-900/30 dark:text-coin-200';
     case 'rejected':
       return 'bg-rose-100 text-rose-900 dark:bg-rose-900/30 dark:text-rose-200';
     case 'pending_review':
       return 'bg-indigo-100 text-indigo-900 dark:bg-indigo-900/30 dark:text-indigo-200';
     case 'in_training':
       return 'bg-sky-100 text-sky-900 dark:bg-sky-900/30 dark:text-sky-200';
+    case 'pending_assignment':
+      return 'bg-orange-100 text-orange-900 dark:bg-orange-900/30 dark:text-orange-200';
     default:
       return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200';
   }
@@ -183,7 +194,7 @@ function trainingComplete(t: TraineeListItem, user: User) {
   const start = new Date(t.training_start_date);
   start.setHours(0, 0, 0, 0);
 
-  const days = Math.max(10, Number(t.training_days || 10));
+  const days = Math.max(5, Number(t.training_days || 5));
   const computedEnd = new Date(start.getTime());
   computedEnd.setDate(computedEnd.getDate() + days);
   computedEnd.setHours(0, 0, 0, 0);
@@ -216,7 +227,7 @@ function normalizeMeta(paginated: TraineeCollection, perPageFallback: number): P
 }
 
 export default function TraineesIndex() {
-  const { auth, trainees, filters, trainers, regimens, zones, clients, minTrainingDays } =
+  const { auth, trainees, stats, filters, trainers, regimens, zones, clients, minTrainingDays } =
     usePage<SharedPageProps & TraineePageData>().props;
 
   const [q, setQ] = React.useState(filters?.q || '');
@@ -234,6 +245,17 @@ export default function TraineesIndex() {
   const [approving, setApproving] = React.useState<TraineeListItem | null>(null);
   const [rejecting, setRejecting] = React.useState<TraineeListItem | null>(null);
   const [loadingId, setLoadingId] = React.useState<number | null>(null);
+  const [selectedIds, setSelectedIds] = React.useState<number[]>([]);
+  const fileInput = React.useRef<HTMLInputElement>(null);
+  const importForm = useForm<{ file: File | null; default_trainer_id: string; default_regimen_id: string }>({
+    file: null,
+    default_trainer_id: auth.user.roles?.includes('trainer') ? String(auth.user.id) : '',
+    default_regimen_id: '',
+  });
+  const bulkForm = useForm<{ trainee_ids: number[]; primary_trainer_id: string }>({
+    trainee_ids: [],
+    primary_trainer_id: '',
+  });
 
   const applyFilters = () => {
     router.get(
@@ -253,6 +275,28 @@ export default function TraineesIndex() {
       { q: '', status: '', track: '', per_page: 20 },
       { preserveState: true, preserveScroll: true, replace: true },
     );
+  };
+
+  const submitImport = (event: React.FormEvent) => {
+    event.preventDefault();
+    importForm.post(safeRoute('training.trainees.import'), {
+      forceFormData: true,
+      preserveScroll: true,
+      onSuccess: () => {
+        importForm.reset('file');
+        if (fileInput.current) fileInput.current.value = '';
+      },
+    });
+  };
+
+  const submitBulkAssignment = () => {
+    bulkForm.post(safeRoute('training.trainees.bulk-assign-trainer'), {
+      preserveScroll: true,
+      onSuccess: () => {
+        setSelectedIds([]);
+        bulkForm.reset();
+      },
+    });
   };
 
   const fetchTrainee = async (id: number) => {
@@ -289,26 +333,124 @@ export default function TraineesIndex() {
 
   const list = Array.isArray(trainees) ? trainees : trainees.data;
   const meta = normalizeMeta(trainees, perPage);
+  const selectableIds = list.filter((trainee) => !['approved', 'rejected'].includes(trainee.status)).map(({ id }) => id);
+  const pageKey = selectableIds.join(',');
+  const setBulkData = bulkForm.setData;
+  const allVisibleSelected = selectableIds.length > 0 && selectableIds.every((id) => selectedIds.includes(id));
+  const updateSelectedIds = (ids: number[]) => {
+    setSelectedIds(ids);
+    setBulkData('trainee_ids', ids);
+  };
+
+  React.useEffect(() => {
+    setSelectedIds([]);
+    setBulkData('trainee_ids', []);
+  }, [pageKey, setBulkData]);
 
   return (
     <AuthenticatedLayout header="Trainees" user={auth.user}>
       <Head title="Trainees" />
       <PageContainer>
-        <PageHeader title={"Trainees"} />
-
-      <div className="space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">Trainees</h1>
-            <p className="text-gray-600 dark:text-gray-300 mt-1">Manage trainee pipeline, trainers, and approvals.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+        <TrainingPageHeader
+          title="Trainees"
+          description="Manage the trainee pipeline, trainers, and approvals."
+          actions={
             <Button onClick={() => setShowCreate(true)}>
               <IconMapper name="Plus" size={18} className="mr-2" />
-              Add Trainee
+              Add trainee
             </Button>
-          </div>
-        </div>
+          }
+        />
+        <StatGrid columns={6}>
+          <StatCard icon={<IconMapper name="Users" size={20} />} title="Trainees" value={stats.total} subtitle="Active records" color="blue" />
+          <StatCard icon={<IconMapper name="Activity" size={20} />} title="In training" value={stats.in_training} subtitle="Currently training" color="cyan" />
+          <StatCard icon={<IconMapper name="UserPlus" size={20} />} title="Unassigned" value={stats.pending_assignment} subtitle="Needs a trainer" color="amber" />
+          <StatCard icon={<IconMapper name="ClipboardCheck" size={20} />} title="Pending review" value={stats.pending_review} subtitle="Ready for assessment" color="purple" />
+          <StatCard icon={<IconMapper name="BookOpen" size={20} />} title="Standard track" value={stats.standard} subtitle="Standard training" color="slate" />
+          <StatCard icon={<IconMapper name="Zap" size={20} />} title="Rapid response" value={stats.rapid_response} subtitle="Rapid-response track" color="indigo" />
+        </StatGrid>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Import trainees</h2>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  CSV only, up to 500 records. Supports name, optional phone, training track and duration, regimen ID and
+                  primary trainer ID. Bulk intake intentionally excludes identity and personal-history fields.
+                </p>
+              </div>
+              <a
+                href={safeRoute('training.trainees.import-template')}
+                className="mt-2 shrink-0 text-sm font-medium text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200 sm:mt-0"
+              >
+                Download CSV template
+              </a>
+            </div>
+            <form onSubmit={submitImport} className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1fr)_minmax(14rem,2fr)_auto] lg:items-end">
+              <div>
+                <label htmlFor="trainee-import-trainer" className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                  Default primary trainer
+                </label>
+                <select
+                  id="trainee-import-trainer"
+                  value={importForm.data.default_trainer_id}
+                  onChange={(event) => importForm.setData('default_trainer_id', event.target.value)}
+                  className={fieldClassName}
+                >
+                  <option value="">Use trainer ID from CSV</option>
+                  {trainers.map((trainer) => (
+                    <option key={trainer.id} value={trainer.id}>
+                      {trainer.name}
+                    </option>
+                  ))}
+                </select>
+                {importForm.errors.default_trainer_id && (
+                  <p className="mt-1 text-xs text-rose-600">{importForm.errors.default_trainer_id}</p>
+                )}
+              </div>
+              <div>
+                <label htmlFor="trainee-import-regimen" className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                  Default regimen
+                </label>
+                <select
+                  id="trainee-import-regimen"
+                  value={importForm.data.default_regimen_id}
+                  onChange={(event) => importForm.setData('default_regimen_id', event.target.value)}
+                  className={fieldClassName}
+                >
+                  <option value="">Use regimen ID from CSV / none</option>
+                  {regimens.map((regimen) => (
+                    <option key={regimen.id} value={regimen.id}>
+                      {regimen.title} ({regimen.track === 'rapid_response' ? 'rapid response' : 'standard'})
+                    </option>
+                  ))}
+                </select>
+                {importForm.errors.default_regimen_id && (
+                  <p className="mt-1 text-xs text-rose-600">{importForm.errors.default_regimen_id}</p>
+                )}
+              </div>
+              <div>
+                <label htmlFor="trainee-csv" className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                  CSV file
+                </label>
+                <input
+                  id="trainee-csv"
+                  ref={fileInput}
+                  type="file"
+                  accept=".csv,.txt,text/csv"
+                  required
+                  onChange={(event) => importForm.setData('file', event.currentTarget.files?.[0] ?? null)}
+                  className={fieldClassName}
+                />
+                {importForm.errors.file && <p className="mt-1 text-xs text-rose-600">{importForm.errors.file}</p>}
+              </div>
+              <Button type="submit" disabled={importForm.processing || !importForm.data.file}>
+                {importForm.processing ? 'Importing…' : 'Import CSV'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
 
         <Card>
           <CardContent className="p-4">
@@ -352,8 +494,73 @@ export default function TraineesIndex() {
           </CardContent>
         </Card>
 
+        {selectedIds.length > 0 && (
+          <Card>
+            <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
+              <p className="text-sm font-medium text-gray-800 dark:text-gray-200 sm:mr-auto">
+                {selectedIds.length} trainee{selectedIds.length === 1 ? '' : 's'} selected
+              </p>
+              <div className="min-w-56">
+                <label htmlFor="bulk-primary-trainer" className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                  Assign primary trainer
+                </label>
+                <select
+                  id="bulk-primary-trainer"
+                  value={bulkForm.data.primary_trainer_id}
+                  onChange={(event) => bulkForm.setData('primary_trainer_id', event.target.value)}
+                  className={fieldClassName}
+                >
+                  <option value="">Select trainer…</option>
+                  {trainers.map((trainer) => (
+                    <option key={trainer.id} value={trainer.id}>
+                      {trainer.name}
+                    </option>
+                  ))}
+                </select>
+                {bulkForm.errors.primary_trainer_id && (
+                  <p className="mt-1 text-xs text-rose-600">{bulkForm.errors.primary_trainer_id}</p>
+                )}
+              </div>
+              {bulkForm.errors.trainee_ids && <p className="text-xs text-rose-600">{bulkForm.errors.trainee_ids}</p>}
+              <Button
+                type="button"
+                onClick={submitBulkAssignment}
+                disabled={bulkForm.processing || !bulkForm.data.primary_trainer_id}
+              >
+                {bulkForm.processing ? 'Assigning…' : 'Assign selected'}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => updateSelectedIds([])}>
+                Clear
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardContent className="p-0">
+            {list.length > 0 && (
+              <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3 dark:border-gray-800">
+                <label className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  <input
+                    type="checkbox"
+                    aria-label="Select eligible trainees on this page"
+                    checked={allVisibleSelected}
+                    onChange={(event) =>
+                      updateSelectedIds(
+                        event.currentTarget.checked
+                          ? Array.from(new Set([...selectedIds, ...selectableIds]))
+                          : selectedIds.filter((id) => !selectableIds.includes(id)),
+                      )
+                    }
+                    className="h-4 w-4 rounded border-gray-300 text-coin-700 focus:ring-coin-600"
+                  />
+                  Select eligible on this page
+                </label>
+                <span className="text-xs text-gray-500 dark:text-gray-400">
+                  Approved and rejected trainees cannot be reassigned in bulk.
+                </span>
+              </div>
+            )}
             {list.length === 0 ? (
               <div className="p-6">
                 <EmptyState
@@ -376,9 +583,23 @@ export default function TraineesIndex() {
                   const canApprove = canAct && periodComplete;
                   const canReject = canAct && periodComplete;
                   return (
-                    <div key={t.id} className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div key={t.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${t.name}`}
+                            checked={selectedIds.includes(t.id)}
+                            disabled={['approved', 'rejected'].includes(t.status)}
+                            onChange={(event) =>
+                              updateSelectedIds(
+                                event.currentTarget.checked
+                                  ? [...selectedIds, t.id]
+                                  : selectedIds.filter((id) => id !== t.id),
+                              )
+                            }
+                            className="h-4 w-4 rounded border-gray-300 text-coin-700 focus:ring-coin-600 disabled:opacity-40"
+                          />
                           <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
                             {t.name}
                           </div>
@@ -540,8 +761,6 @@ export default function TraineesIndex() {
         />
 
         <RejectModal open={!!rejecting} onClose={() => setRejecting(null)} trainee={rejecting} />
-      </div>
-    
       </PageContainer>
     </AuthenticatedLayout>
   );
@@ -585,7 +804,7 @@ function CreateTraineeModal({
     gender: '',
     notes: '',
     training_track: 'standard',
-    training_days: minTrainingDays || 10,
+    training_days: minTrainingDays || 5,
     regimen_id: '',
     primary_trainer_id: '',
     trainer_ids: [] as number[],
@@ -1002,7 +1221,7 @@ function CreateTraineeModal({
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Training Days</label>
               <input
                 type="number"
-                min={minTrainingDays || 10}
+                min={minTrainingDays || 5}
                 value={form.data.training_days}
                 onChange={(e) => form.setData('training_days', Number(e.target.value))}
                 className={fieldClassName}
@@ -1324,14 +1543,14 @@ function StartTrainingModal({
 }) {
   const form = useForm<StartTrainingForm>({
     training_start_date: '',
-    training_days: trainee?.training_days ?? minTrainingDays ?? 10,
+    training_days: trainee?.training_days ?? minTrainingDays ?? 5,
   });
 
   React.useEffect(() => {
     if (!open) return;
     form.setData({
       training_start_date: '',
-      training_days: trainee?.training_days ?? minTrainingDays ?? 10,
+      training_days: trainee?.training_days ?? minTrainingDays ?? 5,
     });
     form.clearErrors();
   }, [open, trainee?.id]);
@@ -1379,7 +1598,7 @@ function StartTrainingModal({
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Training Days</label>
             <input
               type="number"
-              min={minTrainingDays || 10}
+              min={minTrainingDays || 5}
               value={form.data.training_days}
               onChange={(e) => form.setData('training_days', Number(e.target.value))}
               className={fieldClassName}

@@ -53,6 +53,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/lib/utils';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface Comment {
   id: number;
@@ -171,8 +173,8 @@ export default function TasksIndex({ tasks, users = [], templates = [], filters 
     });
   };
 
-  const handleComplete = (id: number) => {
-    if (confirm('Mark this task as completed?')) {
+  const handleComplete = async (id: number) => {
+    if (await showConfirm('Mark this task as completed?')) {
       router.put(
         safeRoute('front-office.tasks.complete', id),
         {},
@@ -185,8 +187,8 @@ export default function TasksIndex({ tasks, users = [], templates = [], filters 
     }
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Delete this task?')) {
+  const handleDelete = async (id: number) => {
+    if (await showConfirm('Delete this task?')) {
       router.delete(safeRoute('front-office.tasks.destroy', id), {
         preserveScroll: true,
         onSuccess: () => push('Task deleted', 'success'),
@@ -236,9 +238,9 @@ export default function TasksIndex({ tasks, users = [], templates = [], filters 
     );
   };
 
-  const handleBulkComplete = () => {
+  const handleBulkComplete = async () => {
     if (selectedTasks.length === 0) return;
-    if (confirm(`Mark ${selectedTasks.length} tasks as completed?`)) {
+    if (await showConfirm(`Mark ${selectedTasks.length} tasks as completed?`)) {
       router.post(
         safeRoute('front-office.tasks.bulk'),
         {
@@ -257,9 +259,9 @@ export default function TasksIndex({ tasks, users = [], templates = [], filters 
     }
   };
 
-  const handleBulkDelete = () => {
+  const handleBulkDelete = async () => {
     if (selectedTasks.length === 0) return;
-    if (confirm(`Delete ${selectedTasks.length} tasks?`)) {
+    if (await showConfirm(`Delete ${selectedTasks.length} tasks?`)) {
       const promises = selectedTasks.map((id) =>
         router.delete(safeRoute('front-office.tasks.destroy', id), { preserveScroll: true }),
       );

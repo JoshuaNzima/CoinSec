@@ -5,6 +5,8 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { PageContainer } from '@/Components/ui/page-container';
 import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface Props {
   auth?: any;
@@ -40,8 +42,8 @@ const Cache: React.FC<Props> = ({ auth }) => {
               <p className="text-sm text-gray-600 dark:text-gray-400">Application, config and route caches.</p>
             </div>
             <button
-              onClick={() => {
-                if (!confirm('Clear all system caches?')) return;
+              onClick={async () => {
+                if (!await showConfirm('Clear all system caches?')) return;
                 const href = safeRoute('superadmin.cache.clear');
                 if (!href) return;
                 router.post(href);

@@ -5,6 +5,8 @@ import { Link, router, useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
 import { formatCurrencyMWK, formatDateMW } from '@/Components/format';
 import InvoiceAuditTrail from '@/Components/Finance/Invoices/InvoiceAuditTrail';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 // Route all existing call sites through the consolidated @/Components/format
 // implementations (Phase 4.1 — formatter consolidation).
@@ -111,8 +113,8 @@ export default function InvoiceViewModal({ invoice, open, onClose }: Props) {
     cancelled: 'Invoice has been cancelled and should not be collected.',
   };
 
-  const handleStatusChange = (action: string) => {
-    if (window.confirm(`Are you sure you want to ${action} this invoice?`)) {
+  const handleStatusChange = async (action: string) => {
+    if (await showConfirm(`Are you sure you want to ${action} this invoice?`)) {
       router.post(safeRoute(`finance.invoices.${action}`, invoice.id));
     }
   };

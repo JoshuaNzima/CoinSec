@@ -1,9 +1,25 @@
 import React, { useMemo, useState } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { Download, Share2, MessageSquare, History, Edit, Trash2, X, Plus } from 'lucide-react';
+import {
+  ArrowLeft,
+  Download,
+  FileText,
+  FolderOpen,
+  History,
+  MessageSquare,
+  Plus,
+  Share2,
+  Tag,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { resolveDocumentLayout } from './resolveDocumentLayout';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Badge } from '@/Components/ui/badge';
+import { EmptyState } from '@/Components/ui/empty-state';
 import { safeRoute } from '@/utils/route';
 import { assetUrl } from '@/utils/assetUrl';
 import type { PageProps as InertiaPageProps } from '@/types';
@@ -12,6 +28,7 @@ interface DocumentData {
   id: number;
   title: string;
   description: string | null;
+  original_filename: string;
   file_path: string;
   file_type: string;
   module: string;
@@ -127,52 +144,59 @@ export default function DocumentShow({ document, isOwner, permission, shareableU
     <Layout title={document.title}>
       <Head title={document.title} />
       <PageContainer>
-        <PageHeader title={'Show'} />
-
-        <div className="px-6 py-8">
-          <div className="mb-8">
-            <Link href={safeRoute('documents.index')} className="mb-4 inline-block text-blue-600 hover:text-blue-700">
-              ← Back to Documents
-            </Link>
-
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h1 className="mb-2 text-3xl font-bold text-gray-900 dark:text-white">{document.title}</h1>
-                <p className="mb-4 text-gray-600 dark:text-gray-400">{document.description}</p>
-                <div className="flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-400">
-                  <span>Uploaded by {document.uploader?.name}</span>
-                  <span>•</span>
-                  <span>{formatDate(document.created_at)}</span>
-                  <span>•</span>
-                  <span>{formatFileSize(document.file_size)}</span>
-                </div>
-              </div>
-
+        <PageHeader
+          title={document.title}
+          description={document.description || document.original_filename}
+          actions={
+            <>
+              <Button asChild variant="outline">
+                <Link href={safeRoute('documents.index')}>
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Documents
+                </Link>
+              </Button>
+              <Button type="button" onClick={handleDownload}>
+                <Download className="mr-2 h-4 w-4" />
+                Download
+              </Button>
               {isOwner && (
-                <div className="flex gap-2">
-                  <Link
-                    href={safeRoute('documents.index', { modal: 'edit', document: document.id })}
-                    className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
-                  >
-                    <Edit size={18} />
-                    Edit
-                  </Link>
-                  <Link
-                    href={safeRoute('documents.index', { modal: 'delete', document: document.id })}
-                    className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-white transition hover:bg-red-700"
-                  >
-                    <Trash2 size={18} />
-                    Delete
-                  </Link>
-                </div>
+                <>
+                  <Button asChild variant="outline">
+                    <Link href={safeRoute('documents.index', { modal: 'edit', document: document.id })}>Edit</Link>
+                  </Button>
+                  <Button asChild variant="destructive">
+                    <Link href={safeRoute('documents.index', { modal: 'delete', document: document.id })}>
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Delete
+                    </Link>
+                  </Button>
+                </>
               )}
-            </div>
-          </div>
+            </>
+          }
+        />
 
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <div className="mb-6 rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                <div className="flex aspect-video items-center justify-center overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-700">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary">{document.module.replace(/_/g, ' ')}</Badge>
+          <Badge variant="outline">{document.category?.name || 'Uncategorized'}</Badge>
+          <Badge variant="outline">{getAccessLabel()} access</Badge>
+          <span className="text-sm text-gray-500 dark:text-gray-400">
+            Uploaded by {document.uploader?.name || 'Unknown'} · {formatDate(document.created_at)} ·{' '}
+            {formatFileSize(document.file_size)}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-coin-500" />
+                  Document preview
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex aspect-video items-center justify-center overflow-hidden rounded-lg bg-gray-50 dark:bg-gray-950">
                   {document.file_type === 'image' && (
                     <img
                       src={assetUrl(`storage/${document.file_path}`)}
@@ -184,181 +208,184 @@ export default function DocumentShow({ document, isOwner, permission, shareableU
                     <video src={assetUrl(`storage/${document.file_path}`)} controls className="max-h-full max-w-full" />
                   )}
                   {!['image', 'video'].includes(document.file_type) && (
-                    <div className="text-center">
-                      <div className="mb-4 text-6xl">{document.file_type === 'document' ? '📄' : '📎'}</div>
-                      <p className="mb-4 text-gray-600 dark:text-gray-400">Preview not available</p>
-                      <button
-                        type="button"
-                        onClick={handleDownload}
-                        className="mx-auto flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
-                      >
-                        <Download size={18} />
-                        Download to View
-                      </button>
-                    </div>
+                    <EmptyState
+                      title="Preview unavailable"
+                      description="Download the original file to view its contents."
+                      icon={<FileText className="h-8 w-8" />}
+                      action={
+                        <Button type="button" onClick={handleDownload}>
+                          <Download className="mr-2 h-4 w-4" />
+                          Download file
+                        </Button>
+                      }
+                    />
                   )}
                 </div>
-
                 {(document.file_type === 'image' || document.file_type === 'video') && (
-                  <button
-                    type="button"
-                    onClick={handleDownload}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
-                  >
-                    <Download size={18} />
-                    Download
-                  </button>
+                  <div className="mt-4 flex justify-end">
+                    <Button type="button" variant="outline" onClick={handleDownload}>
+                      <Download className="mr-2 h-4 w-4" />
+                      Download original
+                    </Button>
+                  </div>
                 )}
-              </div>
+              </CardContent>
+            </Card>
 
-              <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                <div className="mb-6 flex items-center justify-between">
-                  <h2 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-white">
-                    <MessageSquare size={20} />
-                    Comments ({document.comments?.length || 0})
-                  </h2>
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <CardTitle className="flex items-center gap-2">
+                    <MessageSquare className="h-5 w-5 text-coin-500" />
+                    Comments <Badge variant="outline">{document.comments?.length || 0}</Badge>
+                  </CardTitle>
                   {permission === 'view' && (
-                    <button
-                      type="button"
-                      onClick={() => setShowCommentForm(!showCommentForm)}
-                      className="flex items-center gap-2 rounded bg-blue-600 px-3 py-1 text-sm text-white transition hover:bg-blue-700"
-                    >
-                      <Plus size={16} />
-                      Add Comment
-                    </button>
+                    <Button type="button" size="sm" onClick={() => setShowCommentForm(!showCommentForm)}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add comment
+                    </Button>
                   )}
                 </div>
-
+              </CardHeader>
+              <CardContent className="space-y-4">
                 {showCommentForm && (
-                  <div className="mb-6 rounded-lg bg-gray-50 p-4 dark:bg-gray-700">
+                  <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-950">
+                    <label htmlFor="document-comment" className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                      Your comment
+                    </label>
                     <textarea
+                      id="document-comment"
                       value={commentData.comment}
                       onChange={(e) => setCommentData('comment', e.target.value)}
                       placeholder="Add a comment..."
                       rows={3}
-                      className="w-full rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600 dark:bg-gray-600 dark:text-white"
+                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100"
                     />
-                    {commentErrors.comment && (
-                      <p className="mt-2 text-sm text-red-600">{String(commentErrors.comment)}</p>
-                    )}
-                    <div className="mt-2 flex gap-2">
-                      <button
-                        type="button"
-                        onClick={handleAddComment}
-                        disabled={postingComment}
-                        className="rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700 disabled:opacity-50"
-                      >
-                        {postingComment ? 'Posting...' : 'Post Comment'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowCommentForm(false)}
-                        className="rounded-lg bg-gray-300 px-4 py-2 text-gray-900 transition hover:bg-gray-400 dark:bg-gray-600 dark:text-white dark:hover:bg-gray-500"
-                      >
+                    {commentErrors.comment && <p className="text-sm text-red-600">{String(commentErrors.comment)}</p>}
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" onClick={handleAddComment} disabled={postingComment}>
+                        {postingComment ? 'Posting...' : 'Post comment'}
+                      </Button>
+                      <Button type="button" variant="outline" onClick={() => setShowCommentForm(false)}>
                         Cancel
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
 
-                <div className="space-y-4">
-                  {document.comments?.map((comment) => (
-                    <div key={comment.id} className="rounded-lg bg-gray-50 p-4 dark:bg-gray-700">
-                      <div className="mb-2 flex items-start justify-between">
-                        <div>
-                          <p className="font-semibold text-gray-900 dark:text-white">{comment.user?.name}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">{formatDate(comment.created_at)}</p>
-                        </div>
+                {document.comments && document.comments.length > 0 ? (
+                  document.comments.map((comment) => (
+                    <div key={comment.id} className="rounded-lg border border-gray-100 p-4 dark:border-gray-800">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-semibold text-gray-900 dark:text-gray-100">
+                          {comment.user?.name || 'Unknown user'}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{formatDate(comment.created_at)}</p>
                       </div>
-                      <p className="text-gray-700 dark:text-gray-300">{comment.comment}</p>
+                      <p className="whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300">{comment.comment}</p>
                     </div>
-                  ))}
+                  ))
+                ) : (
+                  <EmptyState
+                    size="sm"
+                    title="No comments yet"
+                    description="Comments about this document will appear here."
+                    icon={<MessageSquare className="h-6 w-6" />}
+                  />
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <aside className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FolderOpen className="h-5 w-5 text-coin-500" />
+                  File details
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-sm">
+                <div>
+                  <p className="text-gray-500 dark:text-gray-400">Original filename</p>
+                  <p className="mt-1 break-all font-medium text-gray-900 dark:text-gray-100">
+                    {document.original_filename}
+                  </p>
                 </div>
-              </div>
-            </div>
-
-            <div className="space-y-6">
-              <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                <h3 className="mb-4 text-lg font-bold text-gray-900 dark:text-white">Information</h3>
-
-                <div className="space-y-3 text-sm">
+                <div>
+                  <p className="text-gray-500 dark:text-gray-400">Category</p>
+                  <p className="mt-1 font-medium text-gray-900 dark:text-gray-100">
+                    {document.category?.name || 'Uncategorized'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-gray-500 dark:text-gray-400">Module</p>
+                  <p className="mt-1 capitalize font-medium text-gray-900 dark:text-gray-100">
+                    {document.module.replace(/_/g, ' ')}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-gray-500 dark:text-gray-400">Access level</p>
+                  <p className="mt-1 font-medium text-gray-900 dark:text-gray-100">{getAccessLabel()}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500 dark:text-gray-400">Downloads</p>
+                  <p className="mt-1 font-medium text-gray-900 dark:text-gray-100">{document.download_count || 0}</p>
+                </div>
+                {document.tags && (
                   <div>
-                    <p className="text-gray-600 dark:text-gray-400">Category</p>
-                    <p className="font-semibold text-gray-900 dark:text-white">{document.category?.name}</p>
-                  </div>
-
-                  <div>
-                    <p className="text-gray-600 dark:text-gray-400">Access Level</p>
-                    <p className="font-semibold text-gray-900 dark:text-white">{getAccessLabel()}</p>
-                  </div>
-
-                  <div>
-                    <p className="text-gray-600 dark:text-gray-400">Module</p>
-                    <p className="font-semibold capitalize text-gray-900 dark:text-white">
-                      {document.module.replace(/_/g, ' ')}
+                    <p className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
+                      <Tag className="h-4 w-4" />
+                      Tags
                     </p>
-                  </div>
-
-                  <div>
-                    <p className="text-gray-600 dark:text-gray-400">Downloads</p>
-                    <p className="font-semibold text-gray-900 dark:text-white">{document.download_count || 0}</p>
-                  </div>
-
-                  {document.tags && (
-                    <div>
-                      <p className="text-gray-600 dark:text-gray-400">Tags</p>
-                      <div className="mt-1 flex flex-wrap gap-2">
-                        {document.tags.split(',').map((tag, idx) => (
-                          <span
-                            key={idx}
-                            className="rounded bg-blue-100 px-2 py-1 text-xs text-blue-800 dark:bg-blue-900 dark:text-blue-200"
-                          >
-                            {tag.trim()}
-                          </span>
-                        ))}
-                      </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {document.tags.split(',').map((tag, idx) => (
+                        <Badge key={`${tag}-${idx}`} variant="outline">
+                          {tag.trim()}
+                        </Badge>
+                      ))}
                     </div>
-                  )}
-                </div>
-              </div>
-
-              {permission === 'edit' && (
-                <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                  <h3 className="mb-4 text-lg font-bold text-gray-900 dark:text-white">Actions</h3>
-
-                  <div className="space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowShareForm(!showShareForm)}
-                      className="flex w-full items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
-                    >
-                      <Share2 size={18} />
-                      Share Document
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowVersions(!showVersions)}
-                      className="flex w-full items-center gap-2 rounded-lg bg-gray-200 px-4 py-2 text-gray-900 transition hover:bg-gray-300 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600"
-                    >
-                      <History size={18} />
-                      Version History
-                    </button>
                   </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {permission === 'edit' && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Document actions</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Button
+                    type="button"
+                    variant={showShareForm ? 'secondary' : 'outline'}
+                    className="w-full justify-start"
+                    onClick={() => setShowShareForm(!showShareForm)}
+                  >
+                    <Share2 className="mr-2 h-4 w-4" />
+                    Share document
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={showVersions ? 'secondary' : 'outline'}
+                    className="w-full justify-start"
+                    onClick={() => setShowVersions(!showVersions)}
+                  >
+                    <History className="mr-2 h-4 w-4" />
+                    Version history
+                  </Button>
 
                   {showShareForm && (
-                    <form
-                      onSubmit={handleShareDocument}
-                      className="mt-4 space-y-3 rounded-lg bg-gray-50 p-4 dark:bg-gray-700"
-                    >
+                    <form onSubmit={handleShareDocument} className="space-y-3 rounded-lg bg-gray-50 p-4 dark:bg-gray-950">
                       <div>
-                        <label className="mb-2 block text-sm font-semibold text-gray-900 dark:text-white">
+                        <label htmlFor="share-user" className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-200">
                           Share with
                         </label>
                         <select
+                          id="share-user"
                           value={shareData.user_id}
                           onChange={(e) => setShareData('user_id', e.target.value)}
-                          className="w-full rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600 dark:bg-gray-600 dark:text-white"
+                          className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-900 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100"
                           required
                         >
                           <option value="">Select a user</option>
@@ -368,19 +395,20 @@ export default function DocumentShow({ document, isOwner, permission, shareableU
                             </option>
                           ))}
                         </select>
-                        {shareErrors.user_id && (
-                          <p className="mt-1 text-sm text-red-600">{String(shareErrors.user_id)}</p>
-                        )}
+                        {shareErrors.user_id && <p className="mt-1 text-sm text-red-600">{String(shareErrors.user_id)}</p>}
                       </div>
-
                       <div>
-                        <label className="mb-2 block text-sm font-semibold text-gray-900 dark:text-white">
+                        <label
+                          htmlFor="share-permission"
+                          className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-200"
+                        >
                           Permission
                         </label>
                         <select
+                          id="share-permission"
                           value={shareData.permission}
                           onChange={(e) => setShareData('permission', e.target.value)}
-                          className="w-full rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600 dark:bg-gray-600 dark:text-white"
+                          className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-900 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100"
                         >
                           <option value="view">View</option>
                           <option value="edit">Edit</option>
@@ -389,87 +417,85 @@ export default function DocumentShow({ document, isOwner, permission, shareableU
                           <p className="mt-1 text-sm text-red-600">{String(shareErrors.permission)}</p>
                         )}
                       </div>
-
                       <div className="flex gap-2">
-                        <button
-                          type="submit"
-                          disabled={sharingDocument}
-                          className="flex-1 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
-                        >
+                        <Button type="submit" disabled={sharingDocument} className="flex-1">
                           {sharingDocument ? 'Sharing...' : 'Share'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setShowShareForm(false)}
-                          className="flex-1 rounded-lg bg-gray-300 px-4 py-2 font-semibold text-gray-900 transition hover:bg-gray-400 dark:bg-gray-600 dark:text-white dark:hover:bg-gray-500"
-                        >
+                        </Button>
+                        <Button type="button" variant="outline" onClick={() => setShowShareForm(false)}>
                           Cancel
-                        </button>
+                        </Button>
                       </div>
                     </form>
                   )}
 
-                  {showVersions && document.versions && (
-                    <div className="mt-4 rounded-lg bg-gray-50 p-4 dark:bg-gray-700">
-                      <p className="mb-3 text-sm font-semibold text-gray-900 dark:text-white">Versions</p>
-                      <div className="space-y-2">
-                        {document.versions.map((version) => (
+                  {showVersions && (
+                    <div className="space-y-2 rounded-lg bg-gray-50 p-4 dark:bg-gray-950">
+                      <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Versions</p>
+                      {document.versions && document.versions.length > 0 ? (
+                        document.versions.map((version) => (
                           <div
                             key={version.id}
-                            className="rounded border border-gray-200 bg-white p-2 text-xs dark:border-gray-500 dark:bg-gray-600"
+                            className="rounded-lg border border-gray-200 bg-white p-3 text-sm dark:border-gray-800 dark:bg-gray-900"
                           >
-                            <div className="font-semibold text-gray-900 dark:text-white">v{version.version_number}</div>
-                            <div className="text-gray-600 dark:text-gray-400">{formatDate(version.created_at)}</div>
+                            <p className="font-semibold text-gray-900 dark:text-gray-100">Version {version.version_number}</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">{formatDate(version.created_at)}</p>
                             {version.change_log && (
-                              <div className="mt-1 text-gray-600 dark:text-gray-400">{version.change_log}</div>
+                              <p className="mt-1 text-gray-600 dark:text-gray-300">{version.change_log}</p>
                             )}
                           </div>
-                        ))}
-                      </div>
+                        ))
+                      ) : (
+                        <p className="text-sm text-gray-500 dark:text-gray-400">No previous versions.</p>
+                      )}
                     </div>
                   )}
-                </div>
-              )}
+                </CardContent>
+              </Card>
+            )}
 
-              {document.shares && document.shares.length > 0 && (
-                <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-                  <h3 className="mb-4 text-lg font-bold text-gray-900 dark:text-white">Shared With</h3>
-
-                  <div className="space-y-2">
-                    {document.shares.map((share) => (
-                      <div
-                        key={share.id}
-                        className="flex items-center justify-between rounded bg-gray-50 p-2 dark:bg-gray-700"
-                      >
-                        <div>
-                          <p className="text-sm font-semibold text-gray-900 dark:text-white">{share.user?.name}</p>
-                          <p className="text-xs text-gray-600 dark:text-gray-400">
-                            {share.permission === 'view' ? '👁️ View' : '✏️ Edit'}
-                          </p>
-                        </div>
-                        {permission === 'edit' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              destroy(
-                                safeRoute('documents.shares.revoke', { document: document.id, share: share.id }),
-                                {
-                                  onSuccess: () => window.location.reload(),
-                                },
-                              );
-                            }}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <X size={16} />
-                          </button>
-                        )}
+            {document.shares && document.shares.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Shared with</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {document.shares.map((share) => (
+                    <div
+                      key={share.id}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 p-3 dark:border-gray-800"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">
+                          {share.user?.name || 'Unknown user'}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {share.permission === 'view' ? 'Can view' : 'Can edit'}
+                        </p>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+                      {permission === 'edit' && (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Revoke access for ${share.user?.name || 'user'}`}
+                          onClick={() => {
+                            destroy(
+                              safeRoute('documents.shares.revoke', { document: document.id, share: share.id }),
+                              {
+                                onSuccess: () => window.location.reload(),
+                              },
+                            );
+                          }}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </aside>
         </div>
       </PageContainer>
     </Layout>

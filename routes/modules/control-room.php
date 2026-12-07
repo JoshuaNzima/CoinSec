@@ -105,7 +105,7 @@ Route::middleware(['auth'])->group(function () {
 			Route::get('/weekly', [\App\Http\Controllers\ControlRoom\RosterController::class, 'weekly'])->name('weekly');
 			Route::get('/events', [\App\Http\Controllers\HR\LeaveController::class, 'events'])->name('events');
 			Route::get('/bundles', [\App\Http\Controllers\ControlRoom\ReliefBundleController::class, 'index'])->name('bundles');
-			Route::middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])->group(function () {
+			Route::middleware(['role_or_permission:control_room_operator|operations_officer|super_admin', \App\Http\Middleware\LegacyRosterOnly::class])->group(function () {
 				Route::post('/bundles', [\App\Http\Controllers\ControlRoom\ReliefBundleController::class, 'store'])->name('bundles.store');
 				Route::put('/bundles/{bundle}', [\App\Http\Controllers\ControlRoom\ReliefBundleController::class, 'update'])->name('bundles.update');
 				Route::delete('/bundles/{bundle}', [\App\Http\Controllers\ControlRoom\ReliefBundleController::class, 'destroy'])->name('bundles.destroy');
@@ -338,7 +338,7 @@ Route::middleware([
     Route::get('/', [\App\Http\Controllers\ControlRoom\GuardShiftPatternController::class, 'index'])->name('index');
     Route::get('/availability', [\App\Http\Controllers\ControlRoom\GuardShiftPatternController::class, 'availability'])->name('availability');
 
-    Route::middleware(['role_or_permission:control_room_operator|operations_officer|super_admin'])->group(function () {
+    Route::middleware(['role_or_permission:control_room_operator|operations_officer|super_admin', \App\Http\Middleware\LegacyRosterOnly::class])->group(function () {
         Route::post('/', [\App\Http\Controllers\ControlRoom\GuardShiftPatternController::class, 'store'])->name('store');
         Route::put('/{pattern}', [\App\Http\Controllers\ControlRoom\GuardShiftPatternController::class, 'update'])->name('update');
         Route::delete('/{pattern}', [\App\Http\Controllers\ControlRoom\GuardShiftPatternController::class, 'destroy'])->name('destroy');

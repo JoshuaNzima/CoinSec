@@ -9,6 +9,8 @@ import { formatCurrencyMWK } from '@/Components/format';
 import { StatusBadge } from '@/Pages/Client/Partials/ClientStatusBadges';
 import ClientPageHeader from '@/Pages/Client/Partials/ClientPageHeader';
 import { safeRoute } from '@/utils/route';
+import { showAlert } from '@/Components/ui/dialog-service';
+
 
 // ─── PayChangu Inline Checkout type declaration ───
 declare global {
@@ -187,7 +189,7 @@ export default function ClientInvoices({
   // ─── PayChangu Inline Checkout handler ───
   const payWithPayChangu = async (invoiceId: number) => {
     if (!paychangu?.enabled) {
-      alert('Payment gateway is not available. Please contact support.');
+      await showAlert('Payment gateway is not available. Please contact support.');
       return;
     }
 
@@ -214,7 +216,7 @@ export default function ClientInvoices({
       const data = await response.json();
 
       if (!data.success) {
-        alert(data.message || 'Failed to initiate payment. Please try again.');
+        await showAlert(data.message || 'Failed to initiate payment. Please try again.');
         return;
       }
 
@@ -245,7 +247,7 @@ export default function ClientInvoices({
       });
     } catch (error) {
       console.error('PayChangu checkout error:', error);
-      alert('Failed to initiate payment. Please check your connection and try again.');
+      await showAlert('Failed to initiate payment. Please check your connection and try again.');
     } finally {
       setProcessingInvoiceId(null);
     }

@@ -21,10 +21,16 @@ Route::middleware(['auth', 'role:super_admin,asset_manager'])
         Route::get('/me', [\App\Http\Controllers\Profile\ProfileDashboardController::class, 'index'])->name('profile');
 
         // Equipment
+        Route::get('/equipment/import-template', [\App\Http\Controllers\Admin\EquipmentController::class, 'importTemplate'])->name('equipment.import-template');
+        Route::post('/equipment/import', [\App\Http\Controllers\Admin\EquipmentController::class, 'import'])->name('equipment.import');
+        Route::post('/equipment/bulk-update', [\App\Http\Controllers\Admin\EquipmentController::class, 'bulkUpdate'])->name('equipment.bulk-update');
         Route::get('/equipment/{equipment}/json', [\App\Http\Controllers\Admin\EquipmentController::class, 'showJson'])->name('equipment.json');
         Route::resource('equipment', \App\Http\Controllers\Admin\EquipmentController::class)->except(['create','edit','show']);
 
         // Vehicles
+        Route::get('/vehicles/import-template', [\App\Http\Controllers\Admin\VehicleController::class, 'importTemplate'])->name('vehicles.import-template');
+        Route::post('/vehicles/import', [\App\Http\Controllers\Admin\VehicleController::class, 'import'])->name('vehicles.import');
+        Route::post('/vehicles/bulk-update', [\App\Http\Controllers\Admin\VehicleController::class, 'bulkUpdate'])->name('vehicles.bulk-update');
         Route::get('/vehicles/{vehicle}/json', [\App\Http\Controllers\Admin\VehicleController::class, 'showJson'])->name('vehicles.json');
         Route::resource('vehicles', \App\Http\Controllers\Admin\VehicleController::class)->except(['create','edit','show']);
 

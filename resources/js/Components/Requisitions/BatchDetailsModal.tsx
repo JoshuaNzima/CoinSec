@@ -6,6 +6,7 @@ import { useNotification } from '@/Providers/NotificationProvider';
 import IconMapper from '@/Components/IconMapper';
 import { Button } from '@/Components/ui/button';
 import { safeRoute } from '@/utils/route';
+import { getRequesterLabel, type UserReference } from '@/Components/Requisitions/types';
 
 type UserLite = { id: number; name: string };
 
@@ -24,14 +25,23 @@ type Batch = {
 type RequisitionLite = {
   id: number;
   title: string;
-  amount?: number | string | null;
   status?: string;
-  requested_by: number;
+  requested_by: UserReference;
   requestedBy?: UserLite | null;
   approvedBy?: UserLite | null;
   category?: string;
   description?: string | null;
   created_at?: string;
+  items: RequisitionItemLite[];
+};
+
+type RequisitionItemLite = {
+  id: number;
+  description: string;
+  category?: string | null;
+  quantity: number | string;
+  amount: number | string;
+  status: string;
 };
 
 interface BatchDetailsPayload {
@@ -76,13 +86,13 @@ export default function BatchDetailsModal({ open, onClose, batchId, isAdmin, isA
       const reqs = Array.isArray(payload.requisitions) ? payload.requisitions : [];
       setRequisitions(reqs);
 
-      // Auto-select pending_funding items for admin
       const nextSelected: Record<number, boolean> = {};
-      if (isAdmin) {
+      if (isAdmin && payload.batch?.status === 'acknowledged') {
         reqs
-          .filter((requisition) => requisition.status === 'pending_funding')
-          .forEach((requisition) => {
-            nextSelected[requisition.id] = true;
+          .flatMap((requisition) => requisition.items || [])
+          .filter((item) => ['pending', 'approved'].includes(item.status))
+          .forEach((item) => {
+            nextSelected[item.id] = true;
           });
       }
       setSelected(nextSelected);
@@ -101,22 +111,23 @@ export default function BatchDetailsModal({ open, onClose, batchId, isAdmin, isA
   const fundSelected = () => {
     if (!batch) return;
     const ids = requisitions
-      .filter((r) => String(r?.status) === 'pending_funding' && !!selected[r.id])
-      .map((r) => r.id);
+      .flatMap((requisition) => requisition.items || [])
+      .filter((item) => ['pending', 'approved'].includes(item.status) && !!selected[item.id])
+      .map((item) => item.id);
 
     if (ids.length === 0) {
-      push('No unfunded requisitions selected', 'error');
+      push('No approved line items selected', 'error');
       return;
     }
 
     router.post(
       safeRoute('requisitions.batches.fund', { batch: batch.id }),
-      { requisition_ids: ids },
+      { item_ids: ids },
       {
         preserveScroll: true,
         onStart: () => setBusy(true),
         onSuccess: () => {
-          push(`Funded ${ids.length} requisition(s)`, 'success');
+          push(`Funded ${ids.length} line item(s)`, 'success');
           load();
         },
         onError: () => push('Failed to fund requisitions', 'error'),
@@ -131,32 +142,37 @@ export default function BatchDetailsModal({ open, onClose, batchId, isAdmin, isA
   };
 
   const selectedIds = React.useMemo(() => {
-    return requisitions.filter((r) => !!selected[r.id]).map((r) => r.id);
+    return requisitions.flatMap((r) => r.items || []).filter((item) => !!selected[item.id]).map((item) => item.id);
   }, [requisitions, selected]);
 
   const selectedTotal = React.useMemo(() => {
     return requisitions
-      .filter((r) => String(r?.status) === 'pending_funding' && !!selected[r.id])
-      .reduce((sum, r) => sum + toAmount(r.amount), 0);
+      .flatMap((r) => r.items || [])
+      .filter((item) => ['pending', 'approved'].includes(item.status) && !!selected[item.id])
+      .reduce((sum, item) => sum + toAmount(item.amount), 0);
   }, [requisitions, selected]);
 
-  const statusConfig: Record<
-    string,
-    { color: string; bgColor: string; borderColor: string; icon: string; label: string }
-  > = {
-    pending_funding: {
+  const statusConfig: Record<string, { color: string; bgColor: string; borderColor: string; icon: string; label: string }> = {
+    pending: {
+      color: 'text-yellow-700 dark:text-yellow-200',
+      bgColor: 'bg-yellow-100 dark:bg-yellow-500/20',
+      borderColor: 'border-yellow-300 dark:border-yellow-500/40',
+      icon: 'Clock',
+      label: 'Pending Approval',
+    },
+    approved: {
       color: 'text-amber-700 dark:text-amber-200',
       bgColor: 'bg-amber-100 dark:bg-amber-500/20',
       borderColor: 'border-amber-300 dark:border-amber-500/40',
-      icon: 'Clock',
-      label: 'Pending Funding',
+      icon: 'CheckCircle',
+      label: 'Awaiting Funding',
     },
-    pending_disbursement: {
+    funded: {
       color: 'text-indigo-700 dark:text-indigo-200',
       bgColor: 'bg-indigo-100 dark:bg-indigo-500/20',
       borderColor: 'border-indigo-300 dark:border-indigo-500/40',
       icon: 'Wallet',
-      label: 'Pending Disbursement',
+      label: 'Funded',
     },
     disbursed: {
       color: 'text-emerald-700 dark:text-emerald-200',
@@ -165,36 +181,23 @@ export default function BatchDetailsModal({ open, onClose, batchId, isAdmin, isA
       icon: 'CheckCircle',
       label: 'Disbursed',
     },
-    pending_admin: {
-      color: 'text-yellow-700 dark:text-yellow-200',
-      bgColor: 'bg-yellow-100 dark:bg-yellow-500/20',
-      borderColor: 'border-yellow-300 dark:border-yellow-500/40',
-      icon: 'AlertCircle',
-      label: 'Pending Admin',
-    },
-    needs_revision: {
+    declined: {
       color: 'text-red-700 dark:text-red-200',
       bgColor: 'bg-red-100 dark:bg-red-500/20',
       borderColor: 'border-red-300 dark:border-red-500/40',
       icon: 'XCircle',
-      label: 'Needs Revision',
-    },
-    expired: {
-      color: 'text-gray-700 dark:text-gray-300',
-      bgColor: 'bg-gray-100 dark:bg-gray-700/40',
-      borderColor: 'border-gray-300 dark:border-gray-600',
-      icon: 'Trash2',
-      label: 'Expired',
+      label: 'Declined',
     },
   };
 
   const getStatus = (status: string | undefined) => {
-    return statusConfig[status || ''] || statusConfig.pending_admin;
+    return statusConfig[status || ''] || statusConfig.pending;
   };
 
-  const fundedCount = requisitions.filter((r) => String(r.status) === 'disbursed').length;
-  const pendingFundingCount = requisitions.filter((r) => String(r.status) === 'pending_funding').length;
-  const pendingDisbursementCount = requisitions.filter((r) => String(r.status) === 'pending_disbursement').length;
+  const batchItems = requisitions.flatMap((requisition) => requisition.items || []);
+  const fundedCount = batchItems.filter((item) => item.status === 'funded').length;
+  const pendingFundingCount = batchItems.filter((item) => ['pending', 'approved'].includes(item.status)).length;
+  const disbursedCount = batchItems.filter((item) => item.status === 'disbursed').length;
 
   return (
     <Modal show={open} onClose={onClose} maxWidth="2xl">
@@ -235,20 +238,20 @@ export default function BatchDetailsModal({ open, onClose, batchId, isAdmin, isA
             {/* Summary Stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
               <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/60 p-3">
-                <p className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Total Items</p>
-                <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">{requisitions.length}</p>
+                <p className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Line Items</p>
+                <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">{batchItems.length}</p>
               </div>
               <div className="rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 p-3">
                 <p className="text-[10px] uppercase tracking-wide text-emerald-600 dark:text-emerald-300">Funded</p>
                 <p className="text-lg font-semibold text-emerald-700 dark:text-emerald-200">{fundedCount}</p>
               </div>
               <div className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-3">
-                <p className="text-[10px] uppercase tracking-wide text-amber-600 dark:text-amber-300">Unfunded</p>
+                <p className="text-[10px] uppercase tracking-wide text-amber-600 dark:text-amber-300">Awaiting Funding</p>
                 <p className="text-lg font-semibold text-amber-700 dark:text-amber-200">{pendingFundingCount}</p>
               </div>
               <div className="rounded-lg border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 p-3">
-                <p className="text-[10px] uppercase tracking-wide text-indigo-600 dark:text-indigo-300">To Disburse</p>
-                <p className="text-lg font-semibold text-indigo-700 dark:text-indigo-200">{pendingDisbursementCount}</p>
+                <p className="text-[10px] uppercase tracking-wide text-indigo-600 dark:text-indigo-300">Disbursed</p>
+                <p className="text-lg font-semibold text-indigo-700 dark:text-indigo-200">{disbursedCount}</p>
               </div>
             </div>
 
@@ -257,7 +260,7 @@ export default function BatchDetailsModal({ open, onClose, batchId, isAdmin, isA
               <div className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/5 p-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Fund Unfunded Requisitions</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Fund approved line items</p>
                     <p className="text-xs text-gray-600 dark:text-gray-400">
                       Selected: {selectedIds.length} items • Total: {formatCurrencyMWK(selectedTotal)}
                     </p>
@@ -291,68 +294,62 @@ export default function BatchDetailsModal({ open, onClose, batchId, isAdmin, isA
                 <div className="p-4 text-center text-sm text-gray-500">No requisitions in this batch.</div>
               ) : (
                 <div className="divide-y divide-gray-200 dark:divide-gray-800">
-                  {requisitions.map((r) => {
-                    const cfg = getStatus(r.status);
-                    const canSelect = isAdmin && String(r.status) === 'pending_funding';
-
-                    return (
-                      <div
-                        key={r.id}
-                        className={`px-3 sm:px-4 py-3 ${canSelect ? 'hover:bg-gray-50 dark:hover:bg-gray-800/40' : ''}`}
-                      >
-                        <div className="flex items-start gap-3">
-                          {canSelect ? (
-                            <input
-                              type="checkbox"
-                              checked={!!selected[r.id]}
-                              onChange={(e) => setSelected((prev) => ({ ...prev, [r.id]: e.target.checked }))}
-                              className="mt-1 h-4 w-4 rounded border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950"
-                            />
-                          ) : (
-                            <div className="mt-1 flex items-center justify-center w-4 h-4">
-                              <IconMapper name={cfg.icon} size={14} className={cfg.color} />
-                            </div>
-                          )}
-
-                          <div className="flex-1 min-w-0">
-                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-3">
-                              <div className="min-w-0 flex-1">
-                                <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
-                                  {r.title}
-                                </p>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                                  <span className="text-xs text-gray-500 dark:text-gray-400">
-                                    #{r.id} • Requested by {r.requestedBy?.name || `User #${r.requested_by}`}
-                                  </span>
-                                  {r.category && r.category !== 'general' && (
-                                    <span className="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 text-[10px] text-gray-600 dark:text-gray-400">
-                                      {r.category.replace(/_/g, ' ')}
-                                    </span>
-                                  )}
-                                </div>
-                                {r.description && (
-                                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 line-clamp-1">
-                                    {r.description}
-                                  </p>
-                                )}
-                              </div>
-
-                              <div className="flex items-center gap-2 sm:gap-3">
-                                <span className="text-sm font-semibold text-gray-900 dark:text-gray-200">
-                                  {formatCurrencyMWK(r.amount ?? 0)}
-                                </span>
-                                <span
-                                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide border ${cfg.bgColor} ${cfg.color} ${cfg.borderColor}`}
-                                >
-                                  {cfg.label}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
+                  {requisitions.map((r) => (
+                    <div key={r.id} className="px-3 sm:px-4 py-3">
+                      <div className="mb-2">
+                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{r.title}</p>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                          #{r.id} • Requested by {getRequesterLabel(r.requested_by, r.requestedBy)}
+                        </span>
                       </div>
-                    );
-                  })}
+                      {r.items?.length ? (
+                        <div className="space-y-2 pl-3">
+                          {r.items.map((item) => {
+                            const cfg = getStatus(item.status);
+                            const canSelect =
+                              isAdmin &&
+                              batch.status === 'acknowledged' &&
+                              ['pending', 'approved'].includes(item.status);
+
+                            return (
+                              <div key={item.id} className="flex items-center justify-between gap-3">
+                                <div className="flex min-w-0 items-start gap-3">
+                                  {canSelect ? (
+                                    <input
+                                      type="checkbox"
+                                      checked={!!selected[item.id]}
+                                      onChange={(e) => setSelected((prev) => ({ ...prev, [item.id]: e.target.checked }))}
+                                      className="mt-1 h-4 w-4 rounded border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950"
+                                    />
+                                  ) : (
+                                    <div className="mt-1 flex h-4 w-4 items-center justify-center">
+                                      <IconMapper name={cfg.icon} size={14} className={cfg.color} />
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="text-sm text-gray-800 dark:text-gray-200">{item.description}</p>
+                                    <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                      Qty {item.quantity}{item.category ? ` · ${item.category.replace(/_/g, ' ')}` : ''}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                                    {formatCurrencyMWK(item.amount)}
+                                  </span>
+                                  <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${cfg.bgColor} ${cfg.color} ${cfg.borderColor}`}>
+                                    {cfg.label}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="pl-3 text-xs text-gray-500">No line items in this requisition.</p>
+                      )}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

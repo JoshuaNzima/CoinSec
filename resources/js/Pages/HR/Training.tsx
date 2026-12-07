@@ -9,6 +9,8 @@ import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 interface TrainingCourse {
@@ -119,19 +121,19 @@ export default function HRTraining() {
     router.get(safeRoute('hr.training'), base, { preserveState: true, replace: true, preserveScroll: true });
   };
 
-  const destroyCourse = (c: TrainingCourse) => {
-    if (!confirm('Delete this course?')) return;
+  const destroyCourse = async (c: TrainingCourse) => {
+    if (!await showConfirm('Delete this course?')) return;
     router.delete(safeRoute('hr.training.courses.destroy', { course: c.id }), { preserveScroll: true });
   };
-  const destroySession = (s: TrainingSession) => {
-    if (!confirm('Delete this session?')) return;
+  const destroySession = async (s: TrainingSession) => {
+    if (!await showConfirm('Delete this session?')) return;
     router.delete(safeRoute('hr.training.sessions.destroy', { session: s.id }), { preserveScroll: true });
   };
   const completeEnrollment = (e: TrainingEnrollment) => {
     router.post(safeRoute('hr.training.enrollments.complete', { enrollment: e.id }), {}, { preserveScroll: true });
   };
-  const cancelEnrollment = (e: TrainingEnrollment) => {
-    if (!confirm('Cancel this enrollment?')) return;
+  const cancelEnrollment = async (e: TrainingEnrollment) => {
+    if (!await showConfirm('Cancel this enrollment?')) return;
     router.post(safeRoute('hr.training.enrollments.cancel', { enrollment: e.id }), {}, { preserveScroll: true });
   };
 

@@ -17,6 +17,8 @@ import type { PageProps as SharedPageProps } from '@/types';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
+import { showPrompt } from '@/Components/ui/dialog-service';
+
 
 interface TaskDependency {
   id: number;
@@ -407,8 +409,8 @@ export default function MyTasks({
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => {
-                            const comment = prompt('Enter comment');
+                          onClick={async () => {
+                            const comment = await showPrompt('Enter comment');
                             if (!comment) return;
                             router.post(safeRoute('tasks.comment.add', task.id), { comment }, { preserveState: true });
                           }}
@@ -419,10 +421,10 @@ export default function MyTasks({
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => {
-                            const hours = prompt('Enter hours spent (decimal)');
+                          onClick={async () => {
+                            const hours = await showPrompt('Enter hours spent (decimal)');
                             if (!hours || isNaN(Number(hours)) || Number(hours) <= 0) return;
-                            const notes = prompt('Optional notes');
+                            const notes = await showPrompt('Optional notes');
                             router.post(
                               safeRoute('tasks.time.log', task.id),
                               { hours: Number(hours), notes },

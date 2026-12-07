@@ -8,6 +8,8 @@ import type { Paginated } from '@/types/supervisor';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 interface InterviewRow {
@@ -93,8 +95,8 @@ export default function Interviews() {
   const update = (id: number, data: Record<string, string>) => {
     router.put(safeRoute('hr.interviews.update', id), data, { preserveScroll: true });
   };
-  const destroy = (id: number) => {
-    if (!confirm('Delete this interview?')) return;
+  const destroy = async (id: number) => {
+    if (!await showConfirm('Delete this interview?')) return;
     router.delete(safeRoute('hr.interviews.destroy', id), { preserveScroll: true });
   };
 

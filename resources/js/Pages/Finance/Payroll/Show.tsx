@@ -11,6 +11,8 @@ import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { StatCard } from '@/Components/ui/StatCard';
 import { Table } from '@/Components/ui/table';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface Entry {
   id: number;
@@ -122,12 +124,10 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
 
-  const process = () => {
+  const process = async () => {
     if (
       run.entries_count > 0 &&
-      !window.confirm(
-        'Generating payroll again will replace these entries and remove their manual adjustments. Continue?',
-      )
+      !await showConfirm('Generating payroll again will replace these entries and remove their manual adjustments. Continue?')
     ) {
       return;
     }
@@ -175,8 +175,8 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
     });
   };
 
-  const finalize = () => {
-    if (!window.confirm('Process salary and lock this payroll from further edits?')) return;
+  const finalize = async () => {
+    if (!await showConfirm('Process salary and lock this payroll from further edits?')) return;
 
     router.post(
       safeRoute('finance.payroll.finalize', run.id),

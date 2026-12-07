@@ -7,6 +7,8 @@ import { formatCurrencyMWK as formatCurrency, formatDateMW as formatDate } from 
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import type { PageProps } from '@/types';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface Expense {
   id: number;
@@ -186,8 +188,8 @@ export default function ShowExpense({ expense }: Props) {
                   Edit
                 </Link>
                 <button
-                  onClick={() => {
-                    if (confirm('Are you sure you want to delete this expense? This action cannot be undone.')) {
+                  onClick={async () => {
+                    if (await showConfirm('Are you sure you want to delete this expense? This action cannot be undone.')) {
                       router.delete(safeRoute(destroyRouteName, expense.id));
                     }
                   }}

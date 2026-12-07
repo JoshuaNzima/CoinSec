@@ -55,9 +55,15 @@ class ShiftController extends Controller
         if (
             GuardShiftPattern::query()->where('schedule_shift_id', $shift->id)->exists()
             || \App\Models\ReliefBundle::query()->where('schedule_shift_id', $shift->id)->exists()
+            // The Roster Planner's tables reference shift times with foreign keys: deleting one in
+            // use would fail at the database instead of explaining why.
+            || \App\Models\Roster\GuardSchedule::query()->where('schedule_shift_id', $shift->id)->exists()
+            || \App\Models\Roster\ReliefGroup::query()->where('schedule_shift_id', $shift->id)->exists()
+            || \App\Models\Roster\SiteShiftRequirement::query()->where('schedule_shift_id', $shift->id)->exists()
+            || \App\Models\Roster\ScheduleException::query()->where('schedule_shift_id', $shift->id)->exists()
         ) {
             throw ValidationException::withMessages([
-                'shift_template' => 'This shift time is assigned to a guard schedule or reliever. Edit its times instead.',
+                'shift_template' => 'This shift time is used by a guard, reliever or site. Edit its times instead.',
             ]);
         }
 

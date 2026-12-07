@@ -25,6 +25,8 @@ interface PlannerData {
   reliefNeed?: PlannerReliefNeed[];
   gaps?: PlannerGap[];
   binding?: PlannerBindingIssue[];
+  /** Which system builds the roster: the old shift patterns, or this planner. */
+  engine?: 'legacy' | 'planner';
   maxPerReliever?: number;
   canManage?: boolean;
 }
@@ -50,7 +52,7 @@ function prettyDate(date: string): string {
 export default function Planner() {
   const {
     guards = [], relievers = [], groups = [], shiftTemplates = [], sites = [], reliefNeed = [],
-    gaps = [], binding = [], maxPerReliever = 6, canManage = false, flash,
+    gaps = [], binding = [], engine = 'legacy', maxPerReliever = 6, canManage = false, flash,
   } = usePage<PlannerPageProps>().props;
 
   const [tab, setTab] = useState<Tab>('guards');
@@ -71,6 +73,7 @@ export default function Planner() {
   const [busy, setBusy] = useState(false);
 
   const flashSuccess = flash?.success;
+  const flashError = flash?.error;
   const guardById = useMemo(() => new Map(guards.map((g) => [g.id, g])), [guards]);
   const groupById = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
 
@@ -158,6 +161,19 @@ export default function Planner() {
             </Button>
           ) : undefined}
         />
+
+        {engine === 'legacy' && canManage && (
+          <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200">
+            The planner is not live yet: the old Shift Setup still builds the roster. What you save here is kept, but it will not replace
+            the old shifts until a super admin runs <code className="rounded bg-amber-100 px-1 dark:bg-amber-900/40">php artisan roster:cutover</code>.
+          </div>
+        )}
+
+        {flashError && (
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300">
+            {flashError}
+          </div>
+        )}
 
         {flashSuccess && (
           <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800 dark:border-green-900/40 dark:bg-green-950/30 dark:text-green-300">

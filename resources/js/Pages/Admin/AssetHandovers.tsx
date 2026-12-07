@@ -53,13 +53,13 @@ interface Props extends PageProps {
 }
 
 const fieldClassName =
-  'w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 p-2 focus:border-red-500 focus:ring-1 focus:ring-red-500';
+  'w-full rounded-md border border-gray-300 bg-white p-2 text-gray-900 focus:border-coin-600 focus:ring-1 focus:ring-coin-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-coin-400 dark:focus:ring-coin-400';
 
 const statusBadgeClassName = (status: 'active' | 'returned') => {
   if (status === 'active') {
     return 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200';
   }
-  return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200';
+  return 'bg-coin-100 text-coin-800 dark:bg-coin-900/30 dark:text-coin-200';
 };
 
 const typeBadgeClassName = (type: string) => {
@@ -222,7 +222,7 @@ export default function AssetHandovers({ auth, handovers, filters }: Props) {
                 <Link
                   key={idx}
                   href={link.url || '#'}
-                  className={`px-3 py-1 rounded text-xs ${link.active ? 'bg-red-600 text-white' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
+                  className={`rounded px-3 py-1 text-xs ${link.active ? 'bg-coin-700 text-white dark:bg-coin-600' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'}`}
                   dangerouslySetInnerHTML={{ __html: link.label }}
                 />
               ))}
@@ -310,7 +310,7 @@ function ReturnModal({ open, onClose, handover }: { open: boolean; onClose: () =
             <button
               type="submit"
               disabled={processing}
-              className="w-full sm:w-auto px-4 py-2 text-sm rounded-md bg-red-600 text-white hover:bg-red-700 disabled:bg-gray-400 dark:disabled:bg-gray-700"
+              className="w-full rounded-md bg-coin-700 px-4 py-2 text-sm text-white hover:bg-coin-800 disabled:bg-gray-400 dark:disabled:bg-gray-700 sm:w-auto"
             >
               Record return
             </button>

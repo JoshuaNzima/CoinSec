@@ -33,16 +33,6 @@ export function getAssetsSections(ctx: LayoutContext): NavSection[] {
           badge: numericBadge(counters, 'assets_handovers_outstanding'),
         },
         {
-          name: 'Uniforms',
-          href: safeRoute('assets.equipment.index', { category: 'uniform' }),
-          icon: <IconMapper name="Shirt" size={20} />,
-        },
-        {
-          name: 'Weapons',
-          href: safeRoute('assets.equipment.index', { category: 'weapon' }),
-          icon: <IconMapper name="Target" size={20} />,
-        },
-        {
           name: 'Utilization',
           href: safeRoute('assets.utilization.index'),
           icon: <IconMapper name="Activity" size={20} />,

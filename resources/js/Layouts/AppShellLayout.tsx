@@ -94,7 +94,15 @@ export default function AppShellLayout({
   const isFinanceWorkspace = sidebarTitle === 'Finance' || page.url.split('?')[0].startsWith('/finance/');
   const isHrWorkspace =
     sidebarTitle === 'Human Resources' || roles.some((role) => ['hr', 'human_resources', 'hr_manager'].includes(role));
-  const isLightWorkspace = isAdminWorkspace || isControlRoomWorkspace || isFinanceWorkspace || isHrWorkspace;
+  const isTrainingWorkspace = sidebarTitle === 'Training' || currentPath.startsWith('/training/');
+  const isAssetsWorkspace = sidebarTitle === 'Assets' || currentPath.startsWith('/assets/');
+  const isLightWorkspace =
+    isAdminWorkspace ||
+    isControlRoomWorkspace ||
+    isFinanceWorkspace ||
+    isHrWorkspace ||
+    isTrainingWorkspace ||
+    isAssetsWorkspace;
   const resolvedAiContext = aiContext || getAIContext(roles);
 
   useRealtimeNotifications({ userId, userRoles: roles });
@@ -229,6 +237,10 @@ export default function AppShellLayout({
               ? 'finance-workspace bg-slate-50 dark:bg-gray-950'
               : isHrWorkspace
                 ? 'hr-workspace bg-slate-50 dark:bg-gray-950'
+                : isAssetsWorkspace
+                  ? 'assets-workspace bg-slate-50 dark:bg-gray-950'
+                : isTrainingWorkspace
+                  ? 'training-workspace bg-slate-50 dark:bg-gray-950'
                 : 'bg-red-50 dark:bg-gray-900'
       }`}
       onTouchStart={handleTouchStart}
@@ -269,7 +281,11 @@ export default function AppShellLayout({
                   ? 'finance'
                   : isControlRoomWorkspace
                     ? 'control-room'
-                    : 'default'
+                    : isTrainingWorkspace
+                      ? 'training'
+                      : isAssetsWorkspace
+                        ? 'assets'
+                      : 'default'
           }
         />
 
@@ -331,9 +347,13 @@ export default function AppShellLayout({
                     ? 'finance'
                     : isControlRoomWorkspace
                       ? 'control-room'
-                      : isAdminWorkspace
-                        ? 'admin'
-                        : 'default'
+                      : isTrainingWorkspace
+                        ? 'training'
+                        : isAssetsWorkspace
+                          ? 'assets'
+                        : isAdminWorkspace
+                          ? 'admin'
+                          : 'default'
               }
             />
           ))}
@@ -401,11 +421,15 @@ export default function AppShellLayout({
               ? 'admin'
               : isHrWorkspace
                 ? 'hr'
-                : isFinanceWorkspace
-                  ? 'finance'
-                  : isControlRoomWorkspace
-                    ? 'control-room'
-                    : 'default'
+                : isTrainingWorkspace
+                  ? 'training'
+                  : isAssetsWorkspace
+                    ? 'assets'
+                  : isFinanceWorkspace
+                    ? 'finance'
+                    : isControlRoomWorkspace
+                      ? 'control-room'
+                      : 'default'
           }
         />
       </motion.aside>
@@ -426,6 +450,10 @@ export default function AppShellLayout({
                   ? 'finance'
                   : isControlRoomWorkspace
                     ? 'control-room'
+                    : isTrainingWorkspace
+                      ? 'training'
+                      : isAssetsWorkspace
+                        ? 'assets'
                     : 'default'
           }
         />

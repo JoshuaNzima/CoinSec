@@ -10,6 +10,8 @@ import DriverFilters from '@/Pages/SuperAdmin/DriverFilters';
 import DriverTable, { type Guard } from '@/Pages/SuperAdmin/Drivers/DriverTable';
 import DriverManagementDialogs from '@/Pages/SuperAdmin/Drivers/DriverManagementDialogs';
 import type { DriverFormData } from '@/Components/Guards/DriverForm';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface Filters {
   search?: string;
@@ -274,10 +276,10 @@ export default function SuperAdminDrivers({
       },
     );
   };
-  const unassignSupervisor = () => {
+  const unassignSupervisor = async () => {
     const targetIds = selectedGuardIds.length > 0 ? selectedGuardIds : selectedGuard?.id ? [selectedGuard.id] : [];
     if (!targetIds.length) return;
-    if (!confirm('Unassign supervisor from selected driver(s)?')) return;
+    if (!await showConfirm('Unassign supervisor from selected driver(s)?')) return;
     setActionLoading((previous) => ({ ...previous, unassignSupervisor: true }));
     router.post(
       safeRoute('guards.unassign-supervisor'),

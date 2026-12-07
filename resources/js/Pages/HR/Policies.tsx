@@ -8,6 +8,8 @@ import { safeRoute } from '@/utils/route';
 import { assetUrl } from '@/utils/assetUrl';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface PolicyCategory {
   id: number;
@@ -118,13 +120,13 @@ export default function HRPolicies() {
   const togglePublish = (p: HrPolicy) => {
     router.post(safeRoute('hr.policies.toggle', { policy: p.id }), {}, { preserveScroll: true });
   };
-  const delPolicy = (p: HrPolicy) => {
-    if (!confirm('Delete policy?')) return;
+  const delPolicy = async (p: HrPolicy) => {
+    if (!await showConfirm('Delete policy?')) return;
     router.delete(safeRoute('hr.policies.destroy', { policy: p.id }), { preserveScroll: true });
   };
 
-  const delCategory = (c: PolicyCategory) => {
-    if (!confirm('Delete category?')) return;
+  const delCategory = async (c: PolicyCategory) => {
+    if (!await showConfirm('Delete category?')) return;
     router.delete(safeRoute('hr.policy-categories.destroy', { category: c.id }), { preserveScroll: true });
   };
 
@@ -503,8 +505,8 @@ function PolicyModal({
       },
     );
   };
-  const removeFile = (file: PolicyFile) => {
-    if (!confirm('Remove file?')) return;
+  const removeFile = async (file: PolicyFile) => {
+    if (!await showConfirm('Remove file?')) return;
     router.delete(safeRoute('hr.policies.files.destroy', { file: file.id }), { preserveScroll: true });
   };
   return (

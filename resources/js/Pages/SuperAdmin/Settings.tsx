@@ -9,13 +9,12 @@ import { PageContainer } from '@/Components/ui/page-container';
 import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
 import AdditionalSettingsTabs from '@/Pages/SuperAdmin/Settings/AdditionalSettingsTabs';
 import GuardGradesPanel, { type GuardGrade } from '@/Pages/SuperAdmin/Settings/GuardGradesPanel';
-import FinanceSettingsPanel, {
-  type FinanceDefaults,
-  type PayProfile,
-} from '@/Pages/SuperAdmin/Settings/FinanceSettingsPanel';
+import FinanceSettingsPanel, { type FinanceDefaults } from '@/Pages/SuperAdmin/Settings/FinanceSettingsPanel';
 import OperationalSettingsPanel, {
   type OperationalSettings,
 } from '@/Pages/SuperAdmin/Settings/OperationalSettingsPanel';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 type PageProps = {
   auth: {
@@ -36,12 +35,6 @@ type PageProps = {
   };
   finance?: {
     payrollDefaults: FinanceDefaults;
-    payProfiles: PayProfile[];
-    payrollGroups: Record<string, string>;
-    payeeOptions?: {
-      guards: { id: number; label: string }[];
-      users: { id: number; label: string }[];
-    };
   };
   hr?: {
     guardGrades: GuardGrade[];
@@ -144,20 +137,6 @@ export default function SuperAdminSettings() {
     overtime_multiplier_default: Number(finance?.payrollDefaults?.overtime_multiplier_default ?? 1.5),
   }));
 
-  // Pay Profiles state
-  const [profiles, setProfiles] = React.useState<PayProfile[]>(() => finance?.payProfiles ?? []);
-  const [newProfile, setNewProfile] = React.useState<PayProfile>({
-    id: 0,
-    payee_type: 'guard',
-    payee_id: 0,
-    payroll_group: 'troopers',
-    monthly_salary: 0,
-    overtime_multiplier: 1.5,
-    advance_amount: 0,
-    allowances: [],
-    absence_deduction_per_day: 0,
-  });
-
   const submitDefaults = (e: React.FormEvent) => {
     e.preventDefault();
     setLoadingState('payrollDefaults', true);
@@ -167,65 +146,6 @@ export default function SuperAdminSettings() {
       onFinish: () => setLoadingState('payrollDefaults', false),
       onError: (errs: any) =>
         setErrorState('payrollDefaults', (Object.values(errs)[0] as string) || 'Failed to save payroll defaults'),
-    });
-  };
-
-  const submitNewProfile = (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoadingState('newProfile', true);
-    setErrorState('newProfile', '');
-    const payload: any = {
-      ...newProfile,
-      allowances:
-        typeof newProfile.allowances === 'string' ? newProfile.allowances : JSON.stringify(newProfile.allowances ?? []),
-    };
-    router.post(safeRoute('admin.settings.finance.pay-profiles.store'), payload, {
-      preserveScroll: true,
-      onSuccess: () => {
-        setNewProfile({
-          id: 0,
-          payee_type: 'guard',
-          payee_id: 0,
-          payroll_group: 'troopers',
-          monthly_salary: 0,
-          overtime_multiplier: 1.5,
-          advance_amount: 0,
-          allowances: [],
-          absence_deduction_per_day: 0,
-        });
-      },
-      onFinish: () => setLoadingState('newProfile', false),
-      onError: (errs: any) =>
-        setErrorState('newProfile', (Object.values(errs)[0] as string) || 'Failed to create pay profile'),
-    });
-  };
-
-  const updateProfile = (p: PayProfile) => {
-    setLoadingState(`profile_${p.id}`, true);
-    setErrorState(`profile_${p.id}`, '');
-    const payload: any = {
-      payroll_group: p.payroll_group,
-      monthly_salary: p.monthly_salary,
-      overtime_multiplier: p.overtime_multiplier,
-      advance_amount: p.advance_amount,
-      allowances: typeof p.allowances === 'string' ? p.allowances : JSON.stringify(p.allowances ?? []),
-      absence_deduction_per_day: p.absence_deduction_per_day,
-    };
-    router.put(safeRoute('admin.settings.finance.pay-profiles.update', p.id), payload, {
-      preserveScroll: true,
-      onFinish: () => setLoadingState(`profile_${p.id}`, false),
-      onError: (errs: any) =>
-        setErrorState(`profile_${p.id}`, (Object.values(errs)[0] as string) || 'Failed to update profile'),
-    });
-  };
-
-  const deleteProfile = (id: number) => {
-    if (!confirm('Remove this pay profile?')) return;
-    setLoadingState(`delete_profile_${id}`, true);
-    router.delete(safeRoute('admin.settings.finance.pay-profiles.destroy', id), {
-      preserveScroll: true,
-      onFinish: () => setLoadingState(`delete_profile_${id}`, false),
-      onError: () => setErrorState(`delete_profile_${id}`, 'Failed to delete profile'),
     });
   };
 
@@ -285,8 +205,8 @@ export default function SuperAdminSettings() {
       });
     }
   };
-  const deleteGrade = (g: GuardGrade) => {
-    if (!confirm(`Delete grade ${g.code}?`)) return;
+  const deleteGrade = async (g: GuardGrade) => {
+    if (!await showConfirm(`Delete grade ${g.code}?`)) return;
     setLoadingState(`delete_grade_${g.id}`, true);
     router.delete(safeRoute('admin.settings.hr.guard-grades.destroy', g.id), {
       preserveScroll: true,
@@ -430,18 +350,9 @@ export default function SuperAdminSettings() {
               <FinanceSettingsPanel
                 defaults={defaults}
                 setDefaults={setDefaults}
-                profiles={profiles}
-                setProfiles={setProfiles}
-                newProfile={newProfile}
-                setNewProfile={setNewProfile}
-                payeeOptions={finance?.payeeOptions}
-                payrollGroups={finance?.payrollGroups ?? {}}
                 loading={loading}
                 errors={errors}
                 submitDefaults={submitDefaults}
-                submitNewProfile={submitNewProfile}
-                updateProfile={updateProfile}
-                deleteProfile={deleteProfile}
               />
             )}
           </div>

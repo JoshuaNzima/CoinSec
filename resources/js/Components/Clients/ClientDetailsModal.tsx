@@ -9,6 +9,8 @@ import AddSiteModal from '@/Components/Clients/AddSiteModal';
 import EditSiteModal from '@/Components/Clients/EditSiteModal';
 import axios from 'axios';
 import { safeRoute } from '@/utils/route';
+import { showAlert, showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface ClientDetails {
   id: number;
@@ -104,7 +106,7 @@ export default function ClientDetailsModal({
   const outstandingMonths = paymentSummary.outstanding_months ?? 0;
 
   const handleSiteDeleted = async (siteId: number) => {
-    if (!confirm('Are you sure you want to delete this site? This action cannot be undone.')) return;
+    if (!await showConfirm('Are you sure you want to delete this site? This action cannot be undone.')) return;
     try {
       await axios.delete(safeRoute('admin.clients.sites.destroy', { client: client.id, site: siteId }), {
         headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -118,7 +120,7 @@ export default function ClientDetailsModal({
       const msg = axios.isAxiosError<{ message?: string }>(e)
         ? e.response?.data?.message || 'Failed to delete site.'
         : 'Failed to delete site.';
-      alert(msg);
+      await showAlert(msg);
     }
   };
 

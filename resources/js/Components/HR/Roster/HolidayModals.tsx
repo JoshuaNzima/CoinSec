@@ -3,6 +3,8 @@ import { useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
 import { safeRoute } from '@/utils/route';
 import type { EventItem, Holiday } from '@/Pages/HR/Roster/types';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 export function AddHolidayModal({
   open,
@@ -159,9 +161,9 @@ export function EditHolidayModal({
     });
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!event || event.entity !== 'holiday') return;
-    if (!confirm('Delete this holiday?')) return;
+    if (!await showConfirm('Delete this holiday?')) return;
     destroy(safeRoute('hr.leaves.holidays.destroy', event.entity_id), {
       preserveScroll: true,
       onSuccess: () => {

@@ -4,7 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { format, parseISO } from 'date-fns';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import TrainingPageHeader from '@/Components/Training/TrainingPageHeader';
 import { safeRoute } from '@/utils/route';
 
 
@@ -53,12 +53,12 @@ interface PageProps {
 const statusColors: Record<string, string> = {
   enrolled: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
   in_progress: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-  completed: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+  completed: 'bg-coin-100 text-coin-800 dark:bg-coin-900/30 dark:text-coin-400',
   dropped: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
   pending: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-  approved: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+  approved: 'bg-coin-100 text-coin-800 dark:bg-coin-900/30 dark:text-coin-400',
   rejected: 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400',
-  active: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+  active: 'bg-coin-100 text-coin-800 dark:bg-coin-900/30 dark:text-coin-400',
   inactive: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
 };
 
@@ -168,40 +168,27 @@ export default function CrashCourseShow() {
     <AuthenticatedLayout header={`${course.title} - Crash Course`} user={auth.user}>
       <Head title={course.title} />
       <PageContainer>
-        <PageHeader title={`${course.title} - Crash Course`} />
-      <div className="p-4 md:p-6 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center gap-2 mb-2">
-            <a
-              href={safeRoute('training.crash-courses.index')}
-              className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400"
-            >
-              ← Back to Crash Courses
-            </a>
-          </div>
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{course.title}</h2>
-              <div className="flex items-center gap-3 mt-1">
-                <span className={`px-2 py-1 text-xs font-medium rounded-full ${statusColors[course.status]}`}>
-                  {course.status}
-                </span>
-                <span className="text-sm text-gray-600 dark:text-gray-400">{course.duration_hours} hours</span>
-                <span className="text-sm text-gray-500 dark:text-gray-400">
-                  Created by {course.creator?.name || 'Unknown'}
-                </span>
-              </div>
-            </div>
+        <TrainingPageHeader
+          title={course.title}
+          description={course.description || `${course.duration_hours} hours · Created by ${course.creator?.name || 'Unknown'}`}
+          actions={
             <button
               onClick={() => setShowEnrollModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+              className="inline-flex items-center gap-2 rounded-lg bg-coin-700 px-3 py-2 text-sm font-medium text-white hover:bg-coin-800"
             >
               <IconMapper name="UserPlus" className="h-4 w-4" />
-              Enroll Trainees
+              Enroll trainees
             </button>
-          </div>
-          {course.description && <p className="mt-3 text-gray-600 dark:text-gray-400">{course.description}</p>}
+          }
+        />
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusColors[course.status]}`}>
+            {course.status}
+          </span>
+          <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+            {course.duration_hours} hours
+          </span>
         </div>
 
         {/* Pending Approval Alert */}
@@ -299,7 +286,7 @@ export default function CrashCourseShow() {
                           <div className="flex gap-2">
                             <button
                               onClick={() => openApproveModal(trainee)}
-                              className="px-3 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-lg text-sm font-medium hover:bg-emerald-200"
+                              className="px-3 py-1 bg-coin-100 text-coin-700 dark:bg-coin-900/30 dark:text-coin-400 rounded-lg text-sm font-medium hover:bg-coin-200"
                             >
                               Approve
                             </button>
@@ -312,7 +299,7 @@ export default function CrashCourseShow() {
                           </div>
                         )}
                         {trainee.pivot.approval_status === 'approved' && (
-                          <span className="text-sm text-emerald-600 dark:text-emerald-400 font-medium">Approved</span>
+                          <span className="text-sm text-coin-600 dark:text-coin-400 font-medium">Approved</span>
                         )}
                         {trainee.pivot.approval_status === 'rejected' && (
                           <span className="text-sm text-rose-600 dark:text-rose-400 font-medium">Rejected</span>
@@ -356,7 +343,7 @@ export default function CrashCourseShow() {
                           type="checkbox"
                           checked={selectedTrainees.includes(trainee.id)}
                           onChange={() => toggleTrainee(trainee.id)}
-                          className="h-4 w-4 rounded border-gray-300 dark:border-gray-700 text-red-600"
+                          className="h-4 w-4 rounded border-gray-300 text-coin-700 dark:border-gray-700"
                         />
                         <span className="text-sm text-gray-900 dark:text-gray-100">{trainee.name}</span>
                       </label>
@@ -375,7 +362,7 @@ export default function CrashCourseShow() {
                 <button
                   type="submit"
                   disabled={loading || selectedTrainees.length === 0 || availableTrainees.length === 0}
-                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-coin-700 px-4 py-2 text-white hover:bg-coin-800 disabled:opacity-50"
                 >
                   {loading ? 'Enrolling...' : `Enroll ${selectedTrainees.length}`}
                 </button>
@@ -399,8 +386,8 @@ export default function CrashCourseShow() {
               </button>
             </div>
             <form onSubmit={handleApprove} className="p-4 space-y-4">
-              <div className="bg-emerald-50 dark:bg-emerald-900/20 p-3 rounded-lg">
-                <p className="text-sm text-emerald-800 dark:text-emerald-300">
+              <div className="bg-coin-50 dark:bg-coin-900/20 p-3 rounded-lg">
+                <p className="text-sm text-coin-800 dark:text-coin-300">
                   Approving this trainee will mark them as having successfully completed the crash course.
                 </p>
               </div>
@@ -427,7 +414,7 @@ export default function CrashCourseShow() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                  className="flex-1 px-4 py-2 bg-coin-600 text-white rounded-lg hover:bg-coin-700 disabled:opacity-50"
                 >
                   {loading ? 'Approving...' : 'Approve Trainee'}
                 </button>

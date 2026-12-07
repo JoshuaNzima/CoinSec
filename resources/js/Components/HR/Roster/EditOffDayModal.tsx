@@ -3,6 +3,8 @@ import { useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
 import { safeRoute } from '@/utils/route';
 import type { OffDayEvent, OffDayFormData } from '@/Pages/HR/Roster/types';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 export function EditOffDayModal({
   open,
@@ -52,8 +54,8 @@ export function EditOffDayModal({
     });
   };
 
-  const handleDelete = () => {
-    if (!event || !confirm('Delete this off day?')) return;
+  const handleDelete = async () => {
+    if (!event || !await showConfirm('Delete this off day?')) return;
     destroy(safeRoute('hr.leaves.off-days.destroy', event.entity_id), {
       preserveScroll: true,
       onSuccess: () => {

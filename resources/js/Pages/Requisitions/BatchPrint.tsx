@@ -5,6 +5,7 @@ import { formatCurrencyMWK } from '@/Components/format';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import type { PageProps } from '@/types';
+import { getRequesterLabel, type UserReference } from '@/Components/Requisitions/types';
 
 interface UserLite {
   id: number;
@@ -23,24 +24,35 @@ interface Batch {
   acknowledgedBy?: UserLite | null;
 }
 
-interface Item {
+interface LineItem {
+  id: number;
+  description: string;
+  category?: string | null;
+  quantity: number | string;
+  amount: number | string;
+  status: string;
+}
+
+interface Requisition {
   id: number;
   title: string;
   amount?: number | string | null;
-  requested_by: number;
+  requested_by: UserReference;
   requestedBy?: UserLite | null;
   approvedBy?: UserLite | null;
   created_at?: string;
+  items: LineItem[];
 }
 
 type BatchPrintPageProps = PageProps & {
   batch: Batch | null;
-  requisitions: Item[];
+  requisitions: Requisition[];
 };
 
 export default function BatchPrintPage() {
   const { batch, requisitions } = usePage<BatchPrintPageProps>().props;
-  const items = requisitions ?? [];
+  const rows = requisitions ?? [];
+  const lineItemCount = rows.reduce((count, requisition) => count + (requisition.items?.length ?? 0), 0);
   const title = batch?.batch_date
     ? `Batch Summary - ${new Date(batch.batch_date).toLocaleDateString()}`
     : "Today's Batch Summary";
@@ -114,25 +126,36 @@ export default function BatchPrintPage() {
               <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
                 <h2 className="text-sm font-medium text-gray-900 dark:text-gray-100">Items</h2>
                 <span className="text-xs text-gray-500">
-                  {items.length} item{items.length === 1 ? '' : 's'}
+                  {lineItemCount} line item{lineItemCount === 1 ? '' : 's'}
                 </span>
               </div>
-              {items.length === 0 ? (
+              {rows.length === 0 ? (
                 <div className="p-4 text-center text-sm text-gray-500">No items.</div>
               ) : (
                 <div className="divide-y divide-gray-200 dark:divide-gray-800">
-                  {items.map((r) => (
-                    <div key={r.id} className="px-4 py-3 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{r.title}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          Requested by {r.requestedBy?.name || `User #${r.requested_by}`}
-                        </p>
-                      </div>
-                      {r.amount != null && (
-                        <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                          {formatCurrencyMWK(r.amount)}
+                  {rows.map((requisition) => (
+                    <div key={requisition.id} className="px-4 py-3">
+                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{requisition.title}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Requested by {getRequesterLabel(requisition.requested_by, requisition.requestedBy)}
+                      </p>
+                      {requisition.items?.length ? (
+                        <div className="mt-2 space-y-1 pl-3">
+                          {requisition.items.map((item) => (
+                            <div key={item.id} className="flex items-center justify-between gap-3 text-sm">
+                              <span className="text-gray-700 dark:text-gray-300">
+                                {item.description} · Qty {item.quantity} · {item.status.replace('_', ' ')}
+                              </span>
+                              <span className="font-medium text-gray-900 dark:text-gray-100">
+                                {formatCurrencyMWK(item.amount)}
+                              </span>
+                            </div>
+                          ))}
                         </div>
+                      ) : (
+                        <p className="mt-2 pl-3 text-xs text-gray-500">
+                          No line items recorded · Request total {formatCurrencyMWK(requisition.amount ?? 0)}
+                        </p>
                       )}
                     </div>
                   ))}

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Pagination } from '@/Components/ui/Pagination';
 import PageHeader from '@/Components/ui/page-header';
+import { safeRoute } from '@/utils/route';
 import EmptyState from '@/Components/ui/empty-state';
 import IconMapper from '@/Components/IconMapper';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog';
@@ -45,6 +46,8 @@ interface PatternsIndexData {
   weekdays?: string[];
   filters?: PatternServerFilters;
   canManageSetup?: boolean;
+  /** Which system builds the roster. Once it is the planner, guard posts and relief live there. */
+  rosterEngine?: 'legacy' | 'planner';
 }
 
 type PatternsPageProps = PageProps & PatternsIndexData;
@@ -84,6 +87,7 @@ export default function Patterns() {
     zones = [],
     filters = {},
     canManageSetup = false,
+    rosterEngine = 'legacy',
     flash,
   } = usePage<PatternsPageProps>().props;
 
@@ -189,6 +193,14 @@ export default function Patterns() {
           <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800 dark:border-green-900/40 dark:bg-green-950/30 dark:text-green-300">
             <IconMapper name="CircleCheck" size={16} />
             {flashSuccess}
+          </div>
+        )}
+
+        {rosterEngine === 'planner' && (
+          <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200">
+            The Roster Planner now builds the roster, so guard posts, off days and relief are managed there and cannot be changed on this page.
+            Shift times below can still be edited.{' '}
+            <a href={safeRoute('control-room.roster.planner.index')} className="font-medium underline">Open the Roster Planner</a>
           </div>
         )}
 

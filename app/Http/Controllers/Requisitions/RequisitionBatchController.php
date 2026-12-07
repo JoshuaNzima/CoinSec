@@ -123,8 +123,8 @@ class RequisitionBatchController extends Controller
         abort_unless($user->hasAnyRole(['admin', 'super_admin']), 403);
 
         $data = $request->validate([
-            'requisition_ids' => ['required', 'array', 'min:1'],
-            'requisition_ids.*' => ['integer'],
+            'item_ids' => ['required', 'array', 'min:1'],
+            'item_ids.*' => ['integer', 'distinct'],
         ]);
 
         if ($batch->status !== 'acknowledged') {
@@ -133,26 +133,42 @@ class RequisitionBatchController extends Controller
             ]);
         }
 
-        $selectedIds = array_values($data['requisition_ids']);
-        $count = Requisition::where('batch_id', $batch->id)
+        $selectedIds = array_values($data['item_ids']);
+        $items = RequisitionItem::query()
+            ->with('requisition')
             ->whereIn('id', $selectedIds)
-            ->count();
+            ->whereHas('requisition', fn ($query) => $query->where('batch_id', $batch->id))
+            ->get();
 
-        if ($count !== count($selectedIds)) {
+        if ($items->count() !== count($selectedIds)) {
             throw ValidationException::withMessages([
-                'requisition_ids' => 'One or more selected requisitions are not part of this batch.',
+                'item_ids' => 'One or more selected items are not part of this batch.',
             ]);
         }
 
-        Requisition::where('batch_id', $batch->id)
-            ->whereIn('id', $selectedIds)
-            ->where('status', 'pending_funding')
-            ->update([
-                'status' => 'pending_disbursement',
+        if ($items->contains(fn (RequisitionItem $item) => !in_array($item->status, ['pending', 'approved'], true))) {
+            throw ValidationException::withMessages([
+                'item_ids' => 'Only unfunded items in this batch can be funded.',
             ]);
+        }
+
+        DB::transaction(function () use ($items, $user) {
+            foreach ($items as $item) {
+                if ($item->status === 'pending') {
+                    $item->approved_by = $item->requisition->approved_by ?? $user->id;
+                    $item->approved_at = $item->requisition->updated_at ?? now();
+                }
+                $item->status = 'funded';
+                $item->save();
+            }
+
+            foreach ($items->pluck('requisition')->unique('id') as $requisition) {
+                $requisition->syncStatusFromItems();
+            }
+        });
 
         if ($request->wantsJson()) {
-            return $this->successResponse(['batch_id' => $batch->id], 'Batch funded successfully.');
+            return $this->successResponse(['batch_id' => $batch->id, 'funded_item_ids' => $selectedIds], 'Items funded successfully.');
         }
 
         return back();
@@ -179,7 +195,7 @@ class RequisitionBatchController extends Controller
                 ]);
             }
 
-            $requisitions = Requisition::with(['requestedBy:id,name', 'approvedBy:id,name'])
+            $requisitions = Requisition::with(['requestedBy:id,name', 'approvedBy:id,name', 'items.approvedBy:id,name', 'items.disbursedBy:id,name'])
                 ->where('batch_id', $batch->id)
                 ->orderBy('created_at')
                 ->get();
@@ -212,8 +228,8 @@ class RequisitionBatchController extends Controller
         abort_unless($user->hasAnyRole(['admin', 'super_admin']), 403);
 
         $data = $request->validate([
-            'requisition_ids' => ['nullable', 'array', 'min:1'],
-            'requisition_ids.*' => ['integer', 'distinct'],
+            'item_ids' => ['nullable', 'array'],
+            'item_ids.*' => ['integer', 'distinct'],
         ]);
 
         $today = Carbon::today();
@@ -224,62 +240,34 @@ class RequisitionBatchController extends Controller
             ->first();
 
         if ($batch) {
-            $allIds = Requisition::where('batch_id', $batch->id)->pluck('id')->all();
-            $selectedIds = array_values($data['requisition_ids'] ?? $allIds);
+            $batchItems = RequisitionItem::query()
+                ->with('requisition')
+                ->whereHas('requisition', fn ($query) => $query->where('batch_id', $batch->id))
+                ->get();
+            $eligibleItems = $batchItems->whereIn('status', ['pending', 'approved'])->keyBy('id');
+            $selectedIds = array_values($data['item_ids'] ?? $eligibleItems->keys()->all());
 
-            if ($data['requisition_ids'] !== null) {
-                $count = Requisition::where('batch_id', $batch->id)
-                    ->whereIn('id', $selectedIds)
-                    ->count();
-
-                if ($count !== count($selectedIds)) {
-                    throw ValidationException::withMessages([
-                        'requisition_ids' => 'One or more selected requisitions are not part of today\'s batch.',
-                    ]);
-                }
+            if (count(array_diff($selectedIds, $eligibleItems->keys()->all())) > 0) {
+                throw ValidationException::withMessages([
+                    'item_ids' => 'One or more selected items are not available in today\'s batch.',
+                ]);
             }
 
-            DB::transaction(function () use ($batch, $user, $selectedIds) {
-                // Update selected requisitions to pending_disbursement
-                Requisition::where('batch_id', $batch->id)
-                    ->whereIn('id', $selectedIds)
-                    ->update([
-                        'status' => 'pending_disbursement',
-                    ]);
-
-                // Update unselected requisitions to pending_funding
-                Requisition::where('batch_id', $batch->id)
-                    ->whereNotIn('id', $selectedIds)
-                    ->where('status', 'pending_disbursement')
-                    ->update([
-                        'status' => 'pending_funding',
-                    ]);
-
-                // Also update inline items - approved items become funded (for unselected)
-                // or stay approved (for selected, ready for disbursement)
-                foreach ($selectedIds as $reqId) {
-                    // For selected requisitions: approved items remain approved
-                    RequisitionItem::where('requisition_id', $reqId)
-                        ->where('status', 'pending')
-                        ->update([
-                            'status' => 'approved',
-                            'approved_by' => $user->id,
-                            'approved_at' => now(),
-                        ]);
+            DB::transaction(function () use ($batch, $user, $batchItems, $eligibleItems, $selectedIds) {
+                foreach ($batchItems->where('status', 'pending') as $item) {
+                    $item->status = 'approved';
+                    $item->approved_by = $item->requisition->approved_by ?? $user->id;
+                    $item->approved_at = $item->requisition->updated_at ?? now();
+                    $item->save();
                 }
 
-                // For unselected requisitions: approved items become funded
-                $unselectedIds = array_diff(
-                    Requisition::where('batch_id', $batch->id)->pluck('id')->all(),
-                    $selectedIds
-                );
+                foreach ($eligibleItems->only($selectedIds) as $item) {
+                    $item->status = 'funded';
+                    $item->save();
+                }
 
-                foreach ($unselectedIds as $reqId) {
-                    RequisitionItem::where('requisition_id', $reqId)
-                        ->where('status', 'approved')
-                        ->update([
-                            'status' => 'funded',
-                        ]);
+                foreach ($batchItems->pluck('requisition')->unique('id') as $requisition) {
+                    $requisition->syncStatusFromItems();
                 }
 
                 $batch->status = 'acknowledged';
@@ -307,10 +295,10 @@ class RequisitionBatchController extends Controller
             return $this->errorResponse('No batch compiled today.', 404);
         }
 
-        $rows = Requisition::with(['requestedBy:id,name','approvedBy:id,name'])
+        $rows = Requisition::with(['requestedBy:id,name','approvedBy:id,name','items'])
             ->where('batch_id', $batch->id)
             ->orderBy('created_at')
-            ->get(['id','title','description','amount','requested_by','approved_by','created_at']);
+            ->get(['id','title','description','category','amount','status','requested_by','approved_by','created_at']);
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -322,16 +310,34 @@ class RequisitionBatchController extends Controller
             fputcsv($out, ['Batch Date', optional($batch->batch_date)->format('Y-m-d')]);
             fputcsv($out, ['Total Amount', (string) $batch->total_amount]);
             fputcsv($out, []);
-            fputcsv($out, ['ID','Title','Amount','Requested By','Approved By','Created At']);
+            fputcsv($out, ['Requisition ID','Title','Item ID','Item','Category','Quantity','Unit Price','Item Amount','Item Status','Requested By','Approved By','Created At']);
             foreach ($rows as $r) {
-                fputcsv($out, [
-                    $r->id,
-                    $r->title,
-                    (string) $r->amount,
-                    optional($r->requestedBy)->name ?: $r->requested_by,
-                    optional($r->approvedBy)->name ?: $r->approved_by,
-                    optional($r->created_at)?->format('Y-m-d H:i'),
-                ]);
+                if ($r->items->isEmpty()) {
+                    fputcsv($out, [
+                        $r->id, $r->title, '', $r->description, $r->category, 1, '', (string) $r->amount,
+                        $r->status, optional($r->requestedBy)->name ?: $r->requested_by,
+                        optional($r->approvedBy)->name ?: $r->approved_by,
+                        optional($r->created_at)?->format('Y-m-d H:i'),
+                    ]);
+                    continue;
+                }
+
+                foreach ($r->items as $item) {
+                    fputcsv($out, [
+                        $r->id,
+                        $r->title,
+                        $item->id,
+                        $item->description,
+                        $item->category,
+                        (string) $item->quantity,
+                        (string) $item->unit_price,
+                        (string) $item->amount,
+                        $item->status,
+                        optional($r->requestedBy)->name ?: $r->requested_by,
+                        optional($r->approvedBy)->name ?: $r->approved_by,
+                        optional($r->created_at)?->format('Y-m-d H:i'),
+                    ]);
+                }
             }
             fclose($out);
         };
@@ -366,7 +372,7 @@ class RequisitionBatchController extends Controller
     private function renderBatchPrint(?RequisitionBatch $batch): Response
     {
         $requisitions = $batch
-            ? Requisition::with(['requestedBy:id,name', 'approvedBy:id,name'])
+            ? Requisition::with(['requestedBy:id,name', 'approvedBy:id,name', 'items'])
                 ->where('batch_id', $batch->id)
                 ->orderBy('created_at')
                 ->get()
@@ -403,11 +409,11 @@ class RequisitionBatchController extends Controller
 
         // Add funding stats to each batch
         $batches->getCollection()->transform(function ($batch) {
-            $stats = Requisition::where('batch_id', $batch->id)
+            $stats = RequisitionItem::whereHas('requisition', fn ($query) => $query->where('batch_id', $batch->id))
                 ->selectRaw("
-                    SUM(CASE WHEN status = 'disbursed' THEN 1 ELSE 0 END) as funded_count,
-                    SUM(CASE WHEN status = 'pending_funding' THEN 1 ELSE 0 END) as pending_funding_count,
-                    SUM(CASE WHEN status = 'pending_disbursement' THEN 1 ELSE 0 END) as pending_disbursement_count
+                    SUM(CASE WHEN status = 'funded' THEN 1 ELSE 0 END) as funded_count,
+                    SUM(CASE WHEN status IN ('pending', 'approved') THEN 1 ELSE 0 END) as pending_funding_count,
+                    SUM(CASE WHEN status = 'funded' THEN 1 ELSE 0 END) as pending_disbursement_count
                 ")
                 ->first();
 
@@ -427,7 +433,7 @@ class RequisitionBatchController extends Controller
         abort_unless($user->hasAnyRole(['admin', 'super_admin', 'asset_manager', 'assets_manager']), 403);
 
         $batch->load(['compiledBy:id,name', 'acknowledgedBy:id,name']);
-        $requisitions = Requisition::with(['requestedBy:id,name', 'approvedBy:id,name'])
+        $requisitions = Requisition::with(['requestedBy:id,name', 'approvedBy:id,name', 'items.approvedBy:id,name', 'items.disbursedBy:id,name'])
             ->where('batch_id', $batch->id)
             ->orderBy('created_at')
             ->get();
@@ -443,10 +449,10 @@ class RequisitionBatchController extends Controller
         $user = $request->user();
         abort_unless($user->hasAnyRole(['admin', 'super_admin', 'asset_manager', 'assets_manager']), 403);
 
-        $rows = Requisition::with(['requestedBy:id,name','approvedBy:id,name'])
+        $rows = Requisition::with(['requestedBy:id,name','approvedBy:id,name','items'])
             ->where('batch_id', $batch->id)
             ->orderBy('created_at')
-            ->get(['id','title','description','amount','requested_by','approved_by','created_at']);
+            ->get(['id','title','description','category','amount','status','requested_by','approved_by','created_at']);
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -458,16 +464,34 @@ class RequisitionBatchController extends Controller
             fputcsv($out, ['Batch Date', optional($batch->batch_date)->format('Y-m-d')]);
             fputcsv($out, ['Total Amount', (string) $batch->total_amount]);
             fputcsv($out, []);
-            fputcsv($out, ['ID','Title','Amount','Requested By','Approved By','Created At']);
+            fputcsv($out, ['Requisition ID','Title','Item ID','Item','Category','Quantity','Unit Price','Item Amount','Item Status','Requested By','Approved By','Created At']);
             foreach ($rows as $r) {
-                fputcsv($out, [
-                    $r->id,
-                    $r->title,
-                    (string) $r->amount,
-                    optional($r->requestedBy)->name ?: $r->requested_by,
-                    optional($r->approvedBy)->name ?: $r->approved_by,
-                    optional($r->created_at)?->format('Y-m-d H:i'),
-                ]);
+                if ($r->items->isEmpty()) {
+                    fputcsv($out, [
+                        $r->id, $r->title, '', $r->description, $r->category, 1, '', (string) $r->amount,
+                        $r->status, optional($r->requestedBy)->name ?: $r->requested_by,
+                        optional($r->approvedBy)->name ?: $r->approved_by,
+                        optional($r->created_at)?->format('Y-m-d H:i'),
+                    ]);
+                    continue;
+                }
+
+                foreach ($r->items as $item) {
+                    fputcsv($out, [
+                        $r->id,
+                        $r->title,
+                        $item->id,
+                        $item->description,
+                        $item->category,
+                        (string) $item->quantity,
+                        (string) $item->unit_price,
+                        (string) $item->amount,
+                        $item->status,
+                        optional($r->requestedBy)->name ?: $r->requested_by,
+                        optional($r->approvedBy)->name ?: $r->approved_by,
+                        optional($r->created_at)?->format('Y-m-d H:i'),
+                    ]);
+                }
             }
             fclose($out);
         };

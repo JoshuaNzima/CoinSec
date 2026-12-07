@@ -52,6 +52,7 @@ class ApprovalController extends Controller
             'requisitionsExpired' => $requisitionsExpired,
             'selectedTab' => request()->input('tab', 'requisitions'),
             'reqFilter' => $reqFilter,
+            'canManageRequisitionBatches' => $user->hasAnyRole(['admin', 'super_admin']),
         ]);
     }
 

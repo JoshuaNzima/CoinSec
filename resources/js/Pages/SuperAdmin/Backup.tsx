@@ -5,6 +5,8 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { PageContainer } from '@/Components/ui/page-container';
 import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface Props {
   auth?: any;
@@ -46,8 +48,8 @@ const Backup: React.FC<Props> = ({ auth }) => {
     load();
   }, [load]);
 
-  const runBackup = () => {
-    if (!confirm('Start a new backup now? This may take a while.')) return;
+  const runBackup = async () => {
+    if (!await showConfirm('Start a new backup now? This may take a while.')) return;
 
     const url = safeRoute('superadmin.backup.run');
     if (!url) return;

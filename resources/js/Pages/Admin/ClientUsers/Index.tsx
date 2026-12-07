@@ -10,6 +10,8 @@ import EmptyState from '@/Components/ui/empty-state';
 import Modal from '@/Components/Modal';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
+import { showAlert, showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 interface ClientUser {
@@ -104,7 +106,7 @@ export default function ClientUsersIndex({ users, filters, clients, clientsWitho
     const newStatus = user.status === 'active' ? 'inactive' : 'active';
     const actionText = newStatus === 'active' ? 'activate' : 'deactivate';
 
-    if (!confirm(`Are you sure you want to ${actionText} "${user.name}"?`)) return;
+    if (!await showConfirm(`Are you sure you want to ${actionText} "${user.name}"?`)) return;
 
     setLoadingId(user.id);
     try {
@@ -122,17 +124,17 @@ export default function ClientUsersIndex({ users, filters, clients, clientsWitho
       if (data.success) {
         router.reload({ only: ['users'] });
       } else {
-        alert(data.message || 'Failed to update status.');
+        await showAlert(data.message || 'Failed to update status.');
       }
     } catch (e) {
-      alert('Failed to update status.');
+      await showAlert('Failed to update status.');
     } finally {
       setLoadingId(null);
     }
   };
 
   const sendResetLink = async (user: ClientUser) => {
-    if (!confirm(`Send password reset email to "${user.name}" at ${user.email}?`)) return;
+    if (!await showConfirm(`Send password reset email to "${user.name}" at ${user.email}?`)) return;
 
     setLoadingId(user.id);
     try {
@@ -147,19 +149,19 @@ export default function ClientUsersIndex({ users, filters, clients, clientsWitho
 
       const data = await response.json();
       if (data.success) {
-        alert(data.message);
+        await showAlert(data.message);
       } else {
-        alert(data.message || 'Failed to send reset email.');
+        await showAlert(data.message || 'Failed to send reset email.');
       }
     } catch (e) {
-      alert('Failed to send reset email.');
+      await showAlert('Failed to send reset email.');
     } finally {
       setLoadingId(null);
     }
   };
 
   const deleteUser = async (user: ClientUser) => {
-    if (!confirm(`Are you sure you want to delete "${user.name}"? This action cannot be undone.`)) return;
+    if (!await showConfirm(`Are you sure you want to delete "${user.name}"? This action cannot be undone.`)) return;
 
     setLoadingId(user.id);
     try {
@@ -175,10 +177,10 @@ export default function ClientUsersIndex({ users, filters, clients, clientsWitho
       if (data.success) {
         router.reload({ only: ['users', 'clientsWithoutUsers'] });
       } else {
-        alert(data.message || 'Failed to delete user.');
+        await showAlert(data.message || 'Failed to delete user.');
       }
     } catch (e) {
-      alert('Failed to delete user.');
+      await showAlert('Failed to delete user.');
     } finally {
       setLoadingId(null);
     }

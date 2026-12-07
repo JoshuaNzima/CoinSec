@@ -40,7 +40,7 @@ export default function AssetSettings({ auth, settings }: Props) {
   return (
     <AuthenticatedLayout header="Asset Settings" user={auth.user}>
       <Head title="Asset Settings" />
-      <PageContainer className="mx-auto max-w-3xl">
+      <PageContainer>
         <PageHeader
           title="Asset Settings"
           description="Configure asset tagging, service intervals and checkout controls."
@@ -48,7 +48,7 @@ export default function AssetSettings({ auth, settings }: Props) {
         {/* Push Notifications */}
         <PushNotificationSettings />
 
-        <form onSubmit={onSubmit} className="space-y-4 sm:space-y-6">
+        <form onSubmit={onSubmit} className="mx-auto w-full max-w-3xl space-y-4 sm:space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Asset identification and service</CardTitle>

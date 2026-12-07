@@ -7,6 +7,8 @@ import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 interface SafetyGuard {
@@ -102,8 +104,8 @@ export default function HRSafety() {
     router.get(safeRoute('hr.safety.index'), base, { preserveState: true, replace: true, preserveScroll: true });
   };
 
-  const resolveIncident = (inc: SafetyIncident) => {
-    if (!confirm('Resolve this incident?')) return;
+  const resolveIncident = async (inc: SafetyIncident) => {
+    if (!await showConfirm('Resolve this incident?')) return;
     router.post(safeRoute('hr.safety.incidents.resolve', { incident: inc.id }), {}, { preserveScroll: true });
   };
 

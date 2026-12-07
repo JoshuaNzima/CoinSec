@@ -17,6 +17,8 @@ import { StatCard } from '@/Components/ui/StatCard';
 import { PageContainer, StatGrid } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
+import { showAlert, showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 // Client Card Component
@@ -409,7 +411,7 @@ export default function ClientsIndex({
       setViewingClient(data);
     } catch (e) {
       console.error('Failed to load client for viewing', e);
-      alert('Failed to load client details. Please try again.');
+      await showAlert('Failed to load client details. Please try again.');
     } finally {
       setLoadingClientId(null);
     }
@@ -429,14 +431,14 @@ export default function ClientsIndex({
       setEditingClient(data);
     } catch (e) {
       console.error('Failed to load client', e);
-      alert('Failed to load client details. Please try again.');
+      await showAlert('Failed to load client details. Please try again.');
     } finally {
       setLoadingClientId(null);
     }
   };
 
   const deleteClient = async (client: Client) => {
-    if (!confirm('Are you sure you want to delete this client?')) return;
+    if (!await showConfirm('Are you sure you want to delete this client?')) return;
     try {
       await axios.delete(safeRoute('admin.clients.destroy', { client: client.id }), {
         headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -444,7 +446,7 @@ export default function ClientsIndex({
       router.reload({ only: ['clients'] });
     } catch (e: unknown) {
       const msg = axios.isAxiosError<{ message?: string }>(e) ? e.response?.data?.message : undefined;
-      alert(msg || 'Failed to delete client.');
+      await showAlert(msg || 'Failed to delete client.');
     }
   };
 
@@ -456,7 +458,7 @@ export default function ClientsIndex({
         ? `Deactivate "${client.name}"?\n\nThis will:\n- Set the client status to inactive\n- Deactivate all client sites\n- Preserve all historical data\n\nThe client can be reactivated at any time.`
         : `Activate "${client.name}"? This will restore the client and their sites to active status.`;
 
-    if (!confirm(confirmMessage)) return;
+    if (!await showConfirm(confirmMessage)) return;
 
     try {
       await axios.post(
@@ -471,7 +473,7 @@ export default function ClientsIndex({
       router.reload({ only: ['clients'] });
     } catch (e: unknown) {
       const msg = axios.isAxiosError<{ message?: string }>(e) ? e.response?.data?.message : undefined;
-      alert(msg || `Failed to ${actionText} client.`);
+      await showAlert(msg || `Failed to ${actionText} client.`);
     }
   };
 

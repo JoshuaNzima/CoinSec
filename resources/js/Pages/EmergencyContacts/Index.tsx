@@ -23,6 +23,8 @@ import {
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 interface Contact {
   id: number;
@@ -293,8 +295,8 @@ export default function EmergencyContactsIndex({ contacts, typeOptions, auth, sh
                                         <Pencil className="h-4 w-4" />
                                       </button>
                                       <button
-                                        onClick={() => {
-                                          if (confirm('Delete this contact?')) {
+                                        onClick={async () => {
+                                          if (await showConfirm('Delete this contact?')) {
                                             router.delete(safeRoute('emergency-contacts.destroy', contact.id));
                                           }
                                         }}

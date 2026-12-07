@@ -4,7 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { format, parseISO } from 'date-fns';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import TrainingPageHeader from '@/Components/Training/TrainingPageHeader';
 import type { PageProps as SharedPageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 
@@ -48,13 +48,13 @@ const isRefresherOutcome = (value: string): value is 'passed' | 'failed' | 'prom
   value === 'passed' || value === 'failed' || value === 'promoted' || value === 'dismissed';
 
 const statusColors: Record<string, string> = {
-  active: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+  active: 'bg-coin-100 text-coin-800 dark:bg-coin-900/30 dark:text-coin-400',
   inactive: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
   suspended: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
   terminated: 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400',
   in_progress: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
   completed: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400',
-  passed: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+  passed: 'bg-coin-100 text-coin-800 dark:bg-coin-900/30 dark:text-coin-400',
   failed: 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400',
   dismissed: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
   promoted: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
@@ -119,43 +119,29 @@ export default function TrainerGuardShow() {
     <AuthenticatedLayout header={`${guard.name} - Guard Details`} user={auth.user}>
       <Head title={`${guard.name} - Guard Details`} />
       <PageContainer>
-        <PageHeader title={`${guard.name} - Guard Details`} />
-      <div className="p-4 md:p-6 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center gap-2 mb-2">
+        <TrainingPageHeader
+          title={guard.name}
+          description={`Guard details · ${guard.employee_id}`}
+          actions={
             <a
               href={safeRoute('training.trainer-guards.index')}
-              className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400"
+              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
             >
-              ← Back to Refresher Guards
+              <IconMapper name="ArrowLeft" size={16} />
+              Refresher guards
             </a>
-          </div>
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div className="flex items-center gap-4">
-              <div className="h-16 w-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                <span className="text-2xl font-bold text-red-700 dark:text-red-400">
-                  {guard.name.charAt(0).toUpperCase()}
-                </span>
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{guard.name}</h2>
-                <div className="flex items-center gap-3 mt-1">
-                  <span className="text-sm text-gray-600 dark:text-gray-400">{guard.employee_id}</span>
-                  <span
-                    className={`px-2 py-1 text-xs font-medium rounded-full ${statusColors[guard.status] || statusColors.inactive}`}
-                  >
-                    {guard.status}
-                  </span>
-                  {guard.grade && (
-                    <span className="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
-                      {guard.grade.code}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          }
+        />
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusColors[guard.status] || statusColors.inactive}`}>
+            {guard.status}
+          </span>
+          {guard.grade && (
+            <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
+              {guard.grade.code}
+            </span>
+          )}
         </div>
 
         {/* Contact & Assignment Info */}
@@ -262,7 +248,7 @@ export default function TrainerGuardShow() {
                         {record.status === 'completed' && (
                           <button
                             onClick={() => openEvaluateModal(record)}
-                            className="px-3 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-lg text-sm font-medium hover:bg-emerald-200"
+                            className="px-3 py-1 bg-coin-100 text-coin-700 dark:bg-coin-900/30 dark:text-coin-400 rounded-lg text-sm font-medium hover:bg-coin-200"
                           >
                             Evaluate
                           </button>
@@ -473,7 +459,7 @@ function EvaluateModal({ record, onClose, onSubmit, loading }: EvaluateModalProp
               className={`flex-1 px-4 py-2 text-white rounded-lg disabled:opacity-50 ${
                 status === 'dismissed' || status === 'failed'
                   ? 'bg-rose-600 hover:bg-rose-700'
-                  : 'bg-emerald-600 hover:bg-emerald-700'
+                  : 'bg-coin-600 hover:bg-coin-700'
               }`}
             >
               {loading ? 'Saving...' : 'Submit Evaluation'}

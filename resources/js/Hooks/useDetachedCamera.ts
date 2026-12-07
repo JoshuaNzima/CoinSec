@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { showAlert } from '@/Components/ui/dialog-service';
+
 
 interface DetachedWindow {
   window: Window;
@@ -16,7 +18,7 @@ export function useDetachedCamera() {
   }, [detachedWindows]);
 
   const detachCamera = useCallback(
-    (camera: { id: string | number; name?: string; stream_url?: string; status?: string | null }) => {
+    async (camera: { id: string | number; name?: string; stream_url?: string; status?: string | null }) => {
       // Check if already detached
       if (windowsRef.current.has(camera.id)) {
         const existing = windowsRef.current.get(camera.id);
@@ -38,7 +40,7 @@ export function useDetachedCamera() {
       );
 
       if (!popup) {
-        alert('Please allow popups to detach camera windows');
+        await showAlert('Please allow popups to detach camera windows');
         return;
       }
 

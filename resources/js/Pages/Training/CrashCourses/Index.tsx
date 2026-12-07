@@ -3,7 +3,7 @@ import { Head, usePage, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import IconMapper from '@/Components/IconMapper';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import TrainingPageHeader from '@/Components/Training/TrainingPageHeader';
 import { safeRoute } from '@/utils/route';
 
 
@@ -98,7 +98,7 @@ export default function CrashCoursesIndex() {
   };
 
   const statusColors: Record<string, string> = {
-    active: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+    active: 'bg-coin-100 text-coin-800 dark:bg-coin-900/30 dark:text-coin-400',
     inactive: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
   };
 
@@ -106,22 +106,20 @@ export default function CrashCoursesIndex() {
     <AuthenticatedLayout header="Crash Courses" user={auth.user}>
       <Head title="Crash Courses" />
       <PageContainer>
-        <PageHeader title={"Crash Courses"} />
-      <div className="p-4 md:p-6 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Crash Courses</h2>
-            <p className="text-gray-600 dark:text-gray-400">Quick intensive training courses for trainees</p>
-          </div>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-          >
-            <IconMapper name="Plus" className="h-4 w-4" />
-            Add Course
-          </button>
-        </div>
+        <TrainingPageHeader
+          title="Crash courses"
+          description="Manage short, intensive training courses for trainees."
+          actions={
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-coin-700 px-4 py-2 text-sm font-medium text-white hover:bg-coin-800"
+            >
+              <IconMapper name="Plus" className="h-4 w-4" />
+              Add course
+            </button>
+          }
+        />
+      <div className="space-y-6">
 
         {/* Courses Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -155,7 +153,7 @@ export default function CrashCoursesIndex() {
               <div className="flex gap-2">
                 <a
                   href={safeRoute('training.crash-courses.show', course.id)}
-                  className="flex-1 text-center px-3 py-2 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-sm font-medium"
+                  className="flex-1 rounded-lg bg-coin-50 px-3 py-2 text-center text-sm font-medium text-coin-800 hover:bg-coin-100 dark:bg-coin-900/30 dark:text-coin-200 dark:hover:bg-coin-900/50"
                 >
                   View
                 </a>
@@ -190,7 +188,7 @@ export default function CrashCoursesIndex() {
                 href={safeRoute('training.crash-courses.index', { page })}
                 className={`px-3 py-1 rounded-lg text-sm font-medium ${
                   page === courses.current_page
-                    ? 'bg-red-600 text-white'
+                    ? 'bg-coin-700 text-white'
                     : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
                 }`}
               >
@@ -259,7 +257,7 @@ export default function CrashCoursesIndex() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-coin-700 px-4 py-2 text-white hover:bg-coin-800 disabled:opacity-50"
                 >
                   {loading ? 'Creating...' : 'Create'}
                 </button>
@@ -300,7 +298,7 @@ export default function CrashCoursesIndex() {
                         type="checkbox"
                         checked={selectedTrainees.includes(trainee.id)}
                         onChange={() => toggleTrainee(trainee.id)}
-                        className="h-4 w-4 rounded border-gray-300 dark:border-gray-700 text-red-600"
+                        className="h-4 w-4 rounded border-gray-300 text-coin-700 dark:border-gray-700"
                       />
                       <span className="text-sm text-gray-900 dark:text-gray-100">{trainee.name}</span>
                       <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">{trainee.status}</span>
@@ -318,7 +316,7 @@ export default function CrashCoursesIndex() {
                 <button
                   type="submit"
                   disabled={loading || selectedTrainees.length === 0}
-                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-coin-700 px-4 py-2 text-white hover:bg-coin-800 disabled:opacity-50"
                 >
                   {loading ? 'Enrolling...' : `Enroll ${selectedTrainees.length}`}
                 </button>

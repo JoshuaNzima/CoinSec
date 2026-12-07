@@ -7,9 +7,11 @@ import IconMapper from '@/Components/IconMapper';
 import EmptyState from '@/Components/ui/empty-state';
 import Modal from '@/Components/Modal';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import TrainingPageHeader from '@/Components/Training/TrainingPageHeader';
 import type { PageProps as SharedPageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
+import { showConfirm } from '@/Components/ui/dialog-service';
+
 
 
 type RegimenGoal = {
@@ -90,8 +92,8 @@ export default function RegimensIndex() {
     );
   };
 
-  const destroyRegimen = (r: Regimen) => {
-    if (!confirm('Remove this regimen?')) return;
+  const destroyRegimen = async (r: Regimen) => {
+    if (!await showConfirm('Remove this regimen?')) return;
     router.delete(route('training.regimens.destroy', { regimen: r.id }), {
       preserveScroll: true,
       onSuccess: () => {
@@ -105,23 +107,17 @@ export default function RegimensIndex() {
     <AuthenticatedLayout header="Regimens" user={auth.user}>
       <Head title="Regimens" />
       <PageContainer>
-        <PageHeader title={"Regimens"} />
-
       <div className="space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">Training Regimens</h1>
-            <p className="text-gray-600 dark:text-gray-300 mt-1">
-              Build regimens and goals for standard and rapid response tracks.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+        <TrainingPageHeader
+          title="Training regimens"
+          description="Build regimens and goals for standard and rapid response tracks."
+          actions={
             <Button onClick={() => setShowCreate(true)}>
               <IconMapper name="Plus" size={18} className="mr-2" />
-              Add Regimen
+              Add regimen
             </Button>
-          </div>
-        </div>
+          }
+        />
 
         <Card>
           <CardContent className="p-4">
@@ -305,8 +301,8 @@ function RegimenModal({
     });
   };
 
-  const destroyGoal = (goal: RegimenGoal) => {
-    if (!confirm('Remove this goal?')) return;
+  const destroyGoal = async (goal: RegimenGoal) => {
+    if (!await showConfirm('Remove this goal?')) return;
     router.delete(route('training.regimens.goals.destroy', { goal: goal.id }), {
       preserveScroll: true,
       onSuccess: () => router.reload({ only: ['regimens'] }),

@@ -13,6 +13,8 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use App\Services\CsvImportService;
 use Inertia\Inertia;
 
 class TraineeController extends Controller
@@ -65,9 +67,18 @@ class TraineeController extends Controller
 
         $zones = Zone::orderBy('name')->get(['id', 'name']);
         $clients = Client::orderBy('name')->get(['id', 'name']);
+        $stats = [
+            'total' => Trainee::count(),
+            'in_training' => Trainee::where('status', 'in_training')->count(),
+            'pending_assignment' => Trainee::where('status', 'pending_assignment')->count(),
+            'pending_review' => Trainee::where('status', 'pending_review')->count(),
+            'standard' => Trainee::where('training_track', 'standard')->count(),
+            'rapid_response' => Trainee::where('training_track', 'rapid_response')->count(),
+        ];
 
         return Inertia::render('Training/Trainees/Index', [
             'trainees' => $trainees,
+            'stats' => $stats,
             'filters' => $request->only(['q', 'status', 'track', 'per_page']),
             'trainers' => $trainers,
             'regimens' => $regimens,
@@ -140,6 +151,171 @@ class TraineeController extends Controller
         $trainee->save();
 
         return back()->withSuccess('Trainee created.');
+    }
+
+    public function importTemplate(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        return response()->streamDownload(static function (): void {
+            $stream = fopen('php://output', 'w');
+            if ($stream === false) {
+                throw new \RuntimeException('Unable to create the trainee CSV template.');
+            }
+
+            if (fputcsv($stream, ['name', 'phone', 'training_track', 'training_days', 'regimen_id', 'primary_trainer_id']) === false) {
+                fclose($stream);
+                throw new \RuntimeException('Unable to write the trainee CSV template.');
+            }
+            fclose($stream);
+        }, 'trainee-import-template.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    public function import(Request $request, CsvImportService $csvImporter)
+    {
+        $requestData = $request->validate([
+            'file' => ['required', 'file', 'extensions:csv,txt', 'max:2048'],
+            'default_trainer_id' => ['nullable', 'integer', 'exists:users,id'],
+            'default_regimen_id' => ['nullable', 'integer', 'exists:training_regimens,id'],
+        ]);
+        $records = $csvImporter->read($requestData['file'], ['name'], [
+            'name', 'phone', 'training_track', 'training_days', 'regimen_id', 'primary_trainer_id',
+        ]);
+        $actor = $request->user();
+        $defaultTrainerId = $requestData['default_trainer_id'] ?? ($actor?->hasRole('trainer') ? $actor->id : null);
+        $regimenIds = array_values(array_unique(array_filter(array_merge(
+            [$requestData['default_regimen_id'] ?? null],
+            array_column(array_column($records, 'values'), 'regimen_id'),
+        ))));
+        $regimensById = Regimen::whereIn('id', $regimenIds)->get(['id', 'track'])->keyBy('id');
+
+        $errors = [];
+        $rows = [];
+        foreach ($records as $record) {
+            $values = $record['values'];
+            $trainerId = ($values['primary_trainer_id'] ?? '') !== ''
+                ? $values['primary_trainer_id']
+                : $defaultTrainerId;
+            $regimenId = ($values['regimen_id'] ?? '') !== ''
+                ? $values['regimen_id']
+                : ($requestData['default_regimen_id'] ?? null);
+            $regimen = $regimenId ? $regimensById->get((int) $regimenId) : null;
+            $track = ($values['training_track'] ?? '') !== ''
+                ? $values['training_track']
+                : ($regimen?->track ?? 'standard');
+            $data = [
+                'name' => $values['name'] ?? null,
+                'phone' => ($values['phone'] ?? '') !== '' ? $values['phone'] : null,
+                'training_track' => $track,
+                'training_days' => ($values['training_days'] ?? '') !== '' ? $values['training_days'] : 5,
+                'regimen_id' => $regimenId,
+                'primary_trainer_id' => $trainerId,
+            ];
+            $validator = validator($data, [
+                'name' => ['required', 'string', 'max:255'],
+                'phone' => ['nullable', 'string', 'max:30'],
+                'training_track' => ['required', 'in:standard,rapid_response'],
+                'training_days' => ['required', 'integer', 'min:5', 'max:365'],
+                'regimen_id' => ['nullable', 'integer', 'exists:training_regimens,id'],
+                'primary_trainer_id' => ['required', 'integer', 'exists:users,id'],
+            ]);
+            if ($validator->fails()) {
+                foreach ($validator->errors()->all() as $message) {
+                    $errors[] = "Row {$record['line']}: {$message}";
+                }
+                continue;
+            }
+
+            $row = $validator->validated();
+            if ($row['regimen_id'] && $regimen && $regimen->track !== $row['training_track']) {
+                $errors[] = "Row {$record['line']}: the selected regimen must match the training track.";
+            }
+            $rows[] = ['line' => $record['line'], 'attributes' => $row];
+        }
+
+        $trainerIds = array_values(array_unique(array_column(array_column($rows, 'attributes'), 'primary_trainer_id')));
+        $eligibleTrainerIds = User::query()
+            ->whereIn('id', $trainerIds)
+            ->where('status', 'active')
+            ->whereHas('roles', fn ($query) => $query->whereIn('name', ['trainer', 'super_admin']))
+            ->pluck('id')
+            ->map(static fn ($id) => (int) $id)
+            ->all();
+        foreach ($rows as $row) {
+            if (!in_array((int) $row['attributes']['primary_trainer_id'], $eligibleTrainerIds, true)) {
+                $errors[] = "Row {$row['line']}: the selected primary trainer is not active or eligible.";
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages(['file' => implode(' ', $errors)]);
+        }
+
+        DB::transaction(function () use ($rows, $actor): void {
+            foreach ($rows as $row) {
+                $data = $row['attributes'];
+                $trainee = Trainee::create([
+                    'name' => $data['name'],
+                    'phone' => $data['phone'] ?? null,
+                    'training_track' => $data['training_track'],
+                    'training_days' => $data['training_days'],
+                    'regimen_id' => $data['regimen_id'] ?? null,
+                    'primary_trainer_id' => $data['primary_trainer_id'],
+                    'status' => 'in_training',
+                    'created_by' => $actor?->id,
+                ]);
+                $trainee->trainers()->attach($data['primary_trainer_id'], [
+                    'is_primary' => true,
+                    'assigned_by' => $actor?->id,
+                ]);
+            }
+        });
+
+        return back()->withSuccess(count($rows) . ' trainees imported.');
+    }
+
+    public function bulkAssignTrainer(Request $request)
+    {
+        $validated = $request->validate([
+            'trainee_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'trainee_ids.*' => ['required', 'integer', 'distinct', 'exists:training_trainees,id'],
+            'primary_trainer_id' => ['required', 'integer', 'exists:users,id'],
+        ]);
+        $trainer = User::query()
+            ->where('id', $validated['primary_trainer_id'])
+            ->where('status', 'active')
+            ->whereHas('roles', fn ($query) => $query->whereIn('name', ['trainer', 'super_admin']))
+            ->first();
+        if (!$trainer) {
+            throw ValidationException::withMessages([
+                'primary_trainer_id' => 'Select an active trainer.',
+            ]);
+        }
+
+        DB::transaction(function () use ($validated, $request, $trainer): void {
+            $trainees = Trainee::whereIn('id', $validated['trainee_ids'])->lockForUpdate()->get();
+            if ($trainees->count() !== count($validated['trainee_ids']) ||
+                $trainees->contains(fn (Trainee $trainee) => in_array($trainee->status, ['approved', 'rejected'], true))) {
+                throw ValidationException::withMessages([
+                    'trainee_ids' => 'Select only existing trainees who have not been approved or rejected.',
+                ]);
+            }
+
+            foreach ($trainees as $trainee) {
+                $trainee->trainers()->newPivotStatement()
+                    ->where('trainee_id', $trainee->id)
+                    ->update(['is_primary' => false]);
+                $trainee->trainers()->syncWithoutDetaching([
+                    $trainer->id => ['is_primary' => true, 'assigned_by' => $request->user()?->id],
+                ]);
+
+                $trainee->primary_trainer_id = $trainer->id;
+                if ($trainee->status === 'pending_assignment') {
+                    $trainee->status = 'in_training';
+                }
+                $trainee->save();
+            }
+        });
+
+        return back()->withSuccess(count($validated['trainee_ids']) . ' trainees assigned to ' . $trainer->name . '.');
     }
 
     public function showJson(Request $request, Trainee $trainee)

@@ -59,6 +59,17 @@ class ReliefStaffingService
             ->distinct()
             ->count('reliever_guard_id');
 
+        if (\App\Services\Roster\RosterEngine::isPlanner()) {
+            // Relief bundles are no longer maintained: the need is the planner's per-shift batches of
+            // six, and what is assigned is its active relief groups.
+            $requiredRelief = (int) app(\App\Services\Roster\SiteStaffingService::class)->reliefNeed()->sum('relievers_needed');
+            $assignedRelief = \App\Models\Roster\ReliefGroup::query()
+                ->where('is_active', true)
+                ->whereHas('reliever', fn ($query) => $query->where('guard_type', 'reliever')->where('status', 'active'))
+                ->distinct()
+                ->count('reliever_guard_id');
+        }
+
         return [
             'recommended_radius_m' => $radius,
             'geocoded_site_count' => $geocoded->count(),
