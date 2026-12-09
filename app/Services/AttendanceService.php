@@ -105,6 +105,9 @@ class AttendanceService
             'photo' => 'nullable|image|max:5120',
         ]);
 
+        $guard = Guard::findOrFail($validated['guard_id']);
+        $this->validateGuardCanAttend($guard);
+
         $attendance = Attendance::where('guard_id', $validated['guard_id'])
             ->whereDate('date', Carbon::today())
             ->whereNull('check_out_time')
@@ -163,10 +166,15 @@ class AttendanceService
 
         $successCount = 0;
         $errorCount = 0;
+        $activeGuardIds = Guard::query()
+            ->whereIn('id', $guardIds)
+            ->whereIn('status', Guard::ACTIVE_STATUSES)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->flip();
 
         foreach ($guardIds as $guardId) {
-            $guard = Guard::find($guardId);
-            if (!$guard || in_array($guard->status, ['dismissed', 'absconded'], true)) {
+            if (!$activeGuardIds->has((int) $guardId)) {
                 $errorCount++;
                 continue;
             }
@@ -230,8 +238,19 @@ class AttendanceService
 
         $successCount = 0;
         $errorCount = 0;
+        $activeGuardIds = Guard::query()
+            ->whereIn('id', $guardIds)
+            ->whereIn('status', Guard::ACTIVE_STATUSES)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->flip();
 
         foreach ($guardIds as $guardId) {
+            if (!$activeGuardIds->has((int) $guardId)) {
+                $errorCount++;
+                continue;
+            }
+
             $attendance = Attendance::where('guard_id', $guardId)
                 ->whereDate('date', Carbon::today())
                 ->whereNull('check_out_time')
@@ -315,20 +334,20 @@ class AttendanceService
     // -------------------------------------------------------------------
 
     /**
-     * Validate that a guard is not dismissed or absconded.
+     * Validate that a guard is in an active employment status.
      *
      * @throws \App\Exceptions\AttendanceException
      */
     private function validateGuardCanAttend(Guard $guard): void
     {
-        if (!in_array($guard->status, ['dismissed', 'absconded'], true)) {
+        if (in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
             return;
         }
 
         $message = match ($guard->status) {
             'dismissed' => 'This guard has been dismissed. Please contact HR at hr@coinsec.co.zw or visit the HR module to process a reinstatement before taking attendance.',
             'absconded' => 'This guard has been marked as absconded. Please contact HR at hr@coinsec.co.zw or visit the HR module to update their status before taking attendance.',
-            default => 'Cannot record attendance. Contact HR for assistance (hr@coinsec.co.zw).',
+            default => 'This guard is inactive. Reinstate the guard before taking attendance.',
         };
 
         throw \App\Exceptions\AttendanceException::validationError('guard_id', $message);

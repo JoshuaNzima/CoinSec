@@ -37,8 +37,12 @@ class AttendanceCatchUpController extends Controller
         $user = $request->user();
 
         $gaps = $ledger->gaps(Carbon::today()->subDays(self::LOOKBACK_DAYS), Carbon::yesterday());
-
-        $guards = Guard::query()->whereIn('id', array_unique(array_column($gaps, 'guard_id')))->get(['id', 'name', 'employee_id'])->keyBy('id');
+        $guards = Guard::query()
+            ->whereIn('id', array_unique(array_column($gaps, 'guard_id')))
+            ->whereIn('status', Guard::ACTIVE_STATUSES)
+            ->get(['id', 'name', 'employee_id'])
+            ->keyBy('id');
+        $gaps = array_values(array_filter($gaps, fn (array $gap) => $guards->has($gap['guard_id'])));
         $sites = ClientSite::query()->whereIn('id', array_filter(array_unique(array_column($gaps, 'site_id'))))->pluck('name', 'id');
 
         $entries = array_map(fn (array $gap): array => [
@@ -83,18 +87,33 @@ class AttendanceCatchUpController extends Controller
 
         $dates = array_column($data['entries'], 'date');
         $guardIds = array_values(array_unique(array_map('intval', array_column($data['entries'], 'guard_id'))));
+        $activeGuardIds = Guard::query()
+            ->whereIn('id', $guardIds)
+            ->whereIn('status', Guard::ACTIVE_STATUSES)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $activeGuardIdSet = array_fill_keys($activeGuardIds, true);
 
         // Trust the ledger, not the request: only days that really have no update can be caught up.
         $gapSites = [];
-        foreach ($ledger->gaps(Carbon::parse(min($dates)), Carbon::yesterday(), $guardIds) as $gap) {
-            $gapSites[$gap['guard_id'].'|'.$gap['date']] = $gap['site_id'];
+        if ($activeGuardIds !== []) {
+            foreach ($ledger->gaps(Carbon::parse(min($dates)), Carbon::yesterday(), $activeGuardIds) as $gap) {
+                $gapSites[$gap['guard_id'].'|'.$gap['date']] = $gap['site_id'];
+            }
         }
 
         $recorded = 0;
-        $skipped = ['no longer missing' => 0, 'outside the edit window' => 0];
+        $skipped = ['inactive guard' => 0, 'no longer missing' => 0, 'outside the edit window' => 0];
 
-        DB::transaction(function () use ($data, $gapSites, $window, $user, &$recorded, &$skipped): void {
+        DB::transaction(function () use ($data, $gapSites, $activeGuardIdSet, $window, $user, &$recorded, &$skipped): void {
             foreach ($data['entries'] as $entry) {
+                if (!isset($activeGuardIdSet[(int) $entry['guard_id']])) {
+                    $skipped['inactive guard']++;
+
+                    continue;
+                }
+
                 $key = (int) $entry['guard_id'].'|'.$entry['date'];
 
                 if (! array_key_exists($key, $gapSites)) {

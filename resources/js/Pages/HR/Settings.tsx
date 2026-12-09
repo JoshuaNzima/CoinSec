@@ -7,11 +7,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import { PageContainer } from '@/Components/ui/page-container';
 import { safeRoute } from '@/utils/route';
 import type { PageProps } from '@/types';
+import type { LeaveType } from '@/Pages/HR/Roster/types';
 
 type SettingsData = {
   probation_months: number | null;
-  annual_leave_days: number | null;
-  sick_leave_days: number | null;
+  leave_type_max_days: Record<LeaveType, number | null>;
   require_leave_reason: boolean;
   dashboard_window: '7d' | '30d' | '90d';
   employee_page_size: 10 | 20 | 50;
@@ -24,6 +24,16 @@ interface HRSettingsPageProps extends PageProps {
 
 const numberInputClass =
   'mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-coin-500 focus:outline-none focus:ring-2 focus:ring-coin-500/30 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100';
+
+const leaveTypeOptions: Array<{ value: LeaveType; label: string }> = [
+  { value: 'off_day', label: 'Off day' },
+  { value: 'sick_leave', label: 'Sick leave' },
+  { value: 'annual_leave', label: 'Annual leave' },
+  { value: 'unpaid_leave', label: 'Unpaid leave' },
+  { value: 'maternity_leave', label: 'Maternity leave' },
+  { value: 'paternity_leave', label: 'Paternity leave' },
+  { value: 'bereavement_leave', label: 'Bereavement leave' },
+];
 
 function FieldError({ children }: { children?: string }) {
   return children ? <p className="mt-1 text-sm text-red-600 dark:text-red-400">{children}</p> : null;
@@ -44,7 +54,11 @@ export default function HRSettings() {
           description="Set organization-wide HR policy references and default workspace behavior."
           actions={
             <Button onClick={save} disabled={processing} className="gap-2">
-              <IconMapper name={processing ? 'Loader2' : 'Save'} size={16} className={processing ? 'animate-spin' : ''} />
+              <IconMapper
+                name={processing ? 'Loader2' : 'Save'}
+                size={16}
+                className={processing ? 'animate-spin' : ''}
+              />
               {processing ? 'Saving...' : 'Save settings'}
             </Button>
           }
@@ -72,55 +86,52 @@ export default function HRSettings() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                  Probation period (months)
-                  <input
-                    type="number"
-                    min="0"
-                    max="24"
-                    value={data.probation_months ?? ''}
-                    onChange={(event) =>
-                      setData('probation_months', event.target.value === '' ? null : Number(event.target.value))
-                    }
-                    className={numberInputClass}
-                  />
-                  <FieldError>{errors.probation_months}</FieldError>
-                </label>
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                  Annual leave days
-                  <input
-                    type="number"
-                    min="0"
-                    max="365"
-                    value={data.annual_leave_days ?? ''}
-                    onChange={(event) =>
-                      setData('annual_leave_days', event.target.value === '' ? null : Number(event.target.value))
-                    }
-                    className={numberInputClass}
-                  />
-                  <FieldError>{errors.annual_leave_days}</FieldError>
-                </label>
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                  Sick leave days
-                  <input
-                    type="number"
-                    min="0"
-                    max="365"
-                    value={data.sick_leave_days ?? ''}
-                    onChange={(event) =>
-                      setData('sick_leave_days', event.target.value === '' ? null : Number(event.target.value))
-                    }
-                    className={numberInputClass}
-                  />
-                  <FieldError>{errors.sick_leave_days}</FieldError>
-                </label>
-              </div>
+              <label className="block max-w-sm text-sm font-medium text-gray-700 dark:text-gray-200">
+                Probation period (months)
+                <input
+                  type="number"
+                  min="0"
+                  max="24"
+                  value={data.probation_months ?? ''}
+                  onChange={(event) =>
+                    setData('probation_months', event.target.value === '' ? null : Number(event.target.value))
+                  }
+                  className={numberInputClass}
+                />
+                <FieldError>{errors.probation_months}</FieldError>
+              </label>
 
-              <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-gray-950 dark:text-gray-400">
-                Leave day allowances and probation are stored as policy references; they do not calculate balances or
-                alter employee records. Leave a value blank if your organization has not formally set it.
-              </p>
+              <div>
+                <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  Maximum leave days per employee, leave type, and calendar year
+                </h3>
+                <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                  Leave blank for no limit. Approved dates count as calendar days; days above a configured maximum are
+                  recorded as unpaid leave after HR confirms.
+                </p>
+                <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {leaveTypeOptions.map(({ value, label }) => (
+                    <label key={value} className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                      {label} (days)
+                      <input
+                        type="number"
+                        min="0"
+                        max="365"
+                        value={data.leave_type_max_days[value] ?? ''}
+                        onChange={(event) =>
+                          setData('leave_type_max_days', {
+                            ...data.leave_type_max_days,
+                            [value]: event.target.value === '' ? null : Number(event.target.value),
+                          })
+                        }
+                        className={numberInputClass}
+                      />
+                      <FieldError>{errors[`leave_type_max_days.${value}`]}</FieldError>
+                    </label>
+                  ))}
+                </div>
+                <FieldError>{errors.leave_type_max_days}</FieldError>
+              </div>
 
               <label
                 htmlFor="require-leave-reason"
@@ -159,7 +170,9 @@ export default function HRSettings() {
                 Default reporting period
                 <select
                   value={data.dashboard_window}
-                  onChange={(event) => setData('dashboard_window', event.target.value as SettingsData['dashboard_window'])}
+                  onChange={(event) =>
+                    setData('dashboard_window', event.target.value as SettingsData['dashboard_window'])
+                  }
                   className={numberInputClass}
                 >
                   <option value="7d">Last 7 days</option>

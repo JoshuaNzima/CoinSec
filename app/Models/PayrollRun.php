@@ -12,6 +12,7 @@ class PayrollRun extends Model
         'period_start',
         'period_end',
         'payroll_group',
+        'payee_type',
         'status',
         'gross_total',
         'deductions_total',

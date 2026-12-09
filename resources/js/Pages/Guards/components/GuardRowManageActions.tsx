@@ -2,6 +2,7 @@ import React from 'react';
 import IconMapper from '@/Components/IconMapper';
 import { Button } from '@/Components/ui/button';
 import GuardStatusMenu from '@/Pages/Guards/components/GuardStatusMenu';
+import { isGuardActive } from '@/Pages/Guards/guardStatusActions';
 import type { GuardModeFeatures } from '@/Pages/Guards/guardModes';
 import type { GuardStatusAction } from '@/Pages/Guards/guardStatusActions';
 import type { GuardRow } from '@/types/guards';
@@ -10,11 +11,9 @@ import type { GuardRow } from '@/types/guards';
  * The per-row management actions: assign a site, read the full record, edit it,
  * hand it to a leader, or change its status.
  *
- * Which of the five exist is decided by the mode's feature flags alone - the
- * component never asks which surface it is on, so an operator with an
- * attendance-only mode sees only what those flags allow. The attendance
- * actions sit beside these in `GuardRowActions`; the two are separate because
- * one is about today's shift and the other about the guard's record.
+ * The mode's feature flags decide which actions exist, while inactive guards
+ * retain only details and reinstatement. Attendance actions sit beside these
+ * in `GuardRowActions`.
  */
 export default function GuardRowManageActions({
   guard,
@@ -35,14 +34,17 @@ export default function GuardRowManageActions({
   onAssignSupervisor: (guard: GuardRow) => void;
   onStatus: (guard: GuardRow, action: GuardStatusAction) => void;
 }) {
+  const isActive = isGuardActive(guard.status);
   const hasAnything =
-    features.assignSite || features.viewDetails || features.editGuard || features.assignSupervisor || features.suspendDismiss;
+    features.viewDetails ||
+    (isActive && (features.assignSite || features.editGuard || features.assignSupervisor)) ||
+    features.suspendDismiss;
 
   if (!hasAnything) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {features.assignSite ? (
+      {isActive && features.assignSite ? (
         <Button
           variant="ghost"
           size="sm"
@@ -68,7 +70,7 @@ export default function GuardRowManageActions({
         </Button>
       ) : null}
 
-      {features.editGuard ? (
+      {isActive && features.editGuard ? (
         <Button
           variant="ghost"
           size="sm"
@@ -81,7 +83,7 @@ export default function GuardRowManageActions({
         </Button>
       ) : null}
 
-      {features.assignSupervisor ? (
+      {isActive && features.assignSupervisor ? (
         <Button
           variant="ghost"
           size="sm"

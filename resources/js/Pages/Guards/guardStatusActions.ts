@@ -35,8 +35,13 @@ export interface GuardStatusActionSpec {
   applies: (status: string) => boolean;
 }
 
-/** The statuses a guard is already out of service in. */
+/** Status groups mirror `Guard::ACTIVE_STATUSES` and `Guard::INACTIVE_STATUSES`. */
+const ACTIVE_STATUSES = ['active', 'on_leave', 'training'];
 const INACTIVE_STATUSES = ['inactive', 'suspended', 'dismissed', 'absconded', 'resigned', 'retired'];
+
+export function isGuardActive(status: string | null | undefined): boolean {
+  return status !== undefined && status !== null && ACTIVE_STATUSES.includes(status);
+}
 
 /** Every lifecycle action, in the order the row menu lists them. */
 export const GUARD_STATUS_ACTIONS: readonly GuardStatusActionSpec[] = [
@@ -48,7 +53,7 @@ export const GUARD_STATUS_ACTIONS: readonly GuardStatusActionSpec[] = [
     routeKey: 'suspend',
     extraBody: {},
     prompt: 'Suspend this guard?',
-    applies: (status) => status !== 'suspended',
+    applies: (status) => isGuardActive(status),
   },
   {
     key: 'reinstate',
@@ -68,7 +73,7 @@ export const GUARD_STATUS_ACTIONS: readonly GuardStatusActionSpec[] = [
     routeKey: 'dismiss',
     extraBody: {},
     prompt: 'Dismiss this guard? This cannot be undone.',
-    applies: (status) => status !== 'dismissed',
+    applies: (status) => isGuardActive(status),
   },
   {
     key: 'abscond',
@@ -78,7 +83,7 @@ export const GUARD_STATUS_ACTIONS: readonly GuardStatusActionSpec[] = [
     routeKey: 'abscond',
     extraBody: {},
     prompt: 'Mark this guard as absconded?',
-    applies: (status) => status !== 'absconded',
+    applies: (status) => isGuardActive(status),
   },
   {
     key: 'resign',
@@ -88,7 +93,7 @@ export const GUARD_STATUS_ACTIONS: readonly GuardStatusActionSpec[] = [
     routeKey: 'resign',
     extraBody: {},
     prompt: 'Mark this guard as resigned?',
-    applies: (status) => status !== 'resigned',
+    applies: (status) => isGuardActive(status),
   },
   {
     key: 'retire',
@@ -98,7 +103,7 @@ export const GUARD_STATUS_ACTIONS: readonly GuardStatusActionSpec[] = [
     routeKey: 'resign',
     extraBody: { status: 'retired' },
     prompt: 'Mark this guard as retired?',
-    applies: (status) => status !== 'retired',
+    applies: (status) => isGuardActive(status),
   },
 ];
 

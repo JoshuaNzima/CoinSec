@@ -30,6 +30,17 @@ export type EmployeeLeave = {
   notes?: string | null;
 };
 
+export function countCalendarLeaveDays(start: string, end?: string | null): number {
+  if (!start) return 0;
+
+  const first = Date.parse(`${start}T00:00:00Z`);
+  const last = Date.parse(`${end || start}T00:00:00Z`);
+
+  if (Number.isNaN(first) || Number.isNaN(last) || last < first) return 0;
+
+  return Math.floor((last - first) / 86_400_000) + 1;
+}
+
 export type Holiday = { id?: number; name: string; date: string; is_recurring?: boolean; type?: 'company' | 'public' };
 
 export type EventBase = {
@@ -57,6 +68,7 @@ export type EmployeeLeaveEvent = EventBase & {
     leave_type: LeaveType;
     start_date: string | null;
     end_date: string | null;
+    leave_days: number;
     status: LeaveStatus;
   };
 };

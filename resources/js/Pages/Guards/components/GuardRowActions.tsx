@@ -3,6 +3,7 @@ import IconMapper from '@/Components/IconMapper';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { isCheckedIn, isCheckedOut } from '@/Pages/Guards/guardRows';
+import { isGuardActive } from '@/Pages/Guards/guardStatusActions';
 import type { GuardModeFeatures } from '@/Pages/Guards/guardModes';
 import type { GuardRow } from '@/types/guards';
 
@@ -21,10 +22,8 @@ interface GuardRowActionsProps {
 /**
  * The per-row attendance actions.
  *
- * Which buttons exist is decided by the mode's feature flags and the guard's
- * own attendance row, never by the caller: a guard who is already checked in
- * offers no quick-present, and a guard who has checked out offers nothing but
- * the done chip.
+ * The mode's feature flags, the guard's status and their attendance row decide
+ * which buttons exist: inactive guards have no attendance actions.
  */
 export default function GuardRowActions({
   guard,
@@ -36,6 +35,8 @@ export default function GuardRowActions({
   onQuickPresent,
   onQuickAbsent,
 }: GuardRowActionsProps) {
+  if (!isGuardActive(guard.status)) return null;
+
   const checkedIn = isCheckedIn(guard);
   const checkedOut = isCheckedOut(guard);
   const status = guard.attendance?.status.toLowerCase();

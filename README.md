@@ -1,5 +1,10 @@
 # ControlRoom2 - Security Management System
 
+## User Manuals
+
+Browse the version-controlled [CoinSec user manuals](docs/user-manuals/README.md)
+for the HR, Finance, Control Room, and Admin pilot guides.
+
 ## Local demo data
 
 After running migrations in a local or testing environment, run:

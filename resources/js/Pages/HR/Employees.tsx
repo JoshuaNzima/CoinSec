@@ -14,16 +14,21 @@ import type { Paginated } from '@/types/supervisor';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { Tabs, TabsList, TabsTrigger } from '@/Components/ui/tabs';
+import EmptyState from '@/Components/ui/empty-state';
 
 
 interface Guard {
   id: number;
+  record_type: 'guard' | 'user';
   name: string;
   employee_id: string | null;
   email?: string | null;
   phone?: string | null;
   employee_role?: string | null;
+  position?: string | null;
   position_paygroup?: string | null;
+  roles: string[];
   status: string;
 }
 
@@ -47,11 +52,12 @@ interface EmployeesPageProps extends PageProps {
   filters: {
     search?: string;
     status?: string;
-    employee_role?: string;
     per_page?: number | string;
     view?: 'active' | 'inactive';
+    category?: string;
   };
   stats: { active: number; inactive: number };
+  statusOptions: string[];
   zones: Array<{ id: number; name: string }>;
   positions: Record<
     string,
@@ -64,17 +70,12 @@ interface EmployeesPageProps extends PageProps {
   >;
 }
 
-const statusesByView = {
-  active: ['active', 'on_leave', 'training'],
-  inactive: ['inactive', 'suspended', 'dismissed', 'absconded', 'resigned', 'retired'],
-} as const;
-
 export default function HREmployees() {
-  const { guards, filters, zones, positions, stats, auth } = usePage<EmployeesPageProps>().props;
+  const { guards, filters, zones, positions, stats, statusOptions, auth } = usePage<EmployeesPageProps>().props;
   const view = filters?.view || 'active';
+  const [category, setCategory] = useState(filters?.category || 'guards');
   const [search, setSearch] = useState(filters?.search || '');
   const [status, setStatus] = useState(filters?.status || '');
-  const [employeeRole, setEmployeeRole] = useState(filters?.employee_role || '');
   const initialPerPage = Number(filters?.per_page ?? guards?.meta?.per_page ?? 20);
   const [perPage, setPerPage] = useState<number>(initialPerPage);
   const [promoteOpen, setPromoteOpen] = useState(false);
@@ -186,7 +187,7 @@ export default function HREmployees() {
   const onFilter = () => {
     router.get(
       safeRoute('hr.employees.index'),
-      { search, status, employee_role: employeeRole, per_page: perPage, view },
+      { search, status, category, per_page: perPage, view },
       { preserveState: true, replace: true },
     );
   };
@@ -195,9 +196,30 @@ export default function HREmployees() {
     setStatus('');
     router.get(
       safeRoute('hr.employees.index'),
-      { search, employee_role: employeeRole, per_page: perPage, view: nextView },
+      { search, category, per_page: perPage, view: nextView },
       { preserveState: true, replace: true },
     );
+  };
+
+  const changeCategory = (nextCategory: string) => {
+    setCategory(nextCategory);
+    setStatus('');
+    router.get(
+      safeRoute('hr.employees.index'),
+      { search, per_page: perPage, view, category: nextCategory },
+      { preserveState: true, replace: true },
+    );
+  };
+
+  const employeeType = (employee: Guard): string => {
+    if (employee.record_type === 'user') {
+      return employee.roles?.map((role) => role.replaceAll('_', ' ')).join(', ') || 'Staff';
+    }
+
+    return positions?.[employee.position_paygroup || '']?.label
+      || employee.position?.replaceAll('_', ' ')
+      || employee.employee_role
+      || 'Guard';
   };
 
   const openPromote = (guard: Guard) => {
@@ -319,10 +341,21 @@ export default function HREmployees() {
           }
         />
 
+      <Tabs value={category} onValueChange={changeCategory} className="mb-6">
+        <TabsList className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-lg bg-white p-2 dark:bg-gray-800">
+          <TabsTrigger value="guards">Guards</TabsTrigger>
+          <TabsTrigger value="supervisors">Supervisors &amp; Sergeants</TabsTrigger>
+          <TabsTrigger value="zone_commanders">Zone Commanders</TabsTrigger>
+          <TabsTrigger value="drivers">Drivers</TabsTrigger>
+          <TabsTrigger value="control_room_operators">Control-Room Operators</TabsTrigger>
+          <TabsTrigger value="officers_managers">Officers &amp; Managers</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
       <div className="space-y-6">
         {/* Filter Card */}
         <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
             <div className="relative">
               <IconMapper name="Search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
@@ -338,20 +371,11 @@ export default function HREmployees() {
               className="w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm"
             >
               <option value="">All {view} statuses</option>
-              {statusesByView[view].map((guardStatus) => (
+              {statusOptions.map((guardStatus) => (
                 <option key={guardStatus} value={guardStatus}>
                   {guardStatus.replace('_', ' ')}
                 </option>
               ))}
-            </select>
-            <select
-              value={employeeRole}
-              onChange={(e) => setEmployeeRole(e.target.value)}
-              className="w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm"
-            >
-              <option value="">All Types</option>
-              <option value="guard">Guards</option>
-              <option value="driver">Drivers</option>
             </select>
             <div className="flex gap-2">
               <Button onClick={onFilter} variant="outline" className="flex-1">
@@ -362,9 +386,7 @@ export default function HREmployees() {
                 onClick={() => {
                   setSearch('');
                   setStatus('');
-                  setEmployeeRole('');
-                  setStatus('');
-                  router.get(safeRoute('hr.employees.index'), { view }, { preserveState: false });
+                  router.get(safeRoute('hr.employees.index'), { view, category }, { preserveState: false });
                 }}
                 variant="ghost"
               >
@@ -382,7 +404,7 @@ export default function HREmployees() {
                   setPerPage(v);
                   router.get(
                     safeRoute('hr.employees.index'),
-                    { search, status, employee_role: employeeRole, per_page: v, page: 1, view },
+                    { search, status, category, per_page: v, page: 1, view },
                     { preserveState: true },
                   );
                 }}
@@ -404,8 +426,15 @@ export default function HREmployees() {
 
         {/* Mobile Cards View */}
         <div className="lg:hidden space-y-3">
+          {guards.data.length === 0 && (
+            <EmptyState
+              variant="card"
+              title="No employees found"
+              description="No employees match this category and its filters."
+            />
+          )}
           {guards.data.map((g) => (
-            <Card key={g.id} className="p-4 dark:bg-gray-800 dark:border-gray-700">
+            <Card key={`${g.record_type}-${g.id}`} className="p-4 dark:bg-gray-800 dark:border-gray-700">
               <div className="flex items-start gap-3">
                 {/* Avatar */}
                 <div className="w-12 h-12 rounded-full bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
@@ -421,11 +450,11 @@ export default function HREmployees() {
                   </div>
                   <div className="flex items-center gap-2 mt-2">
                     <Badge variant="outline" className="text-xs">
-                      {(g.employee_role || 'guard').toString()}
+                      {employeeType(g)}
                     </Badge>
                   </div>
                   {/* Mobile Actions */}
-                  <div className="flex flex-wrap gap-2 mt-3">
+                  {g.record_type === 'guard' && <div className="flex flex-wrap gap-2 mt-3">
                     <Button
                       size="sm"
                       variant="outline"
@@ -464,7 +493,7 @@ export default function HREmployees() {
                         Reinstate
                       </Button>
                     )}
-                  </div>
+                  </div>}
                 </div>
               </div>
             </Card>
@@ -495,8 +524,17 @@ export default function HREmployees() {
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {guards.data.map((g) => (
-                  <tr key={g.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                {guards.data.length === 0 ? (
+                  <tr>
+                    <td colSpan={5}>
+                      <EmptyState
+                        title="No employees found"
+                        description="No employees match this category and its filters."
+                      />
+                    </td>
+                  </tr>
+                ) : guards.data.map((g) => (
+                  <tr key={`${g.record_type}-${g.id}`} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center text-white font-bold text-sm">
@@ -504,7 +542,7 @@ export default function HREmployees() {
                         </div>
                         <div>
                           <p className="font-medium text-gray-900 dark:text-gray-100">{g.name}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">ID: {g.id}</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">ID: {g.employee_id || g.id}</p>
                         </div>
                       </div>
                     </td>
@@ -514,14 +552,14 @@ export default function HREmployees() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <Badge variant="outline" className="text-xs">
-                        {(g.employee_role || 'guard').toString()}
+                        {employeeType(g)}
                       </Badge>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <Badge className={getStatusColor(g.status)}>{g.status}</Badge>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
+                      {g.record_type === 'guard' ? <div className="flex items-center gap-2">
                         <Button
                           size="sm"
                           variant="ghost"
@@ -585,7 +623,7 @@ export default function HREmployees() {
                         >
                           {loading[`abscond_${g.id}`] ? '...' : 'Abscond'}
                         </Button>
-                      </div>
+                      </div> : <span className="text-sm text-gray-400">—</span>}
                     </td>
                   </tr>
                 ))}

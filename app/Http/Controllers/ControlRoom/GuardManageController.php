@@ -130,6 +130,9 @@ class GuardManageController extends Controller
     public function update(Request $request, Guard $guard)
     {
         $this->authorizePayrollGroupChange($request);
+        if (!in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+            return $this->inactiveGuardError();
+        }
 
         // Check edit limit
         if ($guard->edit_count >= 3) {
@@ -268,6 +271,10 @@ class GuardManageController extends Controller
 
     public function destroy(Guard $guard)
     {
+        if (!in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+            return $this->inactiveGuardError();
+        }
+
         $guard->delete();
         return back()->with('success', 'Guard deleted.');
     }
@@ -281,8 +288,12 @@ class GuardManageController extends Controller
         ]);
 
         $leader = Guard::findOrFail($validated['leader_id']);
-        if (!$leader->isLeader()) {
+        if (!in_array($leader->status, Guard::ACTIVE_STATUSES, true) || !$leader->isLeader()) {
             return back()->with('error', 'Selected guard is not a supervisor or sergeant.');
+        }
+
+        if (Guard::query()->whereIn('id', $validated['guard_ids'])->whereNotIn('status', Guard::ACTIVE_STATUSES)->exists()) {
+            return $this->inactiveGuardError('guard_ids');
         }
 
         // Sets the reporting line AND the leader's account, so the guards also appear
@@ -298,6 +309,10 @@ class GuardManageController extends Controller
             'guard_ids' => 'required|array',
             'guard_ids.*' => 'exists:guards,id',
         ]);
+
+        if (Guard::query()->whereIn('id', $validated['guard_ids'])->whereNotIn('status', Guard::ACTIVE_STATUSES)->exists()) {
+            return $this->inactiveGuardError('guard_ids');
+        }
 
         app(SupervisionBinding::class)->unassign($validated['guard_ids']);
 
@@ -315,6 +330,10 @@ class GuardManageController extends Controller
         ]);
 
         $startDate = $validated['start_date'] ?? now()->toDateString();
+        $postedGuard = Guard::findOrFail($validated['guard_id']);
+        if (!in_array($postedGuard->status, Guard::ACTIVE_STATUSES, true)) {
+            return $this->inactiveGuardError();
+        }
 
         $alreadyAssigned = GuardAssignment::where('guard_id', $validated['guard_id'])
             ->where('client_site_id', $validated['client_site_id'])
@@ -322,7 +341,6 @@ class GuardManageController extends Controller
             ->whereNull('end_date')
             ->exists();
         $assignmentType = $validated['assignment_type'] ?? 'permanent';
-        $postedGuard = Guard::findOrFail($validated['guard_id']);
 
         if ($alreadyAssigned) {
             // Repairs a schedule that still says another site.
@@ -359,13 +377,17 @@ class GuardManageController extends Controller
         $validated = $request->validate([
             'guard_id' => 'required|exists:guards,id',
         ]);
+        $guard = Guard::findOrFail($validated['guard_id']);
+        if (!in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+            return $this->inactiveGuardError();
+        }
 
         GuardAssignment::where('guard_id', $validated['guard_id'])
             ->whereNull('end_date')
             ->update(['end_date' => now()->toDateString(), 'is_active' => false]);
 
         // No site, no post: the roster stops generating shifts for them.
-        $report = app(GuardScheduleService::class)->siteUnassigned(Guard::findOrFail($validated['guard_id']));
+        $report = app(GuardScheduleService::class)->siteUnassigned($guard);
 
         return back()->with('success', 'Guard unassigned from site.'.($report ? ' Roster updated: '.$report->summary() : ''));
     }
@@ -374,6 +396,9 @@ class GuardManageController extends Controller
     {
         $this->authorizeOps();
         $this->ensureInZone($guard);
+        if (!in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+            return $this->inactiveGuardError();
+        }
         $guard->update(['status' => 'suspended']);
         return back()->with('success', 'Guard suspended.');
     }
@@ -382,6 +407,9 @@ class GuardManageController extends Controller
     {
         $this->authorizeOps();
         $this->ensureInZone($guard);
+        if (!in_array($guard->status, Guard::INACTIVE_STATUSES, true)) {
+            return back()->withErrors(['guard_id' => 'Only inactive guards can be reinstated.']);
+        }
         $guard->update(['status' => 'active']);
         return back()->with('success', 'Guard reinstated.');
     }
@@ -390,6 +418,9 @@ class GuardManageController extends Controller
     {
         $this->authorizeOps();
         $this->ensureInZone($guard);
+        if (!in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+            return $this->inactiveGuardError();
+        }
         $request->validate(['reason' => 'nullable|string|max:500']);
         $guard->update([
             'status' => 'dismissed',
@@ -402,6 +433,9 @@ class GuardManageController extends Controller
     {
         $this->authorizeOps();
         $this->ensureInZone($guard);
+        if (!in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+            return $this->inactiveGuardError();
+        }
         $request->validate(['reason' => 'nullable|string|max:500']);
         $guard->update([
             'status' => 'absconded',
@@ -414,6 +448,9 @@ class GuardManageController extends Controller
     {
         $this->authorizeOps();
         $this->ensureInZone($guard);
+        if (!in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+            return $this->inactiveGuardError();
+        }
         $request->validate(['reason' => 'nullable|string|max:500']);
         $status = $request->input('status', 'resigned');
         $guard->update([
@@ -702,6 +739,11 @@ class GuardManageController extends Controller
     public function updateCompliance(Request $request, Guard $guard)
     {
         $this->authorize('updateCompliance', $guard);
+        if (!in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+            return response()->json([
+                'message' => 'Inactive guards are read-only. Reinstate the guard before making changes.',
+            ], 422);
+        }
 
         $validated = $request->validate([
             'fingerprint_registered' => 'nullable|boolean',
@@ -727,5 +769,10 @@ class GuardManageController extends Controller
                 'equipment_issued' => $guard->equipment_issued,
             ],
         ]);
+    }
+
+    private function inactiveGuardError(string $field = 'guard_id')
+    {
+        return back()->withErrors([$field => 'Inactive guards are read-only. Reinstate the guard before making changes.']);
     }
 }

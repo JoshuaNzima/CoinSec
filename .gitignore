@@ -3,7 +3,10 @@
 /.sixth
 /.venv
 /.vscode
-/docs
+!/docs/
+/docs/*
+!/docs/user-manuals/
+!/docs/user-manuals/**
 /mig-incentive.txt
 /module-audit.txt
 /node_modules

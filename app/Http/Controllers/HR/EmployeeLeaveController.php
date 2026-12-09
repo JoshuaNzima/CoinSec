@@ -3,17 +3,23 @@
 namespace App\Http\Controllers\HR;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
+use App\Models\Guards\Guard;
 use App\Models\HR\EmployeeLeave;
 use App\Models\User;
-use App\Models\Guards\Guard;
+use App\Services\HR\LeaveAllowanceService;
 use App\Support\HRSettings;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class EmployeeLeaveController extends Controller
 {
+    public function __construct(private readonly LeaveAllowanceService $leaveAllowanceService) {}
+
     public function events(Request $request): JsonResponse
     {
         $request->validate([
@@ -31,13 +37,16 @@ class EmployeeLeaveController extends Controller
             ->whereDate('start_date', '<=', $end->toDateString())
             ->where(function ($q) use ($start) {
                 $q->whereNull('end_date')
-                  ->orWhereDate('end_date', '>=', $start->toDateString());
+                    ->orWhereDate('end_date', '>=', $start->toDateString());
             })
             ->where('status', 'approved')
             ->get();
 
         foreach ($leaves as $leave) {
             $leaveStart = Carbon::parse($leave->start_date)->startOfDay();
+            $leaveDays = $leaveStart->diffInDays(
+                Carbon::parse($leave->end_date ?? $leave->start_date)->startOfDay(),
+            ) + 1;
             $leaveEnd = $leave->end_date ? Carbon::parse($leave->end_date)->endOfDay() : $leaveStart->copy()->endOfDay();
 
             $rangeStart = $leaveStart->greaterThan($start) ? $leaveStart : $start->copy();
@@ -62,6 +71,7 @@ class EmployeeLeaveController extends Controller
                         'leave_type' => $leave->type,
                         'start_date' => $leave->start_date ? Carbon::parse($leave->start_date)->toDateString() : null,
                         'end_date' => $leave->end_date ? Carbon::parse($leave->end_date)->toDateString() : null,
+                        'leave_days' => $leaveDays,
                         'status' => $leave->status,
                     ],
                 ];
@@ -71,7 +81,8 @@ class EmployeeLeaveController extends Controller
         return response()->json(['success' => true, 'events' => $events]);
     }
 
-    public function index(Request $request): \Illuminate\Http\JsonResponse {
+    public function index(Request $request): JsonResponse
+    {
         $leaves = EmployeeLeave::with('employee', 'approver')
             ->when($request->query('employee_type'), function ($q, $type) {
                 $q->where('employee_type', $type);
@@ -94,7 +105,8 @@ class EmployeeLeaveController extends Controller
         return response()->json($leaves);
     }
 
-    public function store(Request $request): \Illuminate\Http\RedirectResponse {
+    public function store(Request $request): RedirectResponse
+    {
         $reasonRule = HRSettings::all()['require_leave_reason'] ? 'required' : 'nullable';
         $validated = $request->validate([
             'employee_type' => ['required', 'string', 'in:App\Models\User,App\Models\Guards\Guard'],
@@ -105,29 +117,39 @@ class EmployeeLeaveController extends Controller
             'reason' => [$reasonRule, 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
             'status' => ['nullable', 'in:pending,approved,rejected'],
+            'confirm_excess_as_unpaid' => ['sometimes', 'boolean'],
         ]);
 
         // Verify employee exists
         $employeeClass = $validated['employee_type'];
         $employee = $employeeClass::findOrFail($validated['employee_id']);
 
-        $leave = EmployeeLeave::create([
+        $status = $validated['status'] ?? 'approved';
+        $leaveData = [
             'employee_type' => $validated['employee_type'],
             'employee_id' => $validated['employee_id'],
             'start_date' => Carbon::parse($validated['start_date'])->toDateString(),
-            'end_date' => !empty($validated['end_date']) ? Carbon::parse($validated['end_date'])->toDateString() : null,
+            'end_date' => ! empty($validated['end_date']) ? Carbon::parse($validated['end_date'])->toDateString() : null,
             'type' => $validated['type'],
             'reason' => $validated['reason'] ?? null,
             'notes' => $validated['notes'] ?? null,
-            'status' => $validated['status'] ?? 'approved',
-            'approved_by' => ($validated['status'] ?? 'approved') === 'approved' ? auth()->id() : null,
-            'approved_at' => ($validated['status'] ?? 'approved') === 'approved' ? now() : null,
-        ]);
+            'status' => $status,
+            'approved_by' => $status === 'approved' ? auth()->id() : null,
+            'approved_at' => $status === 'approved' ? now() : null,
+        ];
+        $plan = $status === 'approved' ? $this->planLeave($leaveData) : null;
 
-        return back()->with('success', 'Leave recorded successfully.');
+        if ($plan !== null && $plan['excess_days'] > 0 && ! ($validated['confirm_excess_as_unpaid'] ?? false)) {
+            $this->requireExcessConfirmation($plan['excess_days']);
+        }
+
+        $this->saveLeaveSegments($leaveData, $plan['segments'] ?? [], null);
+
+        return back()->with('success', $this->leaveSavedMessage('Leave recorded successfully.', $plan['excess_days'] ?? 0));
     }
 
-    public function update(Request $request, EmployeeLeave $leave): \Illuminate\Http\RedirectResponse {
+    public function update(Request $request, EmployeeLeave $leave): RedirectResponse
+    {
         $validated = $request->validate([
             'employee_type' => ['required', 'string', 'in:App\Models\User,App\Models\Guards\Guard'],
             'employee_id' => ['required', 'integer'],
@@ -137,6 +159,7 @@ class EmployeeLeaveController extends Controller
             'reason' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
             'status' => ['required', 'in:pending,approved,rejected'],
+            'confirm_excess_as_unpaid' => ['sometimes', 'boolean'],
         ]);
 
         // Verify employee exists
@@ -147,7 +170,7 @@ class EmployeeLeaveController extends Controller
             'employee_type' => $validated['employee_type'],
             'employee_id' => $validated['employee_id'],
             'start_date' => Carbon::parse($validated['start_date'])->toDateString(),
-            'end_date' => !empty($validated['end_date']) ? Carbon::parse($validated['end_date'])->toDateString() : null,
+            'end_date' => ! empty($validated['end_date']) ? Carbon::parse($validated['end_date'])->toDateString() : null,
             'type' => $validated['type'],
             'reason' => $validated['reason'] ?? null,
             'notes' => $validated['notes'] ?? null,
@@ -163,27 +186,54 @@ class EmployeeLeaveController extends Controller
             $updateData['approved_at'] = null;
         }
 
-        $leave->update($updateData);
+        $plan = $validated['status'] === 'approved' ? $this->planLeave($updateData, $leave) : null;
 
-        return back()->with('success', 'Leave updated successfully.');
+        if ($plan !== null && $plan['excess_days'] > 0 && ! ($validated['confirm_excess_as_unpaid'] ?? false)) {
+            $this->requireExcessConfirmation($plan['excess_days']);
+        }
+
+        $this->saveLeaveSegments($updateData, $plan['segments'] ?? [], $leave);
+
+        return back()->with('success', $this->leaveSavedMessage('Leave updated successfully.', $plan['excess_days'] ?? 0));
     }
 
-    public function destroy(EmployeeLeave $leave): \Illuminate\Http\RedirectResponse {
+    public function destroy(EmployeeLeave $leave): RedirectResponse
+    {
         $leave->delete();
+
         return back()->with('success', 'Leave deleted successfully.');
     }
 
-    public function approve(Request $request, EmployeeLeave $leave): \Illuminate\Http\RedirectResponse {
-        $leave->update([
+    public function approve(Request $request, EmployeeLeave $leave): RedirectResponse
+    {
+        $validated = $request->validate([
+            'confirm_excess_as_unpaid' => ['sometimes', 'boolean'],
+        ]);
+        $leaveData = [
             'status' => 'approved',
             'approved_by' => auth()->id(),
             'approved_at' => now(),
-        ]);
+            'employee_type' => $leave->employee_type,
+            'employee_id' => $leave->employee_id,
+            'type' => $leave->type,
+            'start_date' => $leave->start_date->toDateString(),
+            'end_date' => $leave->end_date?->toDateString(),
+            'reason' => $leave->reason,
+            'notes' => $leave->notes,
+        ];
+        $plan = $this->planLeave($leaveData, $leave);
 
-        return back()->with('success', 'Leave approved successfully.');
+        if ($plan['excess_days'] > 0 && ! ($validated['confirm_excess_as_unpaid'] ?? false)) {
+            $this->requireExcessConfirmation($plan['excess_days']);
+        }
+
+        $this->saveLeaveSegments($leaveData, $plan['segments'], $leave);
+
+        return back()->with('success', $this->leaveSavedMessage('Leave approved successfully.', $plan['excess_days']));
     }
 
-    public function reject(Request $request, EmployeeLeave $leave): \Illuminate\Http\RedirectResponse {
+    public function reject(Request $request, EmployeeLeave $leave): RedirectResponse
+    {
         $leave->update([
             'status' => 'rejected',
             'approved_by' => null,
@@ -207,7 +257,7 @@ class EmployeeLeaveController extends Controller
             $guardsQuery = Guard::query()
                 ->when($search, function ($q, $search) {
                     $q->where('name', 'like', "%{$search}%")
-                      ->orWhere('employee_id', 'like', "%{$search}%");
+                        ->orWhere('employee_id', 'like', "%{$search}%");
                 });
 
             $guardsTotal = $guardsQuery->count();
@@ -235,13 +285,15 @@ class EmployeeLeaveController extends Controller
             $usersQuery = User::query()
                 ->when($search, function ($q, $search) {
                     $q->where('name', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%");
                 })
-                ->whereHas('roles', function ($q) {
-                    $q->whereIn('name', [
-                        'admin', 'hr', 'finance', 'operations_officer',
-                        'control_room_operator', 'asset_manager', 'front_desk', 'supervisor'
-                    ]);
+                ->whereDoesntHave('roles', fn ($query) => $query->whereIn('name', ['admin', 'super_admin', 'client']))
+                ->whereHas('roles', fn ($query) => $query->whereNotIn('name', ['admin', 'super_admin', 'client']))
+                ->where(function ($query): void {
+                    $query->whereNull('employee_id')
+                        ->orWhereNotIn('employee_id', Guard::withTrashed()
+                            ->whereNotNull('employee_id')
+                            ->select('employee_id'));
                 });
 
             $usersTotal = $usersQuery->count();
@@ -258,7 +310,7 @@ class EmployeeLeaveController extends Controller
                         'name' => $u->name,
                         'employee_id' => $u->email,
                         'type' => 'user',
-                        'type_label' => 'Staff',
+                        'type_label' => 'Officer',
                         'model' => User::class,
                     ];
                 });
@@ -280,15 +332,82 @@ class EmployeeLeaveController extends Controller
                 'page' => $page,
                 'per_page' => $perPage,
                 'has_more' => $hasMore,
-            ]
+            ],
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $leaveData
+     * @return array{segments: list<array{type: string, start_date: string, end_date: string}>, excess_days: int}
+     */
+    private function planLeave(array $leaveData, ?EmployeeLeave $leave = null): array
+    {
+        return $this->leaveAllowanceService->planApprovedLeave(
+            $leaveData['employee_type'],
+            (int) $leaveData['employee_id'],
+            $leaveData['type'],
+            Carbon::parse($leaveData['start_date']),
+            Carbon::parse($leaveData['end_date'] ?? $leaveData['start_date']),
+            $leave?->id,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $leaveData
+     * @param  list<array{type: string, start_date: string, end_date: string}>  $segments
+     */
+    private function saveLeaveSegments(array $leaveData, array $segments, ?EmployeeLeave $leave): void
+    {
+        if ($segments === []) {
+            $segments = [[
+                'type' => $leaveData['type'],
+                'start_date' => $leaveData['start_date'],
+                'end_date' => $leaveData['end_date'] ?? $leaveData['start_date'],
+            ]];
+        }
+
+        DB::transaction(function () use ($leaveData, $segments, $leave): void {
+            foreach ($segments as $index => $segment) {
+                $attributes = [
+                    ...$leaveData,
+                    'type' => $segment['type'],
+                    'start_date' => $segment['start_date'],
+                    'end_date' => count($segments) === 1 && ($leaveData['end_date'] ?? null) === null
+                        ? null
+                        : $segment['end_date'],
+                ];
+
+                if ($index === 0 && $leave !== null) {
+                    $leave->update($attributes);
+
+                    continue;
+                }
+
+                EmployeeLeave::create($attributes);
+            }
+        });
+    }
+
+    private function requireExcessConfirmation(int $excessDays): never
+    {
+        throw ValidationException::withMessages([
+            'confirm_excess_as_unpaid' => "{$excessDays} day(s) exceed the configured leave maximum and will be recorded as unpaid leave. Confirm to proceed.",
+        ]);
+    }
+
+    private function leaveSavedMessage(string $message, int $excessDays): string
+    {
+        return $excessDays > 0
+            ? "{$message} {$excessDays} excess day(s) were recorded as unpaid leave."
+            : $message;
     }
 
     private function getEmployeeName($employee): string
     {
-        if (!$employee) {
+        if (! $employee) {
             return 'Unknown';
         }
+
         return $employee->name ?? $employee->email ?? 'Unknown';
     }
 
@@ -305,6 +424,7 @@ class EmployeeLeaveController extends Controller
         ];
 
         $label = $typeLabels[$leave->type] ?? 'Leave';
+
         return "{$label}: {$employeeName}";
     }
 

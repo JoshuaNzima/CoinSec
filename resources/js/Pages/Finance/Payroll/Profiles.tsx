@@ -22,11 +22,13 @@ interface Payee {
   monthly_salary: string | number;
   group_base_salary: string | number;
   payroll_group: string;
+  has_linked_user_profile?: boolean;
 }
 
 interface Props {
   payees: Payee[];
   filters: { view: 'active' | 'inactive' };
+  mode: 'guards' | 'staff';
   counts: { active: number; inactive: number };
   payrollGroups: Record<string, string>;
   groupBaseSalaries: Record<string, number>;
@@ -78,15 +80,17 @@ function PayeeRow({
         </div>
         {payee.payee_type === 'guard' && (
           <div className="mt-1 space-y-0.5 text-xs text-gray-500 dark:text-gray-400">
-            <div>
-              {[payee.employee_role, payee.guard_type, payee.position].filter(Boolean).join(' · ') || 'Guard'}
-            </div>
+            <div>{[payee.employee_role, payee.guard_type, payee.position].filter(Boolean).join(' · ') || 'Guard'}</div>
             {(payee.site_name || payee.zone_name) && (
-              <div>
-                {[payee.site_name, payee.zone_name].filter(Boolean).join(' · ')}
-              </div>
+              <div>{[payee.site_name, payee.zone_name].filter(Boolean).join(' · ')}</div>
             )}
           </div>
+        )}
+        {payee.has_linked_user_profile && (
+          <p className="mt-2 max-w-md text-xs text-amber-700 dark:text-amber-300">
+            A linked login has a separate stored pay profile, which is ignored for payroll. Review this Guard profile to
+            confirm the salary and group.
+          </p>
         )}
       </td>
       <td className="px-4 py-3 capitalize text-gray-700 dark:text-gray-300">{payee.payee_type}</td>
@@ -132,7 +136,8 @@ function PayeeRow({
             </form>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
               Leave at 0 to use the {payrollGroups[form.data.payroll_group]} paygroup default of{' '}
-              {Number(groupBaseSalaries[form.data.payroll_group] ?? payee.group_base_salary).toLocaleString('en-MW')} MWK.{' '}
+              {Number(groupBaseSalaries[form.data.payroll_group] ?? payee.group_base_salary).toLocaleString('en-MW')}{' '}
+              MWK.{' '}
               <button
                 type="button"
                 onClick={() => form.setData('monthly_salary', 0)}
@@ -166,6 +171,7 @@ export default function PayrollProfiles({
   payrollGroups,
   groupBaseSalaries,
   filters,
+  mode,
   counts,
   canManage,
   routePrefix,
@@ -196,14 +202,14 @@ export default function PayrollProfiles({
           }
           actions={
             <Link
-              href={safeRoute(backRouteName)}
+              href={`${safeRoute(backRouteName)}?mode=${mode}`}
               className="inline-flex min-h-10 items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
             >
               {canManage ? 'Back to compensation' : 'Back to payroll'}
             </Link>
           }
         />
-        <PayrollGroupTabs />
+        <PayrollGroupTabs mode={mode} />
         <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Payee status views">
           {(['active', 'inactive'] as const).map((view) => (
             <button
@@ -212,7 +218,7 @@ export default function PayrollProfiles({
               onClick={() =>
                 router.get(
                   safeRoute(routePrefix),
-                  { view },
+                  { view, mode },
                   { preserveState: true, preserveScroll: true, replace: true },
                 )
               }

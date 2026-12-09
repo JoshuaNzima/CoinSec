@@ -4,10 +4,14 @@ import type { PageProps } from '@/types';
 
 type PayrollMode = 'guards' | 'staff';
 
-export default function PayrollGroupTabs() {
+export default function PayrollGroupTabs({ mode }: { mode?: PayrollMode }) {
   const { url } = usePage<PageProps>();
   const params = new URLSearchParams(url.split('?')[1] || '');
-  const activeMode: PayrollMode = params.get('mode') === 'staff' ? 'staff' : 'guards';
+  const activeMode: PayrollMode = params.has('mode')
+    ? params.get('mode') === 'staff'
+      ? 'staff'
+      : 'guards'
+    : (mode ?? 'guards');
 
   const hrefFor = (mode: PayrollMode) => {
     const nextParams = new URLSearchParams(params);

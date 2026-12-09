@@ -13,7 +13,6 @@ import { StatCard } from '@/Components/ui/StatCard';
 import { Table } from '@/Components/ui/table';
 import { showConfirm } from '@/Components/ui/dialog-service';
 
-
 interface Entry {
   id: number;
   payee_type: 'user' | 'guard';
@@ -57,6 +56,7 @@ interface Entry {
 
 interface Run {
   id: number;
+  payee_type?: 'guard' | 'user' | null;
   payroll_group: string;
   payroll_group_label: string;
   period_start: string;
@@ -115,6 +115,8 @@ interface Props {
 }
 
 export default function PayrollShow({ run, locationSummary, canManagePayProfiles, canEditPayroll, filters }: Props) {
+  const mode = run.payee_type === 'user' ? 'staff' : 'guards';
+  const modeLabel = run.payee_type === 'user' ? 'Staff' : run.payee_type === 'guard' ? 'Guards' : 'Legacy combined';
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
   const [payeeSearch, setPayeeSearch] = useState(filters.search);
   const [payeeType, setPayeeType] = useState(filters.type);
@@ -127,7 +129,9 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
   const process = async () => {
     if (
       run.entries_count > 0 &&
-      !await showConfirm('Generating payroll again will replace these entries and remove their manual adjustments. Continue?')
+      !(await showConfirm(
+        'Generating payroll again will replace these entries and remove their manual adjustments. Continue?',
+      ))
     ) {
       return;
     }
@@ -176,7 +180,7 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
   };
 
   const finalize = async () => {
-    if (!await showConfirm('Process salary and lock this payroll from further edits?')) return;
+    if (!(await showConfirm('Process salary and lock this payroll from further edits?'))) return;
 
     router.post(
       safeRoute('finance.payroll.finalize', run.id),
@@ -215,7 +219,7 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
     };
     router.get(
       safeRoute('finance.payroll.show', run.id),
-      Object.fromEntries(Object.entries(query).filter(([, value]) => value !== '')),
+      Object.fromEntries(Object.entries({ ...query, mode }).filter(([, value]) => value !== '')),
       { preserveState: true, preserveScroll: true, replace: true },
     );
   };
@@ -226,7 +230,7 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
       <PageContainer>
         <PageHeader
           title="Payroll Run Details"
-          description={`${run.period_start} – ${run.period_end} · ${run.payroll_group_label}`}
+          description={`${modeLabel} payroll · ${run.period_start} – ${run.period_end} · ${run.payroll_group_label}`}
           actions={
             <div className="flex flex-wrap gap-2">
               {canManagePayProfiles && (
@@ -262,7 +266,7 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
             </div>
           }
         />
-        <PayrollGroupTabs />
+        <PayrollGroupTabs mode={mode} />
         {run.status === 'processed' && !canEditPayroll && (
           <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
             Salary processed. This payroll is locked; only a super administrator can edit it.
@@ -346,7 +350,7 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
               Apply
             </button>
             <Link
-              href={safeRoute('finance.payroll.show', run.id)}
+              href={`${safeRoute('finance.payroll.show', run.id)}?mode=${mode}`}
               className="self-end rounded-md border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
             >
               Clear
@@ -381,16 +385,23 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
                     <Table className="min-w-[1000px]">
                       <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
                         <tr>
-                          {['Client site', 'Guard / payee', 'Employee ID', 'Days worked', 'Gross', 'Deductions', 'Net pay', ''].map(
-                            (label) => (
-                              <th
-                                key={label}
-                                className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
-                              >
-                                {label}
-                              </th>
-                            ),
-                          )}
+                          {[
+                            'Client site',
+                            'Guard / payee',
+                            'Employee ID',
+                            'Days worked',
+                            'Gross',
+                            'Deductions',
+                            'Net pay',
+                            '',
+                          ].map((label) => (
+                            <th
+                              key={label}
+                              className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+                            >
+                              {label}
+                            </th>
+                          ))}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-200 dark:divide-gray-800">

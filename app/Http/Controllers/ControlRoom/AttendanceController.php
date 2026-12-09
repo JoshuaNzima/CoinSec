@@ -40,8 +40,8 @@ class AttendanceController extends Controller
         ]);
 
         $guard = Guard::findOrFail($validated['guard_id']);
-        if (in_array($guard->status, ['dismissed', 'absconded'], true)) {
-            return back()->withErrors(['guard_id' => 'Cannot mark attendance for dismissed or absconded guards.']);
+        if (!in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+            return back()->withErrors(['guard_id' => 'Cannot record attendance for an inactive guard. Reinstate the guard first.']);
         }
 
         $date = Carbon::today();
@@ -152,9 +152,9 @@ class AttendanceController extends Controller
                     return;
                 }
 
-                // Filter out dismissed/absconded guards
+                // Inactive guards cannot receive new attendance records.
                 $validGuardIds = Guard::whereIn('id', $guardIds)
-                    ->whereNotIn('status', ['dismissed', 'absconded'])
+                    ->whereIn('status', Guard::ACTIVE_STATUSES)
                     ->pluck('id')
                     ->flip();
 
@@ -265,8 +265,8 @@ class AttendanceController extends Controller
         }
 
 		$guard = Guard::findOrFail($validated['guard_id']);
-		if (in_array($guard->status, ['dismissed', 'absconded'], true)) {
-			return back()->withErrors(['guard_id' => 'Cannot mark attendance for dismissed or absconded guards.']);
+		if (!in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+			return back()->withErrors(['guard_id' => 'Cannot record attendance for an inactive guard. Reinstate the guard first.']);
 		}
 
 		$date = Carbon::today();
@@ -715,6 +715,9 @@ class AttendanceController extends Controller
         ]);
 
         $guard = Guard::findOrFail($validated['guard_id']);
+        if (!in_array($guard->status, Guard::ACTIVE_STATUSES, true)) {
+            return back()->withErrors(['guard_id' => 'Cannot check out an inactive guard.']);
+        }
 
         // Find today's attendance record with check-in but no check-out
         $attendance = Attendance::where('guard_id', $validated['guard_id'])
@@ -852,14 +855,17 @@ class AttendanceController extends Controller
         }
 
         $attendance->load(['guardRelation', 'clientSite.client']);
+        if (!$attendance->guardRelation || !in_array($attendance->guardRelation->status, Guard::ACTIVE_STATUSES, true)) {
+            return redirect()->route('control-room.attendance.index')
+                ->withErrors(['guard_id' => 'Attendance for inactive guards is read-only.']);
+        }
 
         $sites = ClientSite::with('client')
             ->where('status', 'active')
             ->orderBy('name')
             ->get(['id', 'name', 'client_id']);
 
-        $guards = Guard::where('status', 'active')
-            ->whereNotIn('status', ['dismissed', 'absconded'])
+        $guards = Guard::whereIn('status', Guard::ACTIVE_STATUSES)
             ->orderBy('name')
             ->get(['id', 'name', 'employee_id']);
 
@@ -879,6 +885,11 @@ class AttendanceController extends Controller
     {
         $user = Auth::user();
         $isSuperAdmin = $user && $user->hasRole('super_admin');
+
+        $attendance->loadMissing('guardRelation');
+        if (!$attendance->guardRelation || !in_array($attendance->guardRelation->status, Guard::ACTIVE_STATUSES, true)) {
+            return back()->withErrors(['guard_id' => 'Attendance for inactive guards is read-only.']);
+        }
 
         if (!$isSuperAdmin) {
             $today = Carbon::today();
@@ -911,6 +922,11 @@ class AttendanceController extends Controller
             'check_out_notes' => 'nullable|string|max:500',
             'edit_reason' => $isSuperAdmin ? 'nullable|string|max:500' : 'required|string|max:500',
         ]);
+
+        $targetGuard = Guard::find($validated['guard_id']);
+        if (!$targetGuard || !in_array($targetGuard->status, Guard::ACTIVE_STATUSES, true)) {
+            return back()->withErrors(['guard_id' => 'Cannot assign attendance to an inactive guard.']);
+        }
 
         // Build edit notes with reason
         $editNote = '';

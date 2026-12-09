@@ -1,10 +1,7 @@
 import React from 'react';
 import GuardDetailsModal from '@/Components/Guards/GuardDetailsModal';
-import {
-  fetchGuardRecord,
-  updateGuardCompliance,
-  type ComplianceUpdate,
-} from '@/Pages/Guards/guardRecordApi';
+import { fetchGuardRecord, updateGuardCompliance, type ComplianceUpdate } from '@/Pages/Guards/guardRecordApi';
+import { isGuardActive } from '@/Pages/Guards/guardStatusActions';
 import type { GuardActionRoutes } from '@/Pages/Guards/guardActionRoutes';
 import type { GuardRow } from '@/types/guards';
 
@@ -75,6 +72,7 @@ export default function GuardDetailsDialog({
   // Until the record lands the shared modal shows its own spinner, so the row
   // is passed through as a stub rather than withheld.
   const modalGuard = (record ?? (guard ? { ...guard } : null)) as Parameters<typeof GuardDetailsModal>[0]['guard'];
+  const canManageGuard = isGuardActive(guard?.status);
 
   return (
     <GuardDetailsModal
@@ -82,9 +80,9 @@ export default function GuardDetailsDialog({
       onClose={onClose}
       guard={modalGuard}
       scope={scope}
-      onComplianceUpdate={routes.compliance === null ? undefined : handleComplianceUpdate}
-      onEdit={onEdit && guard ? () => onEdit(guard) : undefined}
-      onAssign={onAssignSite && guard ? () => onAssignSite(guard) : undefined}
+      onComplianceUpdate={canManageGuard && routes.compliance !== null ? handleComplianceUpdate : undefined}
+      onEdit={canManageGuard && onEdit && guard ? () => onEdit(guard) : undefined}
+      onAssign={canManageGuard && onAssignSite && guard ? () => onAssignSite(guard) : undefined}
     />
   );
 }

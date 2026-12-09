@@ -13,6 +13,7 @@ import PayrollGroupTabs from '@/Components/Finance/Payroll/PayrollGroupTabs';
 
 interface Run {
   id: number;
+  payee_type?: 'guard' | 'user' | null;
   period_start: string;
   period_end: string;
   status: string;
@@ -30,6 +31,7 @@ interface Props {
     search: string;
     status: string;
     group: string;
+    mode: 'guards' | 'staff';
   };
   runs: {
     data: Run[];
@@ -61,6 +63,7 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
       search: search.trim(),
       status,
       group,
+      mode: filters.mode,
     };
     router.get(
       safeRoute('finance.payroll.index'),
@@ -80,14 +83,14 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
             <div className="flex flex-wrap gap-2">
               {canManagePayProfiles && (
                 <Link
-                  href={safeRoute('finance.payroll.profiles')}
+                  href={`${safeRoute('finance.payroll.profiles')}?mode=${filters.mode}`}
                   className="inline-flex min-h-10 items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
                 >
                   View employee salaries
                 </Link>
               )}
               <Link
-                href={safeRoute('finance.payroll.create')}
+                href={`${safeRoute('finance.payroll.create')}?mode=${filters.mode}`}
                 className="inline-flex min-h-10 items-center justify-center rounded-md bg-coin-700 px-4 py-2 text-sm font-medium text-white hover:bg-coin-800"
               >
                 Create payroll run
@@ -95,7 +98,7 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
             </div>
           }
         />
-        <PayrollGroupTabs />
+        <PayrollGroupTabs mode={filters.mode} />
         <form
           onSubmit={applyFilters}
           className="mb-5 grid gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1fr)_12rem_16rem_auto_auto] dark:border-gray-800 dark:bg-gray-900"
@@ -146,7 +149,7 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
             Apply
           </button>
           <Link
-            href={safeRoute('finance.payroll.index')}
+            href={`${safeRoute('finance.payroll.index')}?mode=${filters.mode}`}
             className="self-end rounded-md border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
           >
             Clear
@@ -164,14 +167,14 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
             action={
               hasFilters ? (
                 <Link
-                  href={safeRoute('finance.payroll.index')}
+                  href={`${safeRoute('finance.payroll.index')}?mode=${filters.mode}`}
                   className="inline-flex items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
                 >
                   Clear filters
                 </Link>
               ) : (
                 <Link
-                  href={safeRoute('finance.payroll.create')}
+                  href={`${safeRoute('finance.payroll.create')}?mode=${filters.mode}`}
                   className="inline-flex items-center justify-center rounded-md bg-coin-700 px-4 py-2 text-sm font-medium text-white hover:bg-coin-800"
                 >
                   Create payroll run
@@ -192,6 +195,13 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
                         </div>
                         <div className="text-sm text-gray-600 dark:text-gray-300">
                           {run.payroll_group_label ?? 'Legacy combined run'}
+                        </div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          {run.payee_type === 'user'
+                            ? 'Staff'
+                            : run.payee_type === 'guard'
+                              ? 'Guards'
+                              : 'Legacy combined'}
                         </div>
                         <div className="mt-1 text-sm text-gray-600 dark:text-gray-300">
                           {run.entries_count} {run.entries_count === 1 ? 'payee' : 'payees'}
@@ -218,7 +228,7 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
                       </div>
                     </div>
                     <Link
-                      href={safeRoute('finance.payroll.show', run.id)}
+                      href={`${safeRoute('finance.payroll.show', run.id)}?mode=${run.payee_type === 'user' ? 'staff' : 'guards'}`}
                       className="inline-flex min-h-10 w-full items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-coin-700 hover:bg-gray-50 dark:border-gray-700 dark:text-coin-300 dark:hover:bg-gray-800"
                     >
                       View run
@@ -261,7 +271,14 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
                         {formatDateMW('en-MW', run.period_start)} – {formatDateMW('en-MW', run.period_end)}
                       </td>
                       <td className="px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
-                        {run.payroll_group_label ?? 'Legacy combined run'}
+                        <div>{run.payroll_group_label ?? 'Legacy combined run'}</div>
+                        <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                          {run.payee_type === 'user'
+                            ? 'Staff'
+                            : run.payee_type === 'guard'
+                              ? 'Guards'
+                              : 'Legacy combined'}
+                        </div>
                       </td>
                       <td className="px-5 py-4 text-sm">
                         <span
@@ -281,7 +298,7 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
                       </td>
                       <td className="px-5 py-4 text-right text-sm">
                         <Link
-                          href={safeRoute('finance.payroll.show', run.id)}
+                          href={`${safeRoute('finance.payroll.show', run.id)}?mode=${run.payee_type === 'user' ? 'staff' : 'guards'}`}
                           className="font-medium text-coin-700 hover:text-coin-900 dark:text-coin-300 dark:hover:text-coin-200"
                         >
                           View run
@@ -300,7 +317,7 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
               from={runs.from ?? 0}
               to={runs.to ?? 0}
               baseUrl={safeRoute('finance.payroll.index')}
-              filters={{ search: filters.search, status: filters.status, group: filters.group }}
+              filters={{ search: filters.search, status: filters.status, group: filters.group, mode: filters.mode }}
             />
           </>
         )}

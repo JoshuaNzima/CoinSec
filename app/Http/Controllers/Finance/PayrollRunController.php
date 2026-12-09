@@ -12,10 +12,11 @@ use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\Finance\WorkbookPayrollCalculator;
 use App\Services\Finance\PayrollLocationAllocator;
+use App\Services\Finance\WorkbookPayrollCalculator;
 use App\Support\Finance\PayrollGroups;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +29,8 @@ class PayrollRunController extends Controller
 {
     public function index(Request $request)
     {
+        $mode = $this->payrollMode($request);
+        $payeeType = $mode === 'staff' ? 'user' : 'guard';
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(['draft', 'processed', 'cancelled'])],
@@ -42,6 +45,12 @@ class PayrollRunController extends Controller
 
         $runs = PayrollRun::query()
             ->withCount('entries')
+            ->where(function ($query) use ($payeeType): void {
+                $query->where('payee_type', $payeeType);
+                if ($payeeType === 'guard') {
+                    $query->orWhereNull('payee_type');
+                }
+            })
             ->when($search !== '', function ($query) use ($search, $matchingGroupKeys): void {
                 $query->where(function ($query) use ($search, $matchingGroupKeys): void {
                     $query->where('id', 'like', "%{$search}%")
@@ -71,13 +80,16 @@ class PayrollRunController extends Controller
                 'search' => $search,
                 'status' => $filters['status'] ?? '',
                 'group' => $filters['group'] ?? '',
+                'mode' => $mode,
             ],
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $payeeCounts = $this->profilesForPayroll()->countBy('payroll_group');
+        $mode = $this->payrollMode($request);
+        $payeeType = $mode === 'staff' ? 'user' : 'guard';
+        $payeeCounts = $this->profilesForPayroll(null, $payeeType)->countBy('payroll_group');
 
         return Inertia::render('Finance/Payroll/Create', [
             'payrollGroups' => collect(PayrollGroups::options())
@@ -87,6 +99,7 @@ class PayrollRunController extends Controller
                     'payee_count' => (int) ($payeeCounts[$value] ?? 0),
                 ])
                 ->values(),
+            'mode' => $mode,
         ]);
     }
 
@@ -96,64 +109,77 @@ class PayrollRunController extends Controller
         $profiles = PayProfile::query()
             ->get()
             ->keyBy(fn (PayProfile $profile): string => "{$profile->payee_type}:{$profile->payee_id}");
+        $linkedUserProfileEmployeeIds = User::query()
+            ->whereIn('employee_id', Guard::withTrashed()->whereNotNull('employee_id')->select('employee_id'))
+            ->whereIn('id', PayProfile::query()->where('payee_type', 'user')->select('payee_id'))
+            ->pluck('employee_id')
+            ->flip();
         $view = $request->input('view') === 'inactive' ? 'inactive' : 'active';
+        $mode = $this->payrollMode($request);
 
-        $payees = Guard::withTrashed()
-            ->with(['zone:id,name', 'currentAssignmentRelation.clientSite.zone'])
-            ->orderBy('name')
-            ->get()
-            ->map(function (Guard $guard) use ($profiles, $groupDefinitions): array {
-                $profile = $profiles->get("guard:{$guard->id}");
-                $payrollGroup = $profile?->payroll_group ?? PayrollGroups::forGuard($guard->employee_role, $guard->position);
-                $salary = (float) ($profile?->monthly_salary ?? 0);
+        $payees = $mode === 'guards'
+            ? Guard::withTrashed()
+                ->with(['zone:id,name', 'currentAssignmentRelation.clientSite.zone'])
+                ->orderBy('name')
+                ->get()
+                ->map(function (Guard $guard) use ($profiles, $groupDefinitions, $linkedUserProfileEmployeeIds): array {
+                    $profile = $profiles->get("guard:{$guard->id}");
+                    $payrollGroup = $profile?->payroll_group ?? PayrollGroups::forGuard($guard->employee_role, $guard->position);
+                    $salary = (float) ($profile?->monthly_salary ?? 0);
 
-                return [
-                    'payee_type' => 'guard',
-                    'payee_id' => $guard->id,
-                    'name' => $guard->name,
-                    'employee_id' => $guard->employee_id,
-                    'status' => $guard->trashed() ? 'deleted' : $guard->status,
-                    'is_inactive' => $guard->trashed() || ! in_array($guard->status, Guard::ACTIVE_STATUSES, true),
-                    'employee_role' => $guard->employee_role,
-                    'guard_type' => $guard->guard_type,
-                    'position' => $guard->position,
-                    'site_name' => $guard->currentAssignmentRelation?->clientSite?->name,
-                    'zone_name' => $guard->zone?->name ?? $guard->currentAssignmentRelation?->clientSite?->zone?->name,
-                    'monthly_salary' => $salary,
-                    'group_base_salary' => (float) ($groupDefinitions[$payrollGroup]['base_salary'] ?? 0),
-                    'payroll_group' => $payrollGroup,
-                ];
-            });
+                    return [
+                        'payee_type' => 'guard',
+                        'payee_id' => $guard->id,
+                        'name' => $guard->name,
+                        'employee_id' => $guard->employee_id,
+                        'status' => $guard->trashed() ? 'deleted' : $guard->status,
+                        'is_inactive' => $guard->trashed() || ! in_array($guard->status, Guard::ACTIVE_STATUSES, true),
+                        'employee_role' => $guard->employee_role,
+                        'guard_type' => $guard->guard_type,
+                        'position' => $guard->position,
+                        'site_name' => $guard->currentAssignmentRelation?->clientSite?->name,
+                        'zone_name' => $guard->zone?->name ?? $guard->currentAssignmentRelation?->clientSite?->zone?->name,
+                        'monthly_salary' => $salary,
+                        'group_base_salary' => (float) ($groupDefinitions[$payrollGroup]['base_salary'] ?? 0),
+                        'payroll_group' => $payrollGroup,
+                        'has_linked_user_profile' => $guard->employee_id !== null
+                            && $linkedUserProfileEmployeeIds->has($guard->employee_id),
+                    ];
+                })
+            : $this->staffUsersQuery()
+                ->where(function (Builder $query): void {
+                    $query->whereNull('employee_id')
+                        ->orWhereNotIn('employee_id', Guard::withTrashed()
+                            ->whereNotNull('employee_id')
+                            ->select('employee_id'));
+                })
+                ->orderBy('name')
+                ->get()
+                ->map(function (User $user) use ($profiles, $groupDefinitions): array {
+                    $profile = $profiles->get("user:{$user->id}");
+                    $payrollGroup = $profile?->payroll_group
+                        ?? PayrollGroups::forUser($user->hasAnyRole(['sergeant', 'supervisor']));
+                    $salary = (float) ($profile?->monthly_salary ?? 0);
 
-        $users = User::query()
-            ->whereDoesntHave('roles', fn ($query) => $query->where('name', 'client'))
-            ->orderBy('name')
-            ->get()
-            ->map(function (User $user) use ($profiles, $groupDefinitions): array {
-                $profile = $profiles->get("user:{$user->id}");
-                $payrollGroup = $profile?->payroll_group
-                    ?? PayrollGroups::forUser($user->hasAnyRole(['sergeant', 'supervisor']));
-                $salary = (float) ($profile?->monthly_salary ?? 0);
+                    return [
+                        'payee_type' => 'user',
+                        'payee_id' => $user->id,
+                        'name' => $user->name,
+                        'employee_id' => $user->employee_id,
+                        'status' => $user->status,
+                        'is_inactive' => $user->status !== 'active',
+                        'employee_role' => null,
+                        'guard_type' => null,
+                        'position' => null,
+                        'site_name' => null,
+                        'zone_name' => null,
+                        'monthly_salary' => $salary,
+                        'group_base_salary' => (float) ($groupDefinitions[$payrollGroup]['base_salary'] ?? 0),
+                        'payroll_group' => $payrollGroup,
+                    ];
+                });
 
-                return [
-                    'payee_type' => 'user',
-                    'payee_id' => $user->id,
-                    'name' => $user->name,
-                    'employee_id' => $user->employee_id,
-                    'status' => $user->status,
-                    'is_inactive' => $user->status !== 'active',
-                    'employee_role' => null,
-                    'guard_type' => null,
-                    'position' => null,
-                    'site_name' => null,
-                    'zone_name' => null,
-                    'monthly_salary' => $salary,
-                    'group_base_salary' => (float) ($groupDefinitions[$payrollGroup]['base_salary'] ?? 0),
-                    'payroll_group' => $payrollGroup,
-                ];
-            });
-
-        $allPayees = $payees->concat($users)->values();
+        $allPayees = $payees->values();
         $filteredPayees = $allPayees
             ->filter(fn (array $payee): bool => $view === 'inactive'
                 ? $payee['is_inactive']
@@ -163,6 +189,7 @@ class PayrollRunController extends Controller
         return Inertia::render('Finance/Payroll/Profiles', [
             'payees' => $filteredPayees,
             'filters' => ['view' => $view],
+            'mode' => $mode,
             'counts' => [
                 'active' => $allPayees->where('is_inactive', false)->count(),
                 'inactive' => $allPayees->where('is_inactive', true)->count(),
@@ -197,13 +224,23 @@ class PayrollRunController extends Controller
             'payroll_group' => ['required', 'string', Rule::in(PayrollGroups::keys())],
         ]);
 
-        $exists = $payeeType === 'guard'
+        $payeeExists = $payeeType === 'guard'
             ? Guard::withTrashed()->whereKey($payeeId)->exists()
-            : User::query()->whereKey($payeeId)->exists();
+            : $this->staffUsersQuery()->whereKey($payeeId)->exists();
 
-        if (! $exists) {
+        if (! $payeeExists) {
             throw ValidationException::withMessages([
                 'payee' => 'The selected payee could not be found.',
+            ]);
+        }
+
+        if ($payeeType === 'user' && User::query()
+            ->whereKey($payeeId)
+            ->whereNotNull('employee_id')
+            ->whereIn('employee_id', Guard::withTrashed()->whereNotNull('employee_id')->select('employee_id'))
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'payee' => 'This account is linked to a Guard profile. Update the Guard payroll profile instead.',
             ]);
         }
 
@@ -224,17 +261,29 @@ class PayrollRunController extends Controller
             'period_start' => 'required|date',
             'period_end' => 'required|date|after_or_equal:period_start',
             'payroll_group' => ['required', 'string', 'in:'.implode(',', PayrollGroups::keys())],
+            'payee_type' => ['nullable', Rule::in(['guard', 'user'])],
         ]);
+        $payeeType = $data['payee_type'] ?? 'guard';
+
+        if ($this->profilesForPayroll($data['payroll_group'], $payeeType)->isEmpty()) {
+            throw ValidationException::withMessages([
+                'payroll_group' => 'No active payees are assigned to this group and payroll mode.',
+            ]);
+        }
 
         $run = PayrollRun::create([
             'period_start' => $data['period_start'],
             'period_end' => $data['period_end'],
             'payroll_group' => $data['payroll_group'],
+            'payee_type' => $payeeType,
             'status' => 'draft',
             'created_by' => Auth::id(),
         ]);
 
-        return redirect()->route('finance.payroll.show', $run);
+        return redirect()->route('finance.payroll.show', [
+            'payroll' => $run,
+            'mode' => $payeeType === 'user' ? 'staff' : 'guards',
+        ]);
     }
 
     public function show(PayrollRun $payroll, Request $request)
@@ -366,7 +415,7 @@ class PayrollRunController extends Controller
 
     private function processWorkbookRun(PayrollRun $payroll)
     {
-        $profiles = $this->profilesForPayroll($payroll->payroll_group);
+        $profiles = $this->profilesForPayroll($payroll->payroll_group, $payroll->payee_type);
 
         if ($profiles->isEmpty()) {
             throw ValidationException::withMessages([
@@ -505,28 +554,43 @@ class PayrollRunController extends Controller
         return back()->withSuccess('Payroll entries generated as a draft. Review and edit the entries, then process salary to lock the run.');
     }
 
-    private function profilesForPayroll(?string $payrollGroup = null): Collection
+    private function profilesForPayroll(?string $payrollGroup = null, ?string $payeeType = null): Collection
     {
         $activeGuardIds = Guard::query()
-            ->where('status', 'active')
+            ->whereIn('status', Guard::ACTIVE_STATUSES)
             ->pluck('id')
-            ->map(static fn ($id): int => (int) $id)
-            ->all();
+            ->map(static fn ($id): int => (int) $id);
+        $activeStaffUserIds = $this->staffUsersQuery()
+            ->where('status', 'active')
+            ->where(function (Builder $query): void {
+                $query->whereNull('employee_id')
+                    ->orWhereNotIn('employee_id', Guard::withTrashed()
+                        ->whereNotNull('employee_id')
+                        ->select('employee_id'));
+            })
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id);
         $allProfiles = PayProfile::query()
             ->get()
-            ->filter(fn (PayProfile $profile): bool => $profile->payee_type !== 'guard'
-                || in_array((int) $profile->payee_id, $activeGuardIds, true))
+            ->filter(fn (PayProfile $profile): bool => match ($profile->payee_type) {
+                'guard' => $activeGuardIds->contains((int) $profile->payee_id),
+                'user' => $activeStaffUserIds->contains((int) $profile->payee_id),
+                default => false,
+            })
             ->keyBy(fn (PayProfile $profile): string => "{$profile->payee_type}:{$profile->payee_id}");
-        $profiles = $payrollGroup === null
+        $profiles = $payrollGroup === null && $payeeType === null
             ? $allProfiles->values()
-            : $allProfiles
-                ->filter(fn (PayProfile $profile): bool => $profile->payroll_group === $payrollGroup)
+            : $allProfiles->filter(fn (PayProfile $profile): bool => ($payrollGroup === null || $profile->payroll_group === $payrollGroup)
+                && ($payeeType === null || $profile->payee_type === $payeeType))
                 ->values();
 
         Guard::query()
-            ->where('status', 'active')
+            ->whereIn('status', Guard::ACTIVE_STATUSES)
             ->get(['id', 'employee_role', 'position'])
-            ->each(function (Guard $guard) use ($allProfiles, $profiles, $payrollGroup): void {
+            ->each(function (Guard $guard) use ($allProfiles, $profiles, $payrollGroup, $payeeType): void {
+                if ($payeeType !== null && $payeeType !== 'guard') {
+                    return;
+                }
                 if ($allProfiles->has("guard:{$guard->id}")) {
                     return;
                 }
@@ -545,12 +609,20 @@ class PayrollRunController extends Controller
                 ]));
             });
 
-        User::query()
+        $this->staffUsersQuery()
             ->where('status', 'active')
-            ->whereDoesntHave('roles', fn ($query) => $query->where('name', 'client'))
+            ->where(function (Builder $query): void {
+                $query->whereNull('employee_id')
+                    ->orWhereNotIn('employee_id', Guard::withTrashed()
+                        ->whereNotNull('employee_id')
+                        ->select('employee_id'));
+            })
             ->with('roles')
             ->get()
-            ->each(function (User $user) use ($allProfiles, $profiles, $payrollGroup): void {
+            ->each(function (User $user) use ($allProfiles, $profiles, $payrollGroup, $payeeType): void {
+                if ($payeeType !== null && $payeeType !== 'user') {
+                    return;
+                }
                 if ($allProfiles->has("user:{$user->id}")) {
                     return;
                 }
@@ -570,6 +642,20 @@ class PayrollRunController extends Controller
             });
 
         return $profiles;
+    }
+
+    private function staffUsersQuery(): Builder
+    {
+        $excludedRoles = ['admin', 'super_admin', 'client'];
+
+        return User::query()
+            ->whereDoesntHave('roles', fn ($query) => $query->whereIn('name', $excludedRoles))
+            ->whereHas('roles', fn ($query) => $query->whereNotIn('name', $excludedRoles));
+    }
+
+    private function payrollMode(Request $request): string
+    {
+        return $request->query('mode') === 'staff' ? 'staff' : 'guards';
     }
 
     private function assignedSiteForDate($assignments, string $date): ?ClientSite
@@ -1272,7 +1358,7 @@ class PayrollRunController extends Controller
     /**
      * Paygroup settings provide the default rate; a saved positive profile salary is an explicit override.
      *
-     * @param array<string, array{label: string, base_salary: float, is_position: bool, hierarchy: string|null, level: int|null}> $groupDefinitions
+     * @param  array<string, array{label: string, base_salary: float, is_position: bool, hierarchy: string|null, level: int|null}>  $groupDefinitions
      */
     private function monthlySalaryFor(PayProfile $profile, array $groupDefinitions): float
     {

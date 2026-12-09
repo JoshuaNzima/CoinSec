@@ -17,6 +17,7 @@ use App\Support\Finance\PayrollGroups;
 use App\Models\PayProfile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Database\Eloquent\Builder;
 
 class EmployeeController extends Controller
 {
@@ -27,50 +28,213 @@ class EmployeeController extends Controller
         }
         $requestedPerPage = filter_var($request->input('per_page', $defaultPerPage), FILTER_VALIDATE_INT);
         $perPage = in_array($requestedPerPage, [10, 20, 50], true) ? $requestedPerPage : $defaultPerPage;
+        $category = $request->input('category');
+        if (! in_array($category, [
+            'guards',
+            'supervisors',
+            'zone_commanders',
+            'drivers',
+            'control_room_operators',
+            'officers_managers',
+        ], true)) {
+            $category = $request->input('employee_role') === 'driver' ? 'drivers' : 'guards';
+        }
         $view = $request->input('view') === 'inactive' ? 'inactive' : 'active';
-        $viewStatuses = $view === 'inactive' ? Guard::INACTIVE_STATUSES : Guard::ACTIVE_STATUSES;
-        $status = in_array($request->input('status'), $viewStatuses, true)
-            ? $request->input('status')
-            : null;
+        $status = $request->input('status');
+        $statusOptions = $view === 'inactive'
+            ? [...Guard::INACTIVE_STATUSES, 'inactive']
+            : [...Guard::ACTIVE_STATUSES, 'active'];
+        $statusOptions = array_values(array_unique($statusOptions));
+        $status = in_array($status, $statusOptions, true) ? $status : null;
 
-        $query = Guard::query()
-            ->whereIn('status', $viewStatuses)
-            ->when($request->input('search'), function ($q, $search) {
-                $q->where(function($qq) use ($search) {
-                    $qq->where('name', 'like', "%{$search}%")
-                       ->orWhere('email', 'like', "%{$search}%")
-                       ->orWhere('phone', 'like', "%{$search}%");
-                });
-            })
-            ->when($status, function ($q, $status) {
-                $q->where('status', $status);
-            })
-            ->when($request->input('employee_role'), function ($q, $role) {
-                if (in_array($role, ['guard','driver'])) {
-                    $q->where('employee_role', $role);
-                }
-            })
-            ->orderBy('name');
+        $search = $request->input('search');
+        $roleUsers = $this->roleUsersQuery($category);
+        $guardQuery = $this->guardDirectoryQuery($category, $search, $roleUsers);
+        $userQuery = $this->userDirectoryQuery($category, $search, $guardQuery);
 
-        $guards = $query->paginate($perPage)->withQueryString();
+        $rows = $guardQuery->unionAll($userQuery);
+        $baseQuery = DB::query()->fromSub($rows, 'employees');
+        $stats = [
+            'active' => (clone $baseQuery)->whereIn('status', Guard::ACTIVE_STATUSES)->count(),
+            'inactive' => (clone $baseQuery)->whereIn('status', [...Guard::INACTIVE_STATUSES, 'inactive'])->count(),
+        ];
+
+        $viewStatuses = $view === 'inactive'
+            ? [...Guard::INACTIVE_STATUSES, 'inactive']
+            : [...Guard::ACTIVE_STATUSES, 'active'];
+        $employees = (clone $baseQuery)
+            ->whereIn('status', array_values(array_unique($viewStatuses)))
+            ->when($status, fn ($query, $status) => $query->where('status', $status))
+            ->orderBy('name')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $userIds = $employees->getCollection()
+            ->where('record_type', 'user')
+            ->pluck('id');
+        $rolesByUser = User::query()
+            ->with('roles:id,name')
+            ->whereIn('id', $userIds)
+            ->get(['id'])
+            ->mapWithKeys(fn (User $user) => [$user->id => $user->roles->pluck('name')->all()]);
+        $employees->getCollection()->transform(function ($employee) use ($rolesByUser) {
+            $employee->roles = $rolesByUser->get($employee->id, []);
+
+            return $employee;
+        });
 
         $zones = Zone::select(['id','name'])->orderBy('name')->get();
 
         return Inertia::render('HR/Employees', [
-            'guards' => $guards,
+            'guards' => $employees,
             'filters' => [
-                ...$request->only(['search', 'employee_role']),
+                ...$request->only(['search']),
                 'per_page' => $perPage,
                 'status' => $status,
                 'view' => $view,
+                'category' => $category,
             ],
-            'stats' => [
-                'active' => Guard::query()->whereIn('status', Guard::ACTIVE_STATUSES)->count(),
-                'inactive' => Guard::query()->whereIn('status', Guard::INACTIVE_STATUSES)->count(),
-            ],
+            'stats' => $stats,
+            'statusOptions' => $statusOptions,
             'zones' => $zones,
             'positions' => PayrollGroups::positions(),
         ]);
+    }
+
+    private function roleUsersQuery(string $category): Builder
+    {
+        $roles = match ($category) {
+            'supervisors' => ['supervisor', 'sergeant'],
+            'zone_commanders' => ['zone_commander'],
+            'control_room_operators' => ['control_room_operator'],
+            default => [],
+        };
+
+        $query = User::query()
+            ->whereDoesntHave('roles', fn ($rolesQuery) => $rolesQuery->whereIn('name', ['admin', 'super_admin', 'client']))
+            ->whereHas('roles', fn ($rolesQuery) => $rolesQuery->whereNotIn('name', ['admin', 'super_admin', 'client']));
+
+        if ($category === 'officers_managers') {
+            return $query
+                ->whereDoesntHave('roles', fn ($rolesQuery) => $rolesQuery->whereIn('name', [
+                    'admin',
+                    'super_admin',
+                    'client',
+                    'supervisor',
+                    'sergeant',
+                    'zone_commander',
+                    'control_room_operator',
+                ]));
+        }
+
+        if ($roles === []) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($category === 'supervisors') {
+            $query->whereDoesntHave('roles', fn ($rolesQuery) => $rolesQuery->where('name', 'zone_commander'));
+        } elseif ($category === 'control_room_operators') {
+            $query->whereDoesntHave('roles', fn ($rolesQuery) => $rolesQuery->whereIn('name', [
+                'supervisor',
+                'sergeant',
+                'zone_commander',
+            ]));
+        }
+
+        return $query->whereHas('roles', fn ($rolesQuery) => $rolesQuery->whereIn('name', $roles));
+    }
+
+    private function guardDirectoryQuery(string $category, ?string $search, Builder $roleUsers): Builder
+    {
+        $positions = PayrollGroups::positions();
+        $positionRoles = collect($positions)
+            ->filter(fn (array $position) => $position['access_role'] !== null)
+            ->keys()
+            ->all();
+        $supervisoryPositions = collect($positions)
+            ->filter(fn (array $position) => in_array($position['access_role'], ['supervisor', 'sergeant'], true))
+            ->keys()
+            ->all();
+        $zoneCommanderPositions = collect($positions)
+            ->filter(fn (array $position) => $position['access_role'] === 'zone_commander')
+            ->keys()
+            ->all();
+
+        $query = Guard::query()
+            ->when($search, function ($query, $search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                });
+            });
+
+        $query->when($category === 'guards', fn (Builder $query) => $query
+            ->where(function ($query) {
+                $query->where('employee_role', 'guard')->orWhereNull('employee_role');
+            })
+            ->where(function ($query) {
+                $query->whereNull('position')->orWhereNotIn('position', ['supervisor', 'sergeant', 'zone_commander']);
+            })
+            ->where(function ($query) use ($positionRoles) {
+                $query->whereNull('position_paygroup')->orWhereNotIn('position_paygroup', $positionRoles);
+            }));
+        $query->when($category === 'drivers', fn (Builder $query) => $query
+            ->where('employee_role', 'driver')
+            ->where(function ($query) {
+                $query->whereNull('position')->orWhereNotIn('position', ['supervisor', 'sergeant', 'zone_commander']);
+            })
+            ->where(function ($query) use ($positionRoles) {
+                $query->whereNull('position_paygroup')->orWhereNotIn('position_paygroup', $positionRoles);
+            }));
+        $query->when($category === 'supervisors', fn (Builder $query) => $query->where(function ($query) use ($supervisoryPositions, $zoneCommanderPositions, $roleUsers) {
+            $query->where(function ($query) use ($zoneCommanderPositions) {
+                $query->whereIn('position', ['supervisor', 'sergeant'])
+                    ->where(function ($query) use ($zoneCommanderPositions) {
+                        $query->whereNull('position_paygroup')
+                            ->orWhereNotIn('position_paygroup', $zoneCommanderPositions);
+                    });
+            })->orWhereIn('position_paygroup', $supervisoryPositions);
+            $employeeIds = (clone $roleUsers)->whereNotNull('employee_id')->select('employee_id');
+            $query->orWhereIn('employee_id', $employeeIds);
+        }));
+        $query->when($category === 'zone_commanders', fn (Builder $query) => $query->where(function ($query) use ($zoneCommanderPositions, $roleUsers) {
+            $query->where('position', 'zone_commander')
+                ->orWhereIn('position_paygroup', $zoneCommanderPositions);
+            $employeeIds = (clone $roleUsers)->whereNotNull('employee_id')->select('employee_id');
+            $query->orWhereIn('employee_id', $employeeIds);
+        }));
+        $query->when($category === 'control_room_operators', function (Builder $query) use ($roleUsers) {
+            $employeeIds = (clone $roleUsers)->whereNotNull('employee_id')->select('employee_id');
+            $query->whereIn('employee_id', $employeeIds);
+        });
+
+        return $query->selectRaw(
+            "'guard' as record_type, id, name, employee_id, email, phone, status, employee_role, position, position_paygroup"
+        );
+    }
+
+    private function userDirectoryQuery(string $category, ?string $search, Builder $guardQuery): Builder
+    {
+        $query = $this->roleUsersQuery($category)
+            ->when($search, function ($query, $search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                });
+            });
+
+        if ($category !== 'officers_managers') {
+            $query->where(function ($query) use ($guardQuery) {
+                $employeeIds = (clone $guardQuery)->whereNotNull('employee_id')->select('employee_id');
+                $query->whereNull('employee_id')->orWhereNotIn('employee_id', $employeeIds);
+            });
+        }
+
+        return $query->selectRaw(
+            "'user' as record_type, id, name, employee_id, email, phone, status, NULL as employee_role, NULL as position, NULL as position_paygroup"
+        );
     }
 
     public function promote(Request $request, Guard $guard): \Illuminate\Http\RedirectResponse {

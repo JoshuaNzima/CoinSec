@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use App\Models\Holiday;
 use App\Models\Guards\Guard;
 use App\Models\Guards\GuardOffDay;
+use App\Models\User;
 use App\Models\Guards\Shift as GuardShift;
 use App\Models\GuardRotaException;
 use App\Models\RotaTemplateDay;
@@ -33,6 +34,29 @@ class LeaveController extends Controller
                 'id' => $g->id,
                 'name' => $g->name,
                 'employee_id' => $g->employee_id,
+                'type' => 'guard',
+                'type_label' => 'Guard',
+                'model' => Guard::class,
+            ]);
+        $officers = User::query()
+            ->where('status', 'active')
+            ->whereDoesntHave('roles', fn ($query) => $query->whereIn('name', ['admin', 'super_admin', 'client']))
+            ->whereHas('roles', fn ($query) => $query->whereNotIn('name', ['admin', 'super_admin', 'client']))
+            ->where(function ($query): void {
+                $query->whereNull('employee_id')
+                    ->orWhereNotIn('employee_id', Guard::withTrashed()
+                        ->whereNotNull('employee_id')
+                        ->select('employee_id'));
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'employee_id'])
+            ->map(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'employee_id' => $user->employee_id ?? $user->email,
+                'type' => 'user',
+                'type_label' => 'Officer',
+                'model' => User::class,
             ]);
 
         // Light bootstrap data: upcoming holidays in month
@@ -44,6 +68,7 @@ class LeaveController extends Controller
         $hrSettings = HRSettings::all();
 
         return Inertia::render('HR/Roster', [
+            'employees' => $guards->concat($officers)->values(),
             'guards' => $guards,
             'initial_month' => $today->format('Y-m-01'),
             'initial_holidays' => $holidays,

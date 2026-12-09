@@ -13,10 +13,9 @@ import type { GuardRow } from '@/types/guards';
 /**
  * The row's lifecycle menu.
  *
- * Which entries exist is derived from the guard's own status, so a suspended
- * guard is offered Reinstate and a dismissed one is not offered Dismiss again.
- * The menu only reports the choice: the confirmation and the POST belong to
- * the page, which owns the reason dialog every change shares.
+ * Active guards can move into an inactive status; inactive guards are offered
+ * only Reinstate. The menu reports the choice while the page owns confirmation
+ * and submission.
  */
 export default function GuardStatusMenu({
   guard,
@@ -47,11 +46,7 @@ export default function GuardStatusMenu({
 
       <DropdownMenuContent align="end" className="w-48">
         {actions.map((action) => (
-          <DropdownMenuItem
-            key={action.key}
-            onSelect={() => onSelect(action.key)}
-            className="cursor-pointer gap-2"
-          >
+          <DropdownMenuItem key={action.key} onSelect={() => onSelect(action.key)} className="cursor-pointer gap-2">
             <IconMapper name={action.icon} size={14} className={action.tone} />
             <span className={action.tone}>{action.label}</span>
           </DropdownMenuItem>

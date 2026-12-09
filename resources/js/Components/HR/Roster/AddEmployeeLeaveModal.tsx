@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
 import { safeRoute } from '@/utils/route';
+import { countCalendarLeaveDays } from '@/Pages/HR/Roster/types';
 import type { Employee, EmployeeLeave, LeaveType } from '@/Pages/HR/Roster/types';
 
 export function AddLeaveModal({
@@ -19,8 +20,11 @@ export function AddLeaveModal({
   const [employeeSearch, setEmployeeSearch] = useState('');
   const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [employeeMeta, setEmployeeMeta] = useState({ page: 1, per_page: 50, has_more: false });
+  const [excessWarning, setExcessWarning] = useState<string | null>(null);
 
-  const { data, setData, post, processing, errors, reset } = useForm<EmployeeLeave>({
+  const { data, setData, post, processing, errors, reset } = useForm<
+    EmployeeLeave & { confirm_excess_as_unpaid: boolean }
+  >({
     employee_type: 'App\\Models\\Guards\\Guard',
     employee_id: 0,
     start_date: '',
@@ -29,7 +33,13 @@ export function AddLeaveModal({
     reason: '',
     status: 'approved',
     notes: '',
+    confirm_excess_as_unpaid: false,
   });
+
+  const clearExcessConfirmation = () => {
+    setData('confirm_excess_as_unpaid', false);
+    setExcessWarning(null);
+  };
 
   // Debounced search effect
   useEffect(() => {
@@ -64,7 +74,13 @@ export function AddLeaveModal({
     post(safeRoute('hr.employee-leaves.store'), {
       onSuccess: () => {
         reset();
+        setExcessWarning(null);
         onSaved();
+      },
+      onError: (validationErrors) => {
+        if (validationErrors.confirm_excess_as_unpaid) {
+          setExcessWarning(validationErrors.confirm_excess_as_unpaid);
+        }
       },
     });
   };
@@ -104,6 +120,7 @@ export function AddLeaveModal({
                   const [type, id] = e.target.value.split('|');
                   setData('employee_type', type);
                   setData('employee_id', Number(id));
+                  clearExcessConfirmation();
                 }}
                 disabled={loadingEmployees}
                 size={Math.min(5, employees.length + 1)}
@@ -127,7 +144,10 @@ export function AddLeaveModal({
             <select
               className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
               value={data.type}
-              onChange={(e) => setData('type', e.target.value as LeaveType)}
+              onChange={(e) => {
+                setData('type', e.target.value as LeaveType);
+                clearExcessConfirmation();
+              }}
             >
               <option value="off_day">Off Day</option>
               <option value="sick_leave">Sick Leave</option>
@@ -147,7 +167,10 @@ export function AddLeaveModal({
                 type="date"
                 className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
                 value={data.start_date}
-                onChange={(e) => setData('start_date', e.target.value)}
+                onChange={(e) => {
+                  setData('start_date', e.target.value);
+                  clearExcessConfirmation();
+                }}
               />
               {errors.start_date && <p className="text-xs text-red-600 mt-1">{errors.start_date}</p>}
             </div>
@@ -157,11 +180,18 @@ export function AddLeaveModal({
                 type="date"
                 className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
                 value={data.end_date || ''}
-                onChange={(e) => setData('end_date', e.target.value)}
+                onChange={(e) => {
+                  setData('end_date', e.target.value);
+                  clearExcessConfirmation();
+                }}
               />
               {errors.end_date && <p className="text-xs text-red-600 mt-1">{errors.end_date}</p>}
             </div>
           </div>
+
+          <p className="text-xs text-gray-600 dark:text-gray-400">
+            Duration: {countCalendarLeaveDays(data.start_date, data.end_date)} calendar days.
+          </p>
 
           <div>
             <label className="block text-sm font-medium">Reason {requireReason ? '(required)' : '(optional)'}</label>
@@ -174,6 +204,23 @@ export function AddLeaveModal({
             {errors.reason && <p className="text-xs text-red-600 mt-1">{errors.reason}</p>}
           </div>
 
+          {excessWarning && (
+            <label className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+              <input
+                type="checkbox"
+                checked={data.confirm_excess_as_unpaid}
+                onChange={(event) => setData('confirm_excess_as_unpaid', event.target.checked)}
+                className="mt-1 h-4 w-4 shrink-0 rounded border-amber-400 text-coin-600 focus:ring-coin-500"
+              />
+              <span>
+                <span role="alert" className="block">
+                  {excessWarning}
+                </span>
+                Confirm to record the excess days as unpaid leave.
+              </span>
+            </label>
+          )}
+
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
@@ -185,7 +232,7 @@ export function AddLeaveModal({
             </button>
             <button
               type="submit"
-              disabled={processing}
+              disabled={processing || (excessWarning !== null && !data.confirm_excess_as_unpaid)}
               className="px-4 py-2 text-sm rounded-md bg-coin-700 text-white hover:bg-coin-800"
             >
               {processing ? 'Saving…' : 'Save'}
