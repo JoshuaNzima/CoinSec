@@ -4,6 +4,7 @@ import { fetchGuardRecord, updateGuardCompliance, type ComplianceUpdate } from '
 import { isGuardActive } from '@/Pages/Guards/guardStatusActions';
 import type { GuardActionRoutes } from '@/Pages/Guards/guardActionRoutes';
 import type { GuardRow } from '@/types/guards';
+import { showAlert } from '@/Components/ui/dialog-service';
 
 export type { ComplianceUpdate };
 
@@ -29,7 +30,7 @@ export default function GuardDetailsDialog({
 }: {
   guard: GuardRow | null;
   routes: GuardActionRoutes;
-  scope: 'admin' | 'control-room';
+  scope: 'admin' | 'control-room' | 'hr';
   onEdit?: (guard: GuardRow) => void;
   onAssignSite?: (guard: GuardRow) => void;
   onClose: () => void;
@@ -48,6 +49,9 @@ export default function GuardDetailsDialog({
 
     fetchGuardRecord(routes, guardId, controller.signal).then((loaded) => {
       if (!controller.signal.aborted) setRecord(loaded);
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      void showAlert(error instanceof Error ? error.message : 'Could not load guard details.');
     });
 
     return () => controller.abort();

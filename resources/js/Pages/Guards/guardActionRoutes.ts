@@ -1,7 +1,7 @@
 // ===================================================================
 // Guards page action routes (master Wave 2.5, Guards plan Phase 1)
 // ===================================================================
-// `Pages/Guards/Index.tsx` serves five modes from one page, and the same
+// `Pages/Guards/Index.tsx` serves several modes from one page, and the same
 // button does not post to the same place in all of them. A Control Room
 // operator's attendance writes go to `control-room.attendance.*`; a
 // supervisor's go to `supervisor.attendance.*`, which sits behind
@@ -51,6 +51,7 @@ export interface GuardActionRoutes {
   /** Assignments. */
   assignSite: string | null;
   assignSupervisor: string | null;
+  unassignSupervisor: string | null;
   /** Compliance update, posted as JSON from the details dialog. */
   compliance: string | null;
 }
@@ -102,7 +103,14 @@ export function guardActionRoutes(mode: GuardsMode = 'view-only'): GuardActionRo
       exportList: null,
       importGuards: null,
       importTemplate: null,
-      guardJson: null,
+      guardJson:
+        mode === 'operations'
+          ? 'operations.guards.json'
+          : mode === 'hr'
+            ? 'hr.employees.guards.json'
+            : mode === 'zone'
+              ? 'zone.guards.json'
+              : 'guards.json',
       guardStore: null,
       guardUpdate: null,
       guardDestroy: null,
@@ -111,8 +119,9 @@ export function guardActionRoutes(mode: GuardsMode = 'view-only'): GuardActionRo
       dismiss: null,
       abscond: null,
       resign: null,
-      assignSite: null,
+      assignSite: mode === 'zone' ? 'zone.guards.assign-site' : null,
       assignSupervisor: null,
+      unassignSupervisor: null,
       compliance: null,
     };
   }
@@ -136,6 +145,7 @@ export function guardActionRoutes(mode: GuardsMode = 'view-only'): GuardActionRo
     // Admin assigns a supervisor with a user id; Control Room assigns a guard
     // leader with a guard id, so the two are genuinely different endpoints.
     assignSupervisor: isAdmin ? 'guards.assign-supervisor' : 'control-room.guards.assign-supervisor',
+    unassignSupervisor: isAdmin ? 'guards.unassign-supervisor' : null,
     compliance: `${prefix}.guards.compliance`,
   };
 }

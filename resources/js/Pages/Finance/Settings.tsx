@@ -73,7 +73,7 @@ export default function FinanceSettings({
     overtime_multiplier_default: Number(payrollDefaults.overtime_multiplier_default ?? 1.5),
   });
   const invoiceForm = useForm({
-    default_tax_percentage: Number(invoiceDefaults.default_tax_percentage ?? 0),
+    default_tax_percentage: Number(invoiceDefaults.default_tax_percentage ?? 17.5),
     payment_terms_days: Number(invoiceDefaults.payment_terms_days ?? 30),
   });
   const copyWebhook = async () => {
@@ -136,7 +136,7 @@ export default function FinanceSettings({
               Staff absence deduction per day (MWK)
               <input
                 type="number"
-                min="0"
+                min="0.01"
                 step="0.01"
                 value={payrollForm.data.staff_absence_deduction_per_day}
                 onChange={(event) => payrollForm.setData('staff_absence_deduction_per_day', Number(event.target.value))}
@@ -195,7 +195,7 @@ export default function FinanceSettings({
             className="grid gap-4 sm:grid-cols-2"
           >
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Default tax (%)
+              Default standard VAT rate (%)
               <input
                 type="number"
                 min="0"

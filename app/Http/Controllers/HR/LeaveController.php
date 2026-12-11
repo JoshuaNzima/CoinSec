@@ -74,6 +74,7 @@ class LeaveController extends Controller
             'initial_holidays' => $holidays,
             'roster_week_start' => $hrSettings['roster_week_start'],
             'require_leave_reason' => $hrSettings['require_leave_reason'],
+            'can_manage_leaves' => $request->user()->can('hr.employees.manage'),
         ]);
     }
 

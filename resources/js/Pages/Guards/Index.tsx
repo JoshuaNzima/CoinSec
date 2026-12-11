@@ -15,6 +15,7 @@ import BulkCheckOutDialog from '@/Pages/Guards/components/BulkCheckOutDialog';
 import CheckInDialog from '@/Pages/Guards/components/CheckInDialog';
 import CheckOutDialog from '@/Pages/Guards/components/CheckOutDialog';
 import MarkAbsentDialog from '@/Pages/Guards/components/MarkAbsentDialog';
+import PromoteGuardModal from '@/Components/HR/PromoteGuardModal';
 import ImportGuardsDialog from '@/Pages/Guards/components/ImportGuardsDialog';
 import GuardManageToolbar from '@/Pages/Guards/components/GuardManageToolbar';
 import GuardManageDialogs from '@/Pages/Guards/components/GuardManageDialogs';
@@ -53,7 +54,17 @@ function matchesFilters(guard: GuardRow, filters: GuardListFilterApi): boolean {
     term !== '' &&
     !guard.name.toLowerCase().includes(term) &&
     !guard.employee_id.toLowerCase().includes(term) &&
-    !(guard.phone ?? '').toLowerCase().includes(term)
+    !(guard.phone ?? '').toLowerCase().includes(term) &&
+    !(guard.email ?? '').toLowerCase().includes(term) &&
+    !(guard.current_assignment?.site_name ?? '').toLowerCase().includes(term)
+  ) {
+    return false;
+  }
+
+  if (
+    filters.profileStatus !== '' &&
+    guard.is_profile_complete !== undefined &&
+    (filters.profileStatus === 'complete') !== guard.is_profile_complete
   ) {
     return false;
   }
@@ -87,7 +98,7 @@ function matchesFilters(guard: GuardRow, filters: GuardListFilterApi): boolean {
 /**
  * The unified guards page (design contract section 9; Guards Access plan).
  *
- * One page, five modes. Which controls exist is decided by the mode's feature
+ * One page, several modes. Which controls exist is decided by the mode's feature
  * flags; every server payload is normalised at the boundary so the body only
  * ever reads one shape, and every write goes to the route the mode resolved in
  * `guardActionRoutes`.
@@ -115,13 +126,27 @@ export default function GuardsIndex() {
     standbyGuards = [],
     payrollGroups = {},
     canManagePayrollGroup = false,
+    canPromoteGuards = false,
+    canUnassignSupervisor = false,
+    canManageAttendance,
   } = usePage<GuardsPageProps>().props;
 
   // A controller always sends one of the modes, but a stale cache can hand the
   // page nothing; resolving once keeps every consumer below on a real mode.
   const resolvedMode: GuardsMode = mode;
 
-  const features = guardModeFeatures(resolvedMode);
+  const modeFeatures = guardModeFeatures(resolvedMode);
+  const features =
+    canManageAttendance === false
+      ? {
+          ...modeFeatures,
+          quickPresent: false,
+          quickAbsent: false,
+          checkIn: false,
+          checkOut: false,
+          bulkCheckInOut: false,
+        }
+      : modeFeatures;
   const visibility = guardFilterVisibility(resolvedMode);
   const copy = guardModeCopy(resolvedMode);
   const routes = useMemo(() => guardActionRoutes(resolvedMode), [resolvedMode]);
@@ -134,9 +159,41 @@ export default function GuardsIndex() {
   const clientOptions = Array.isArray(clients) ? clients : [];
   const supervisorOptions = Array.isArray(supervisors) ? supervisors : [];
   const leaderOptions = Array.isArray(leaders) ? leaders : [];
+  const promotionPositions = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(payrollGroups)
+          .filter(([, group]) => group.is_position)
+          .map(([key, group]) => [
+            key,
+            {
+              label: group.label,
+              hierarchy: group.hierarchy ?? null,
+              level: group.level ?? null,
+              access_role: group.access_role ?? null,
+            },
+          ]),
+      ),
+    [payrollGroups],
+  );
+  const openPromote = useCallback(async (guard: GuardRow) => {
+    try {
+      const record = await fetchGuardRecord(routes, guard.id);
+      if (!record) throw new Error('The guard details endpoint is unavailable.');
+
+      setPromotingGuard({
+        ...guard,
+        email: typeof record.email === 'string' ? record.email : guard.email,
+        position_paygroup:
+          typeof record.position_paygroup === 'string' ? record.position_paygroup : guard.position_paygroup ?? null,
+      });
+    } catch (error: unknown) {
+      void showAlert(error instanceof Error ? error.message : 'Could not load guard details.');
+    }
+  }, [routes]);
 
   // Filters re-fetch *this* page, not `guards.index`. Five controllers render
-  // this component at five URLs, so the list, its pagination and its filter
+  // this component at multiple URLs, so the list, its pagination and its filter
   // round trips all have to stay on the path the browser is already on - a
   // named route here would send a Control Room filter through the read-only
   // directory and silently lose the operator's scope.
@@ -154,6 +211,7 @@ export default function GuardsIndex() {
   const [bulkCheckingOut, setBulkCheckingOut] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [promotingGuard, setPromotingGuard] = useState<GuardRow | null>(null);
 
   // The one management dialog that is open, and whether it is mid-submit.
   const [request, setRequest] = useState<GuardManageRequest | null>(null);
@@ -198,16 +256,20 @@ export default function GuardsIndex() {
    */
   const openEdit = useCallback(
     async (guard: GuardRow) => {
-      const record = await fetchGuardRecord(routes, guard.id);
-      if (!record) return;
+      try {
+        const record = await fetchGuardRecord(routes, guard.id);
+        if (!record) return;
 
-      const editCount = Number(record.edit_count ?? 0);
-      if (resolvedMode === 'control-room' && editCount >= 3) {
-        await showAlert(`${guard.name} has reached the maximum of 3 edits. An administrator has to make further changes.`);
-        return;
+        const editCount = Number(record.edit_count ?? 0);
+        if (resolvedMode === 'control-room' && editCount >= 3) {
+          await showAlert(`${guard.name} has reached the maximum of 3 edits. An administrator has to make further changes.`);
+          return;
+        }
+
+        setRequest({ kind: 'edit', guard, record });
+      } catch (error) {
+        await showAlert(error instanceof Error ? error.message : 'Could not load guard details.');
       }
-
-      setRequest({ kind: 'edit', guard, record });
     },
     [resolvedMode, routes],
   );
@@ -329,7 +391,7 @@ export default function GuardsIndex() {
           }
         />
 
-        {resolvedMode === 'control-room' && (
+        {filters?.view !== undefined && typeof stats?.inactive === 'number' && (
           <div className="flex flex-wrap gap-2" role="group" aria-label="Guard status views">
             {(['active', 'inactive'] as const).map((view) => (
               <button
@@ -366,6 +428,8 @@ export default function GuardsIndex() {
           onSearchChange={listFilters.setSearch}
           filterStatus={listFilters.status}
           onFilterStatusChange={listFilters.setStatus}
+          filterProfileStatus={listFilters.profileStatus}
+          onFilterProfileStatusChange={listFilters.setProfileStatus}
           filterGuardType={listFilters.guardType}
           onFilterGuardTypeChange={listFilters.setGuardType}
           sortField={listFilters.sort}
@@ -373,7 +437,10 @@ export default function GuardsIndex() {
           onSortChange={listFilters.setSort}
           enabled={{
             search: features.searchFilter,
-            status: resolvedMode === 'admin',
+            status: resolvedMode === 'admin' || resolvedMode === 'operations' || resolvedMode === 'hr',
+            profileStatus: resolvedMode === 'admin',
+            statusSort: resolvedMode === 'admin',
+            supervisorSort: resolvedMode === 'admin',
             guardType: features.guardType,
             zone: visibility.zone,
             client: visibility.client,
@@ -403,6 +470,7 @@ export default function GuardsIndex() {
           onClientChange={listFilters.setClientId}
           supervisorId={listFilters.supervisorId}
           onSupervisorChange={listFilters.setSupervisorId}
+          allowUnassignedSupervisor={canUnassignSupervisor}
           gradeId={listFilters.gradeId}
           onGradeChange={listFilters.setGradeId}
           onDuty={listFilters.onDuty}
@@ -438,7 +506,11 @@ export default function GuardsIndex() {
           pageFilters={listFilters.pageQuery}
           indexUrl={indexUrl}
           detailRouteFor={(guard) =>
-            resolvedMode === 'attendance-full' ? safeRoute('supervisor.guards.show', { guard: guard.id }) : undefined
+            resolvedMode === 'attendance-full'
+              ? safeRoute('supervisor.guards.show', { guard: guard.id })
+              : resolvedMode === 'operations'
+                ? safeRoute('operations.guards.show', { guard: guard.id })
+                : undefined
           }
           onCheckIn={setCheckingIn}
           onCheckOut={setCheckingOut}
@@ -466,6 +538,8 @@ export default function GuardsIndex() {
               onEdit={openEdit}
               onAssignSupervisor={(target) => openAssignSupervisor([target])}
               onStatus={openStatus}
+              canPromote={canPromoteGuards}
+              onPromote={openPromote}
             />
           )}
           hasFilters={listFilters.hasFilters}
@@ -559,6 +633,7 @@ export default function GuardsIndex() {
           leaders: leaderOptions,
           payrollGroups,
           canManagePayrollGroup,
+          canUnassignSupervisor,
           clients: clientOptions,
           zones: zoneOptions,
           sites: siteOptions,
@@ -570,6 +645,8 @@ export default function GuardsIndex() {
               targets.map((guard) => guard.id),
               assigneeId,
             ),
+          unassignSupervisor: (targets) =>
+            manage.unassignSupervisor(targets.map((guard) => guard.id), () => router.reload()),
           setStatus: (guard, action, reason) => manage.setStatus(guard, action, reason),
           bulkCover: attendance.bulkCover,
           requestEdit: openEdit,
@@ -579,6 +656,16 @@ export default function GuardsIndex() {
         busy={attendance.submitting}
         processing={processing}
         onClose={closeManage}
+      />
+
+      <PromoteGuardModal
+        open={promotingGuard !== null}
+        guard={promotingGuard}
+        zones={zoneOptions}
+        positions={promotionPositions}
+        routeName="admin.guards.promote"
+        onClose={() => setPromotingGuard(null)}
+        onSuccess={() => router.reload()}
       />
 
       <ScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} activeScan={activeScan ?? null} />

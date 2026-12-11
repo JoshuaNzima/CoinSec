@@ -413,7 +413,14 @@
         @foreach($invoice->lineItems as $item)
         <tr>
           <td class="qty-cell">{{ number_format((float)$item->quantity, 0) }}</td>
-          <td>Standard Security Guard</td>
+          <td>
+            @switch($item->tax_category)
+              @case('standard') Standard-rated{{ $item->price_includes_vat ? ' (VAT included)' : '' }} @break
+              @case('zero_rated') Zero-rated @break
+              @case('exempt') Exempt @break
+              @default Previous invoice rate
+            @endswitch
+          </td>
           <td>{{ $item->description }}</td>
           <td class="unit-cell">{{ number_format((float)$item->unit_price, 2) }}</td>
           <td class="amount-cell">{{ number_format((float)$item->line_total, 2) }}</td>
@@ -443,7 +450,7 @@
         @if((float)$invoice->tax_amount > 0)
         <tr>
           <td>&nbsp;</td>
-          <td class="note-cell">Tax ({{ $invoice->tax_percentage }}%)</td>
+          <td class="note-cell">VAT on standard-rated items ({{ $invoice->tax_percentage }}%)</td>
           <td style="background-color: #D8E2EA; border: 1px solid #C6D1D4; text-align: right; font-style: italic;">&nbsp;</td>
           <td class="totals-value">{{ number_format((float)$invoice->tax_amount, 2) }}</td>
         </tr>

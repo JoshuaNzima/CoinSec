@@ -8,9 +8,10 @@ for role permissions, formal procedures, or in-app guidance.
 | Area | Guide | Status |
 |---|---|---|
 | Human Resources | [HR user guide](hr.md) | Draft; snapshots pending |
-| Finance | [Finance user guide](finance.md) | Pilot complete; 17 full-width page screenshots |
+| Finance | [Finance user guide](finance.md) | Pilot complete; 17 full-width desktop screenshots (1440 px) |
 | Control Room | [Control Room user guide](control-room.md) | Draft; snapshots pending |
 | Administration | [Admin user guide](admin.md) | Draft; snapshots pending |
+| Super Admin roles | [Role and permission administration](super-admin-roles.md) | Draft; representative review pending |
 
 Use the [manual template](template.md) for additional areas.
 

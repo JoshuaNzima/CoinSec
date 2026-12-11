@@ -128,8 +128,8 @@ class FrontDeskController extends Controller
                 'user' => [
                     'id' => $user?->id,
                     'name' => $user?->name,
-                    'roles' => $user?->roles ?? ['admin'],
-                    'permissions' => $user?->permissions ?? [],
+                    'roles' => $user?->getRoleNames()->all() ?? ['admin'],
+                    'permissions' => $user?->getAllPermissions()->pluck('name')->all() ?? [],
                 ],
             ],
         ]);

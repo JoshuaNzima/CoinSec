@@ -119,7 +119,7 @@ export default function HREmployees() {
     setLoadingState(`details_${guardId}`, true);
     setError('');
     try {
-      const res = await fetch(safeRoute('admin.guards.json', guardId), {
+      const res = await fetch(safeRoute('hr.employees.guards.json', guardId), {
         headers: { Accept: 'application/json' },
         credentials: 'same-origin',
       });

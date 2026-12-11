@@ -19,6 +19,7 @@ export function AddLeaveModal({
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [employeeSearch, setEmployeeSearch] = useState('');
   const [loadingEmployees, setLoadingEmployees] = useState(false);
+  const [employeeSearchError, setEmployeeSearchError] = useState<string | null>(null);
   const [employeeMeta, setEmployeeMeta] = useState({ page: 1, per_page: 50, has_more: false });
   const [excessWarning, setExcessWarning] = useState<string | null>(null);
 
@@ -45,17 +46,35 @@ export function AddLeaveModal({
   useEffect(() => {
     if (!open) return;
 
+    const controller = new AbortController();
     const timeout = setTimeout(() => {
       setLoadingEmployees(true);
+      setEmployeeSearchError(null);
       const url = safeRoute('hr.employee-leaves.employees', {
         search: employeeSearch,
         page: 1,
         per_page: 50,
       });
-      fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
-        .then((r) => r.json())
-        .then((json) => {
-          const list = json.employees || [];
+      fetch(url, {
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        signal: controller.signal,
+      })
+        .then(async (response) => {
+          if (!response.ok) {
+            if (response.status === 403) {
+              throw new Error('You do not have permission to search employees for leave management.');
+            }
+            throw new Error(`Employee search failed (error ${response.status}).`);
+          }
+
+          return response.json();
+        })
+        .then((json: { employees?: Employee[]; meta?: typeof employeeMeta }) => {
+          if (!Array.isArray(json.employees)) {
+            throw new Error('The employee search returned an invalid response.');
+          }
+
+          const list = json.employees;
           setEmployees(list);
           setEmployeeMeta(json.meta || { page: 1, per_page: 50, has_more: false });
           if (list.length && !data.employee_id) {
@@ -63,10 +82,22 @@ export function AddLeaveModal({
             setData('employee_type', list[0].model);
           }
         })
-        .finally(() => setLoadingEmployees(false));
+        .catch((error: unknown) => {
+          if (controller.signal.aborted) return;
+          setEmployees([]);
+          setEmployeeSearchError(
+            error instanceof Error ? error.message : 'Employee search failed. Please try again.',
+          );
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoadingEmployees(false);
+        });
     }, 300); // 300ms debounce
 
-    return () => clearTimeout(timeout);
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
   }, [open, employeeSearch, data.employee_id, setData]);
 
   const submit = (e: React.FormEvent) => {
@@ -136,6 +167,11 @@ export function AddLeaveModal({
                 )}
               </select>
             </div>
+            {employeeSearchError && (
+              <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
+                {employeeSearchError}
+              </p>
+            )}
             {errors.employee_id && <p className="text-xs text-red-600 mt-1">{errors.employee_id}</p>}
           </div>
 

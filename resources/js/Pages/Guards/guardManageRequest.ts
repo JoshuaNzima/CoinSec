@@ -34,6 +34,7 @@ export interface GuardManageOptions {
   leaders: { id: number; name: string }[];
   payrollGroups: Record<string, { label: string; base_salary: number; is_position: boolean }>;
   canManagePayrollGroup: boolean;
+  canUnassignSupervisor?: boolean;
   clients: { id: number; name: string }[];
   zones: { id: number; name: string }[];
   sites: { id: number; name: string; client_name: string; full_name: string }[];
@@ -44,6 +45,7 @@ export interface GuardManageHandlers {
   /** Post the create / edit form to the mode's store or update endpoint. */
   submitGuardForm(request: GuardManageRequest, data: FormData): void;
   assignSupervisor(guards: GuardRow[], assigneeId: number): void;
+  unassignSupervisor(guards: GuardRow[]): void;
   setStatus(guard: GuardRow, action: GuardStatusAction, reason: string): void;
   bulkCover(submission: { siteId: number | null; notes: string }): void;
   /** Swap the open dialog for the same guard's edit form. */

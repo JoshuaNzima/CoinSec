@@ -29,7 +29,7 @@ class AttendanceController extends Controller
 
         // If user is supervisor, only show their guards' attendance
         $user = Auth::user();
-        if ($user->roles->contains('name', 'supervisor')) {
+        if ($user->hasRole('supervisor')) {
             $query->whereHas('guardRelation', function($q) use ($user) {
                 $q->where('supervisor_id', $user->id);
             });
@@ -53,7 +53,7 @@ class AttendanceController extends Controller
     public function create(): \Inertia\Response
     {
         $user = Auth::user();
-        $guards = Guard::when($user->roles->contains('name', 'supervisor'), function($query) use ($user) {
+        $guards = Guard::when($user->hasRole('supervisor'), function($query) use ($user) {
                 $query->where('supervisor_id', $user->id);
             })
             ->where('status', 'active')
@@ -128,7 +128,7 @@ class AttendanceController extends Controller
     public function edit(Attendance $attendance): \Inertia\Response
     {
         $user = Auth::user();
-        $guards = Guard::when($user->roles->contains('name', 'supervisor'), function($query) use ($user) {
+        $guards = Guard::when($user->hasRole('supervisor'), function($query) use ($user) {
                 $query->where('supervisor_id', $user->id);
             })
             ->where('status', 'active')
@@ -214,7 +214,7 @@ class AttendanceController extends Controller
         $guardQuery = Guard::where('status', 'active');
         
         $user = Auth::user();
-        if ($user->roles->contains('name', 'supervisor')) {
+        if ($user->hasRole('supervisor')) {
             $guardQuery->where('supervisor_id', $user->id);
         }
 

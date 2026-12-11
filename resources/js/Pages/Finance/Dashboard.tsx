@@ -227,7 +227,7 @@ export default function FinanceDashboard(props: Props) {
             icon={<IconMapper name="FilePlus" size={24} />}
             title="New Invoice"
             description="Create and send invoice"
-            href={safeRoute('finance.invoices.create')}
+            href={`${safeRoute('finance.invoices.index')}?create=1`}
             color="bg-coin-700 dark:bg-coin-600"
           />
           <ActionTile

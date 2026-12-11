@@ -10,6 +10,8 @@ interface InvoiceLineItem {
   quantity: number;
   unit_price: number;
   line_total: number;
+  tax_category?: 'standard' | 'zero_rated' | 'exempt' | null;
+  price_includes_vat?: boolean | null;
 }
 
 interface Invoice {
@@ -444,7 +446,7 @@ export default function PrintInvoice({ invoice }: { invoice: Invoice }) {
               <tr>
                 <td>&nbsp;</td>
                 <td style={{ fontFamily: "'Gill Sans MT', sans-serif", fontSize: '10pt' }}>Qty</td>
-                <td style={{ fontFamily: "'Gill Sans MT', sans-serif", fontSize: '10pt' }}>Type</td>
+                <td style={{ fontFamily: "'Gill Sans MT', sans-serif", fontSize: '10pt' }}>VAT treatment</td>
                 <td style={{ fontFamily: "'Gill Sans MT', sans-serif", fontSize: '10pt' }}>Description</td>
                 <td style={{ fontFamily: "'Gill Sans MT', sans-serif", fontSize: '10pt' }}>Unit</td>
                 <td style={{ fontFamily: "'Gill Sans MT', sans-serif", fontSize: '10pt' }}>Amount</td>
@@ -458,7 +460,13 @@ export default function PrintInvoice({ invoice }: { invoice: Invoice }) {
                   <td>&nbsp;</td>
                   <td style={{ fontFamily: "'Gill Sans MT', sans-serif", fontSize: '10pt' }}>{item.quantity}</td>
                   <td style={{ fontFamily: "'Gill Sans MT', sans-serif", fontSize: '10pt' }}>
-                    Standard Security Guard
+                    {item.tax_category === 'standard'
+                      ? `Standard-rated${item.price_includes_vat ? ' (VAT included)' : ''}`
+                      : item.tax_category === 'zero_rated'
+                        ? 'Zero-rated'
+                        : item.tax_category === 'exempt'
+                          ? 'Exempt'
+                          : 'Previous invoice rate'}
                   </td>
                   <td style={{ fontFamily: "'Gill Sans MT', sans-serif", fontSize: '10pt' }}>{item.description}</td>
                   <td style={{ fontFamily: "'Gill Sans MT', sans-serif", fontSize: '10pt', textAlign: 'right' }}>
@@ -538,6 +546,40 @@ export default function PrintInvoice({ invoice }: { invoice: Invoice }) {
                 <td>&nbsp;</td>
                 <td>&nbsp;</td>
               </tr>
+              {invoice.tax_amount > 0 && (
+                <tr>
+                  <td>&nbsp;</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td
+                    style={{
+                      fontFamily: "'Gill Sans MT', sans-serif",
+                      fontSize: '11pt',
+                      fontStyle: 'italic',
+                      backgroundColor: '#D8E2EA',
+                      border: '1px solid #C6D1D4',
+                      textAlign: 'center',
+                    }}
+                  >
+                    VAT on standard-rated items ({invoice.tax_percentage}%)
+                  </td>
+                  <td
+                    style={{
+                      fontFamily: "'Gill Sans MT', sans-serif",
+                      fontSize: '11pt',
+                      backgroundColor: '#D8E2EA',
+                      border: '1px solid #C6D1D4',
+                      textAlign: 'right',
+                      paddingRight: '8px',
+                    }}
+                  >
+                    &nbsp;&nbsp;{formatNumber(invoice.tax_amount)}
+                  </td>
+                  <td>&nbsp;</td>
+                  <td>&nbsp;</td>
+                </tr>
+              )}
               {/* Credit Note row (if applicable) */}
               {invoice.discount_amount > 0 && (
                 <tr>

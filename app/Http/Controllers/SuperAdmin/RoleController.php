@@ -4,12 +4,12 @@ namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 use App\Models\User;
-use Illuminate\Support\Str;
 
 class RoleController extends Controller
 {
@@ -30,8 +30,7 @@ class RoleController extends Controller
                 $query->where('name', 'like', "%{$q}%");
             })
             ->orderBy('name')
-            ->paginate(30)
-            ->appends(request()->query());
+            ->get();
 
         $users = User::select('id','name','email')
             ->when($qUser, function ($query, $qUser) {
@@ -56,8 +55,33 @@ class RoleController extends Controller
     public function storeRole(Request $request)
     {
         $request->validate(['name' => 'required|string|max:100']);
-        $role = Role::firstOrCreate(['name' => $request->name]);
+        Role::firstOrCreate(['name' => $request->name]);
+
         return redirect()->back()->with('success', 'Role created');
+    }
+
+    public function updateRole(Request $request, Role $role)
+    {
+        if (in_array($role->name, ['admin', 'super_admin'], true)) {
+            return back()->with('error', 'Cannot rename core roles');
+        }
+
+        $validated = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('roles', 'name')
+                    ->where('guard_name', $role->guard_name)
+                    ->ignore($role->id),
+            ],
+        ]);
+
+        $role->name = $validated['name'];
+        $role->save();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        return back()->with('success', 'Role updated');
     }
 
     public function deleteRole(Role $role)

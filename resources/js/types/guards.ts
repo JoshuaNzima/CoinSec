@@ -16,10 +16,13 @@ export type GuardsMode =
   | 'attendance-basic' // Mark present/absent + check-out + assign site
   | 'attendance-full' // Full check-in/out, bulk, backdate, time overrides
   | 'control-room' // Attendance + status changes + assignments + limited CRUD + import/export
+  | 'zone' // Zone-scoped directory + site deployment
+  | 'operations' // Operations directory + details, including permitted inactive guards
+  | 'hr' // HR read-only directory
   | 'admin'; // Everything: full CRUD, compliance, all status changes, export
 
 /** The sort keys the page and the controllers agree on. */
-export type GuardSortField = 'name' | 'employee_id' | 'status';
+export type GuardSortField = 'name' | 'employee_id' | 'status' | 'supervisor_id';
 export type SortDirection = 'asc' | 'desc';
 
 /** A guard's attendance row for one day, as the list renders it. */
@@ -71,6 +74,7 @@ export interface GuardRow {
   id: number;
   name: string;
   employee_id: string;
+  email?: string | null;
   phone?: string | null;
   status: string;
   guard_type?: 'permanent' | 'reliever' | 'standby';
@@ -83,6 +87,7 @@ export interface GuardRow {
   today_attendance?: GuardTodayAttendance | null;
   active_assignment?: GuardActiveAssignment | null;
   is_profile_complete?: boolean;
+  position_paygroup?: string | null;
   profile_missing_fields?: string[];
   supervisor?: { id: number; name: string } | null;
   zone?: { id: number; name: string } | null;
@@ -130,6 +135,7 @@ export interface GuardListFilters {
   supervisor_id?: string | number;
   grade_id?: string | number;
   view?: 'active' | 'inactive';
+  profile_status?: 'complete' | 'incomplete' | '';
 }
 
 /** A named filter option (zone, client or supervisor). */
@@ -221,6 +227,19 @@ export interface GuardsIndexPageProps {
    */
   leaders?: GuardFilterOption[];
   standbyGuards?: GuardStandbyOption[];
-  payrollGroups?: Record<string, { label: string; base_salary: number; is_position: boolean }>;
+  payrollGroups?: Record<
+    string,
+    {
+      label: string;
+      base_salary: number;
+      is_position: boolean;
+      hierarchy?: string | null;
+      level?: number | null;
+      access_role?: string | null;
+    }
+  >;
   canManagePayrollGroup?: boolean;
+  canPromoteGuards?: boolean;
+  canUnassignSupervisor?: boolean;
+  canManageAttendance?: boolean;
 }

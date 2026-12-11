@@ -56,7 +56,21 @@ other finance pages.
 
 Use **+ New invoice** only when you are authorised to create an invoice. Draft
 invoices can be edited; other actions depend on the invoice status and your
-permissions.
+permissions. The button opens the invoice form in a wide dialog. The Finance
+dashboard's **New Invoice** shortcut opens the same dialog from the invoice
+list.
+
+New invoices calculate VAT on the server. Each line can be **Standard-rated**,
+**Zero-rated**, or **Exempt**; the standard rate is preselected and comes from
+**Finance → Settings → Default standard VAT rate** (17.5% unless configured
+otherwise). The [MRA public notice](https://www.mra.mw/admin/storage/download_files/1767182853_NEW%20TAX%20MEASURES.pdf)
+announces the increase from 16.5% to 17.5%. For each standard-rated line,
+select **Price includes VAT** when the entered unit price is VAT-inclusive;
+otherwise VAT is added to the entered price. Zero-rated and exempt lines do
+not use the inclusive-price option. Discounts are allocated proportionally
+across VAT-exclusive line amounts before VAT is calculated. Check each line's
+VAT treatment and the calculated invoice total before saving. Older invoices
+are not automatically recalculated.
 
 ![Invoice list with status and date filters](images/finance/03-invoices.png)
 
@@ -93,10 +107,48 @@ following up.*
 4. Select **View run** to review its period, status, totals, and payees.
 5. Use **Search payees** or **Payee type** on the run detail page if needed.
 
-Do not select **Generate payroll entries** or **Regenerate payroll entries**
-when you are only reviewing: regeneration replaces entries and removes manual
-adjustments. **Process salary** finalises the run and locks it from further
-edits; use it only after the required checks and approvals.
+When creating a run, the selected payroll group is preselected in the payee
+list. Search the list and manually add or remove eligible people before
+creating the run; people from other payroll groups can be included when needed.
+Staff runs are grouped by department, which HR can set on the staff payroll
+salary assignments page. Guard runs remain grouped by zone and client site.
+Employee numbers are omitted from payroll registers.
+
+Payroll uses a 26-working-day monthly basis for Guards and the listed officer,
+supervisory, control-room, driver, and front-office roles. Other Staff use a
+22-working-day basis. Partial staff periods are prorated from the applicable
+monthly count. Day pay rounds to cents, rather than thousands, so a complete
+monthly salary is not reduced or increased by rounding.
+
+New payroll calculations include Malawi monthly PAYE, shown separately for each
+payee and included in deductions and net pay. PAYE is calculated from gross
+monthly pay using the current configured-in-code MRA bands. Existing payroll
+runs are not recalculated automatically. The MRA calculator does not label the
+bands with an effective tax year, so confirm the applicable MRA schedule and
+your organisation's monthly payroll period before finalising a run.
+
+For a new payroll run, Finance prepares and checks the entries. Regenerating
+replaces entries and removes manual adjustments. When the run is ready, a
+Finance Officer signs it and sends it to the **Payroll Approvals** queue.
+HR verifies the run and either signs it on to Admin or returns it to Finance
+with a reason. An Admin (not a Super Admin) performs the final review. Admin
+approval processes and locks the run; returned runs go back to Finance for
+correction and a new sign-off cycle. The approval history records each
+sign-off, return reason, actor, role, and time.
+
+After final approval, the payroll is marked paid by HR or Finance once the
+manual payment has been made. No outbound payroll gateway is currently
+configured. Payslips with a valid employee email are queued for email after
+Admin approval. Authorised HR, Finance, and Admin users can download an
+individual payslip or a combined PDF for printing. Runs created before the
+approval workflow retain their existing legacy processing behavior.
+
+HR can enter a salary in **Gross** or **Net after PAYE** mode on the payroll
+salary assignments page. Net mode calculates the gross monthly salary needed
+to leave the requested amount after PAYE, then saves that gross amount to the
+profile. The gross-up includes PAYE only; advances, absence deductions, and
+other deductions are applied separately and can reduce final take-home pay
+below the requested net amount. This changes future payroll calculations only.
 
 ![Payroll runs with synthetic demo data](images/finance/05-payroll.png)
 

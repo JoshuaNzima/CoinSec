@@ -39,7 +39,7 @@ interface RolesResponse {
 
 interface Props {
   roles: RolesResponse;
-  permissions: { data: Permission[] };
+  permissions: Permission[];
   users: { data: User[]; total?: number };
   flash?: { success?: string; error?: string };
 }
@@ -219,7 +219,7 @@ export default function Roles({ roles, permissions, users, flash = {} }: Props) 
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                    {permissions?.data?.length ?? 0}
+                    {permissions?.length ?? 0}
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">Permissions</p>
                 </div>

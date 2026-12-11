@@ -11,8 +11,11 @@ use Spatie\Permission\Traits\HasPermissions;
 use Illuminate\Support\Collection;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use App\Notifications\ResetPasswordNotification as CustomResetPasswordNotification;
 use App\Models\Communication\AgentStatus;
+use Illuminate\Database\Eloquent\Builder;
 
 class User extends Authenticatable
 {
@@ -21,6 +24,15 @@ class User extends Authenticatable
     use HasRoles, HasPermissions {
         HasRoles::hasRole insteadof HasPermissions;
         HasRoles::hasPermissionTo insteadof HasPermissions;
+        HasRoles::hasRole as private hasAssignedRole;
+        HasRoles::hasAllRoles as private hasAssignedAllRoles;
+        HasRoles::hasExactRoles as private hasAssignedExactRoles;
+        HasRoles::getRoleNames as private getAssignedRoleNames;
+        HasRoles::getDirectPermissions as private getAssignedDirectPermissions;
+        HasPermissions::hasPermissionTo as private hasUnscopedPermissionTo;
+        HasPermissions::hasDirectPermission as private hasUnscopedDirectPermission;
+        HasPermissions::getPermissionsViaRoles as private getUnscopedPermissionsViaRoles;
+        HasPermissions::getAllPermissions as private getUnscopedAllPermissions;
     }
 
     public function getDescriptionForEvent(string $eventName): string
@@ -48,6 +60,7 @@ class User extends Authenticatable
         'password',
         'phone',
         'employee_id',
+        'department',
         'status',
         'zone_id',
         'avatar_path',
@@ -75,6 +88,187 @@ class User extends Authenticatable
         'terms_accepted_at' => 'datetime',
         'password' => 'hashed',
     ];
+
+    public function hasRole($roles, ?string $guard = null): bool
+    {
+        $roleContext = app(\App\Services\RoleContext::class);
+        if (! $roleContext->requiresSelection($this)) {
+            return $this->hasAssignedRole($roles, $guard);
+        }
+
+        $activeRole = $roleContext->activeRole($this);
+
+        return $activeRole !== null && $this->roleRequestIncludes($roles, $activeRole, $guard);
+    }
+
+    public function hasAllRoles($roles, ?string $guard = null): bool
+    {
+        $roleContext = app(\App\Services\RoleContext::class);
+        if (! $roleContext->requiresSelection($this)) {
+            return $this->hasAssignedAllRoles($roles, $guard);
+        }
+
+        $requestedRoles = $this->normalizeRoleRequest($roles);
+
+        foreach ($requestedRoles as $role) {
+            if (! $this->hasRole($role, $guard)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function hasExactRoles($roles, ?string $guard = null): bool
+    {
+        $roleContext = app(\App\Services\RoleContext::class);
+        if (! $roleContext->requiresSelection($this)) {
+            return $this->hasAssignedExactRoles($roles, $guard);
+        }
+
+        $requestedRoles = $this->normalizeRoleRequest($roles);
+
+        return count($requestedRoles) === 1 && $this->hasRole($requestedRoles[0], $guard);
+    }
+
+    public function getRoleNames(): Collection
+    {
+        $roleContext = app(\App\Services\RoleContext::class);
+        if (! $roleContext->requiresSelection($this)) {
+            return $this->getAssignedRoleNames();
+        }
+
+        $activeRole = $roleContext->activeRole($this);
+
+        return $activeRole ? collect([$activeRole->name]) : collect();
+    }
+
+    public function hasPermissionTo($permission, $guardName = null): bool
+    {
+        $roleContext = app(\App\Services\RoleContext::class);
+        if (! $roleContext->requiresSelection($this)) {
+            return $this->hasUnscopedPermissionTo($permission, $guardName);
+        }
+
+        return $roleContext->activeRole($this)?->hasPermissionTo($permission, $guardName) ?? false;
+    }
+
+    public function hasDirectPermission($permission): bool
+    {
+        if (app(\App\Services\RoleContext::class)->requiresSelection($this)) {
+            return false;
+        }
+
+        return $this->hasUnscopedDirectPermission($permission);
+    }
+
+    public function getDirectPermissions(): Collection
+    {
+        if (app(\App\Services\RoleContext::class)->requiresSelection($this)) {
+            return collect();
+        }
+
+        return $this->getAssignedDirectPermissions();
+    }
+
+    public function getPermissionsViaRoles(): Collection
+    {
+        $roleContext = app(\App\Services\RoleContext::class);
+        if (! $roleContext->requiresSelection($this)) {
+            return $this->getUnscopedPermissionsViaRoles();
+        }
+
+        return $roleContext->activeRole($this)?->permissions->sort()->values() ?? collect();
+    }
+
+    public function getAllPermissions(): Collection
+    {
+        $roleContext = app(\App\Services\RoleContext::class);
+        if (! $roleContext->requiresSelection($this)) {
+            return $this->getUnscopedAllPermissions();
+        }
+
+        return $roleContext->activeRole($this)?->permissions->sort()->values() ?? collect();
+    }
+
+    private function roleRequestIncludes(mixed $requested, Role $activeRole, ?string $guard): bool
+    {
+        if ($requested instanceof \BackedEnum) {
+            $requested = $requested->value;
+        }
+
+        if (is_string($requested) && str_contains($requested, '|')) {
+            $requested = explode('|', $requested);
+        }
+
+        if (is_array($requested) || $requested instanceof Collection) {
+            foreach ($requested as $role) {
+                if ($this->roleRequestIncludes($role, $activeRole, $guard)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if ($requested instanceof Role) {
+            return $requested->getKey() === $activeRole->getKey();
+        }
+
+        if (is_int($requested) || (is_string($requested) && PermissionRegistrar::isUid($requested))) {
+            return $requested == $activeRole->getKey()
+                && (! $guard || $activeRole->guard_name === $guard);
+        }
+
+        if (is_string($requested)) {
+            return $requested === $activeRole->name
+                && (! $guard || $activeRole->guard_name === $guard);
+        }
+
+        throw new \TypeError('Unsupported type for $roles parameter to hasRole().');
+    }
+
+    private function normalizeRoleRequest(mixed $roles): array
+    {
+        if ($roles instanceof \BackedEnum) {
+            return [$roles->value];
+        }
+
+        if (is_string($roles) && str_contains($roles, '|')) {
+            return array_values(array_filter(array_map('trim', explode('|', $roles))));
+        }
+
+        if ($roles instanceof Role) {
+            return [$roles];
+        }
+
+        if (is_array($roles) || $roles instanceof Collection) {
+            return collect($roles)->all();
+        }
+
+        if (is_string($roles) || is_int($roles)) {
+            return [$roles];
+        }
+
+        throw new \TypeError('Unsupported type for $roles parameter to hasAllRoles().');
+    }
+
+    public function scopeHrOfficersAndManagers(Builder $query): Builder
+    {
+        $excludedRoles = [
+            'admin',
+            'super_admin',
+            'client',
+            'supervisor',
+            'sergeant',
+            'zone_commander',
+            'control_room_operator',
+        ];
+
+        return $query
+            ->whereDoesntHave('roles', fn (Builder $roles) => $roles->whereIn('name', $excludedRoles))
+            ->whereHas('roles', fn (Builder $roles) => $roles->whereNotIn('name', $excludedRoles));
+    }
 
     /**
      * Get the user's flags.

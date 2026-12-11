@@ -338,6 +338,42 @@ export default function Home() {
   const [phraseIdx, setPhraseIdx] = useState(0);
   const { metrics } = usePage<HomePageProps>().props;
 
+  useEffect(() => {
+    const modelContext = (navigator as Navigator & {
+      modelContext?: {
+        registerTool: (tool: {
+          name: string;
+          description: string;
+          inputSchema: Record<string, unknown>;
+          execute: (input: Record<string, unknown>) => Promise<unknown>;
+        }) => unknown;
+      };
+    }).modelContext;
+
+    if (!modelContext) return;
+
+    modelContext.registerTool({
+      name: 'coin_security_get_quote',
+      description: 'Get Coin Security contact and service information for a security quote.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          service: {
+            type: 'string',
+            description: 'Security service of interest',
+          },
+        },
+      },
+      execute: async (input) => ({
+        business: 'Coin Security',
+        service: typeof input.service === 'string' ? input.service : 'Security services',
+        phone: '+265999611711',
+        email: 'info@coinsecuritymw.com',
+        contactPage: 'https://coinsecuritymw.com/#intake',
+      }),
+    });
+  }, []);
+
   const metricStats = [
     { number: metrics?.guards_total ?? '—', label: 'Active Guards', icon: 'Shield' },
     { number: metrics?.sites_total ?? '—', label: 'Active Sites', icon: 'MapPin' },

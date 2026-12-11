@@ -13,6 +13,9 @@ Route::middleware(['auth'])->group(function () {
 		Route::get('/dashboard/compliance-export', [\App\Http\Controllers\HR\DashboardController::class, 'complianceExport'])->name('dashboard.compliance-export');
 		Route::get('/leaves', [\App\Http\Controllers\HR\LeaveController::class, 'index'])->name('leaves');
 		Route::get('/leaves/events', [\App\Http\Controllers\HR\LeaveController::class, 'events'])->name('leaves.events');
+		Route::get('/employee-leaves', [\App\Http\Controllers\HR\EmployeeLeaveController::class, 'index'])->name('employee-leaves.index');
+		Route::get('/employee-leaves/events', [\App\Http\Controllers\HR\EmployeeLeaveController::class, 'events'])->name('employee-leaves.events');
+		Route::get('/employee-leaves/employees', [\App\Http\Controllers\HR\EmployeeLeaveController::class, 'employees'])->name('employee-leaves.employees');
 		Route::get('/archived', fn() => Inertia::render('HR/Archived'))->name('archived');
 		
 		// Downs for HR visibility
@@ -24,6 +27,8 @@ Route::middleware(['auth'])->group(function () {
 
 		// Employees & Training
 		Route::get('/employees', [\App\Http\Controllers\HR\EmployeeController::class, 'index'])->name('employees.index');
+		Route::get('/employees/guards/{guard}/json', [\App\Http\Controllers\HR\EmployeeController::class, 'guardDetails'])
+			->name('employees.guards.json');
 		Route::get('/payroll/profiles', [\App\Http\Controllers\Finance\PayrollRunController::class, 'profiles'])->name('payroll.profiles');
 		Route::post('/guards/{guard}/promote', [\App\Http\Controllers\HR\EmployeeController::class, 'promote'])->name('guards.promote');
 		Route::get('/training', [\App\Http\Controllers\HR\TrainingController::class, 'index'])->name('training');
@@ -66,6 +71,10 @@ Route::middleware(['auth'])->group(function () {
 		Route::put('/payroll/profiles/{payeeType}/{payeeId}', [\App\Http\Controllers\Finance\PayrollRunController::class, 'updateProfile'])
 			->whereIn('payeeType', ['guard', 'user'])
 			->name('payroll.profiles.update');
+		Route::post('/payroll/profiles/assign-group', [\App\Http\Controllers\Finance\PayrollRunController::class, 'assignPayrollGroup'])
+			->name('payroll.profiles.assign-group');
+		Route::post('/payroll/profiles/reset', [\App\Http\Controllers\Finance\PayrollRunController::class, 'resetProfileSalaries'])
+			->name('payroll.profiles.reset');
 		Route::get('/settings', [\App\Http\Controllers\HR\HRSettingsController::class, 'index'])->name('settings');
 		Route::post('/settings', [\App\Http\Controllers\HR\HRSettingsController::class, 'update'])->name('settings.update');
         // Training management
@@ -127,6 +136,7 @@ Route::middleware(['auth'])->group(function () {
 		Route::put('/benefits/{benefit}', [\App\Http\Controllers\HR\HrBenefitController::class, 'update'])->name('benefits.update');
 		Route::delete('/benefits/{benefit}', [\App\Http\Controllers\HR\HrBenefitController::class, 'destroy'])->name('benefits.destroy');
 		Route::post('/benefits/{benefit}/enroll', [\App\Http\Controllers\HR\HrBenefitController::class, 'enroll'])->name('benefits.enroll');
+		Route::put('/benefit-enrollments/{enrollment}', [\App\Http\Controllers\HR\HrBenefitController::class, 'updateEnrollment'])->name('benefits.enrollments.update');
 		Route::post('/benefit-enrollments/{enrollment}/cancel', [\App\Http\Controllers\HR\HrBenefitController::class, 'cancelEnrollment'])->name('benefits.enrollments.cancel');
 		Route::get('/benefits/enrollments/export', [\App\Http\Controllers\HR\HrBenefitController::class, 'enrollmentsExport'])->name('benefits.enrollments.export');
 
@@ -166,9 +176,6 @@ Route::middleware(['auth'])->group(function () {
 		Route::get('/safety/incidents/export', [\App\Http\Controllers\HR\SafetyController::class, 'incidentsExport'])->name('safety.incidents.export');
 
 		// Employee Leaves (all employee types)
-		Route::get('/employee-leaves', [\App\Http\Controllers\HR\EmployeeLeaveController::class, 'index'])->name('employee-leaves.index');
-		Route::get('/employee-leaves/events', [\App\Http\Controllers\HR\EmployeeLeaveController::class, 'events'])->name('employee-leaves.events');
-		Route::get('/employee-leaves/employees', [\App\Http\Controllers\HR\EmployeeLeaveController::class, 'employees'])->name('employee-leaves.employees');
 		Route::post('/employee-leaves', [\App\Http\Controllers\HR\EmployeeLeaveController::class, 'store'])->name('employee-leaves.store');
 		Route::put('/employee-leaves/{leave}', [\App\Http\Controllers\HR\EmployeeLeaveController::class, 'update'])->name('employee-leaves.update');
 		Route::delete('/employee-leaves/{leave}', [\App\Http\Controllers\HR\EmployeeLeaveController::class, 'destroy'])->name('employee-leaves.destroy');
@@ -212,3 +219,23 @@ Route::middleware(['auth'])->group(function () {
 		Route::delete('/leaves/off-days/{offDay}', [\App\Http\Controllers\HR\LeaveController::class, 'destroyOffDay'])->name('leaves.off-days.destroy');
 	});
 });
+
+Route::middleware(['auth', 'role:hr|hr_manager|human_resources|admin'])
+	->prefix('hr')
+	->name('hr.')
+	->group(function () {
+		Route::get('/payroll-approvals', [\App\Http\Controllers\Finance\PayrollRunController::class, 'approvalQueue'])
+			->name('payroll.approvals.index');
+		Route::get('/payroll-approvals/{payroll}', [\App\Http\Controllers\Finance\PayrollRunController::class, 'show'])
+			->name('payroll.approvals.show');
+		Route::post('/payroll-approvals/{payroll}/hr-review', [\App\Http\Controllers\Finance\PayrollRunController::class, 'reviewHr'])
+			->name('payroll.approvals.hr-review');
+		Route::post('/payroll-approvals/{payroll}/admin-review', [\App\Http\Controllers\Finance\PayrollRunController::class, 'reviewAdmin'])
+			->name('payroll.approvals.admin-review');
+		Route::post('/payroll-approvals/{payroll}/mark-paid', [\App\Http\Controllers\Finance\PayrollRunController::class, 'markPaid'])
+			->name('payroll.approvals.mark-paid');
+		Route::get('/payroll-approvals/{payroll}/payslips', [\App\Http\Controllers\Finance\PayrollRunController::class, 'payslipsPdf'])
+			->name('payroll.approvals.payslips');
+		Route::get('/payroll-approvals/{payroll}/entries/{entry}/payslip', [\App\Http\Controllers\Finance\PayrollRunController::class, 'entryPayslipPdf'])
+			->name('payroll.approvals.entries.payslip');
+	});

@@ -21,7 +21,7 @@ class ProfileController extends Controller
             'super_admin' => 'Super Admin',
         ];
 
-        $role = $user->roles->first()?->name ?? 'receptionist';
+        $role = $user->getRoleNames()->first() ?? 'receptionist';
 
         return Inertia::render('FrontOffice/Profile', [
             'user' => [

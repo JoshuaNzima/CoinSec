@@ -24,6 +24,8 @@ export default function GuardRowManageActions({
   onEdit,
   onAssignSupervisor,
   onStatus,
+  canPromote = false,
+  onPromote,
 }: {
   guard: GuardRow;
   features: GuardModeFeatures;
@@ -33,11 +35,13 @@ export default function GuardRowManageActions({
   onEdit: (guard: GuardRow) => void;
   onAssignSupervisor: (guard: GuardRow) => void;
   onStatus: (guard: GuardRow, action: GuardStatusAction) => void;
+  canPromote?: boolean;
+  onPromote?: (guard: GuardRow) => void;
 }) {
   const isActive = isGuardActive(guard.status);
   const hasAnything =
     features.viewDetails ||
-    (isActive && (features.assignSite || features.editGuard || features.assignSupervisor)) ||
+    (isActive && (features.assignSite || features.editGuard || features.assignSupervisor || canPromote)) ||
     features.suspendDismiss;
 
   if (!hasAnything) return null;
@@ -80,6 +84,19 @@ export default function GuardRowManageActions({
           aria-label={`Edit ${guard.name}`}
         >
           <IconMapper name="Pencil" size={16} />
+        </Button>
+      ) : null}
+
+      {isActive && canPromote && onPromote ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={busy}
+          onClick={() => onPromote(guard)}
+          title="Promote guard"
+          aria-label={`Promote ${guard.name}`}
+        >
+          <IconMapper name="ArrowUpCircle" size={16} />
         </Button>
       ) : null}
 

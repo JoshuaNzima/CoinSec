@@ -24,38 +24,33 @@
     </style>
 </head>
 <body>
-    <h1>Payroll Register by Zone and Client Site</h1>
+    <h1>{{ $run->payee_type === 'user' ? 'Staff Payroll Register by Department' : 'Payroll Register by Zone and Client Site' }}</h1>
     <div class="meta">
         Period: {{ $run->period_start->format('d M Y') }} – {{ $run->period_end->format('d M Y') }}
         &nbsp; | &nbsp; Group: {{ $groupLabel }}
         &nbsp; | &nbsp; Status: {{ ucfirst($run->status) }}
     </div>
 
-    @forelse ($locationGroups as $zone)
-        <section class="zone">
-            <h2>{{ $zone['zone_name'] ?? 'Unassigned zone' }}</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Client site</th>
-                        <th>Guard / payee</th>
-                        <th>Employee ID</th>
-                        <th class="number">Days worked</th>
-                        <th class="number">Gross</th>
-                        <th>Deductions</th>
-                        <th class="number">Net pay</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($zone['locations'] as $location)
-                        @foreach ($location['rows'] as $row)
+    @if ($run->payee_type === 'user')
+        @forelse ($departmentGroups as $department)
+            <section class="zone">
+                <h2>Department: {{ $department['department_name'] ?? 'Unassigned department' }}</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Department</th>
+                            <th>Staff member</th>
+                            <th class="number">Days worked</th>
+                            <th class="number">Gross</th>
+                            <th>Deductions</th>
+                            <th class="number">Net pay</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($department['payees'] as $row)
                             <tr>
-                                <td>
-                                    {{ $location['site_name'] ?? 'Unassigned site' }}
-                                    <br><small class="muted">{{ $location['client_name'] ?? 'Unassigned client' }}</small>
-                                </td>
-                                <td>{{ $row['payee_name'] ?? ucfirst($row['payee_type']).' #'.$row['payee_id'] }}</td>
-                                <td>{{ $row['employee_id'] ?? ucfirst($row['payee_type']).' #'.$row['payee_id'] }}</td>
+                                <td>{{ $department['department_name'] ?? 'Unassigned department' }}</td>
+                                <td>{{ $row['payee_name'] ?? 'Unknown payee' }}</td>
                                 <td class="number">{{ number_format($row['days_worked'], 2) }}</td>
                                 <td class="number">{{ number_format($row['gross'], 2) }}</td>
                                 <td>
@@ -73,22 +68,79 @@
                                 <td class="number">{{ number_format($row['net'], 2) }}</td>
                             </tr>
                         @endforeach
-                    @endforeach
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <th colspan="3">Zone total</th>
-                        <th class="number">{{ number_format($zone['days_worked'], 2) }}</th>
-                        <th class="number">{{ number_format($zone['gross'], 2) }}</th>
-                        <th class="number">{{ number_format($zone['deductions'], 2) }}</th>
-                        <th class="number">{{ number_format($zone['net'], 2) }}</th>
-                    </tr>
-                </tfoot>
-            </table>
-        </section>
-    @empty
-        <p>No payroll entries are available for this run.</p>
-    @endforelse
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="2">Department total</th>
+                            <th class="number">{{ number_format($department['days_worked'], 2) }}</th>
+                            <th class="number">{{ number_format($department['gross'], 2) }}</th>
+                            <th class="number">{{ number_format($department['deductions'], 2) }}</th>
+                            <th class="number">{{ number_format($department['net'], 2) }}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </section>
+        @empty
+            <p>No payroll entries are available for this run.</p>
+        @endforelse
+    @else
+        @forelse ($locationGroups as $zone)
+            <section class="zone">
+                <h2>{{ $zone['zone_name'] ?? 'Unassigned zone' }}</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Client site</th>
+                            <th>Guard / payee</th>
+                            <th class="number">Days worked</th>
+                            <th class="number">Gross</th>
+                            <th>Deductions</th>
+                            <th class="number">Net pay</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($zone['locations'] as $location)
+                            @foreach ($location['rows'] as $row)
+                                <tr>
+                                    <td>
+                                        {{ $location['site_name'] ?? 'Unassigned site' }}
+                                        <br><small class="muted">{{ $location['client_name'] ?? 'Unassigned client' }}</small>
+                                    </td>
+                                    <td>{{ $row['payee_name'] ?? ucfirst($row['payee_type']).' #'.$row['payee_id'] }}</td>
+                                    <td class="number">{{ number_format($row['days_worked'], 2) }}</td>
+                                    <td class="number">{{ number_format($row['gross'], 2) }}</td>
+                                    <td>
+                                        @if ($row['deduction_breakdown'] !== [])
+                                            <div class="deduction-breakdown">
+                                                @foreach ($row['deduction_breakdown'] as $deduction)
+                                                    <div>{{ $deduction['label'] }}: {{ number_format($deduction['amount'], 2) }}</div>
+                                                @endforeach
+                                                <strong>Total: {{ number_format($row['deductions'], 2) }}</strong>
+                                            </div>
+                                        @else
+                                            <span class="muted">—</span>
+                                        @endif
+                                    </td>
+                                    <td class="number">{{ number_format($row['net'], 2) }}</td>
+                                </tr>
+                            @endforeach
+                        @endforeach
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="2">Zone total</th>
+                            <th class="number">{{ number_format($zone['days_worked'], 2) }}</th>
+                            <th class="number">{{ number_format($zone['gross'], 2) }}</th>
+                            <th class="number">{{ number_format($zone['deductions'], 2) }}</th>
+                            <th class="number">{{ number_format($zone['net'], 2) }}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </section>
+        @empty
+            <p>No payroll entries are available for this run.</p>
+        @endforelse
+    @endif
 
     <div class="signature">
         <span>Payee signature:</span> <span class="signature-line"></span>

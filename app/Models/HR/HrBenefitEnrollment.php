@@ -15,10 +15,11 @@ class HrBenefitEnrollment extends Model
     protected $table = 'hr_benefit_enrollments';
 
     protected $fillable = [
-        'hr_benefit_id', 'guard_id', 'status', 'start_date', 'end_date', 'created_by',
+        'hr_benefit_id', 'guard_id', 'user_id', 'status', 'amount', 'start_date', 'end_date', 'created_by',
     ];
 
     protected $casts = [
+        'amount' => 'decimal:2',
         'start_date' => 'date',
         'end_date' => 'date',
     ];
@@ -31,6 +32,11 @@ class HrBenefitEnrollment extends Model
     public function guardRelation(): BelongsTo
     {
         return $this->belongsTo(Guard::class, 'guard_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function creator(): BelongsTo

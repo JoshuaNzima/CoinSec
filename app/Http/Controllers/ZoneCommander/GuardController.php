@@ -11,15 +11,18 @@ use App\Models\Guards\Guard;
 use App\Models\Guards\GuardAssignment;
 use App\Models\Guards\ClientSite;
 use App\Models\Guards\Attendance;
+use App\Models\Zone;
+use Illuminate\Http\JsonResponse;
 
 class GuardController extends Controller
 {
-	public function index()
+	public function index(Request $request)
 	{
-		$user = Auth::user();
+		$user = $request->user();
 		if (!$user->zone_id) {
 			return redirect()->route('dashboard')->with('error', 'No zone assigned to your account. Please contact an administrator.');
 		}
+		$zoneName = (string) (Zone::whereKey($user->zone_id)->value('name') ?? '');
 
 		$assignmentRows = GuardAssignment::query()
 			->select(['guard_id', 'client_site_id'])
@@ -72,7 +75,7 @@ class GuardController extends Controller
 				->get(['guard_id', 'check_in_time'])
 				->keyBy('guard_id');
 
-		$payload = $guards->map(function ($guard) use ($siteIdByGuard, $siteById, $attendanceByGuard) {
+		$payload = $guards->map(function ($guard) use ($siteIdByGuard, $siteById, $attendanceByGuard, $user, $zoneName) {
 			$siteId = (int) ($siteIdByGuard[$guard->id] ?? 0);
 			$site = $siteId ? $siteById->get($siteId) : null;
 			$clientName = (string) (optional($site?->client)->name ?? '');
@@ -84,9 +87,18 @@ class GuardController extends Controller
 				'id' => $guard->id,
 				'name' => (string) ($guard->name ?? ''),
 				'employee_id' => (string) ($guard->employee_id ?? ''),
+				'phone' => (string) ($guard->phone ?? ''),
 				'email' => (string) ($guard->email ?? ''),
 				'phone' => (string) ($guard->phone ?? ''),
 				'status' => (string) ($guard->status ?? 'active'),
+				'guard_type' => (string) ($guard->guard_type ?? 'permanent'),
+				'active_assignment' => $site ? [
+					'site_id' => $siteId ?: null,
+					'site_name' => $siteName,
+					'client_name' => $clientName,
+				] : null,
+				'zone' => ['id' => (int) $user->zone_id, 'name' => $zoneName],
+				'is_on_duty' => (bool) $checkIn,
 				'position' => (string) ($guard->employee_role ?? 'guard'),
 				'site_id' => $siteId ?: null,
 				'site_name' => $siteName,
@@ -103,8 +115,60 @@ class GuardController extends Controller
 			];
 		});
 
-		return Inertia::render('ZoneCommander/Guards', [
+		$onDuty = $payload->filter(fn (array $guard) => $guard['is_on_duty'])->count();
+
+		return Inertia::render('Guards/Index', [
 			'guards' => $payload,
+			'mode' => 'zone',
+			'filters' => (object) $request->only(['search', 'status', 'guard_type', 'sort', 'dir', 'per_page']),
+			'zones' => Zone::whereKey($user->zone_id)->get(['id', 'name']),
+			'grades' => [],
+			'clients' => [],
+			'supervisors' => [],
+			'sites' => [],
+			'stats' => [
+				'total' => $payload->count(),
+				'active' => $payload->count(),
+				'on_duty' => $onDuty,
+				'off_duty' => $payload->count() - $onDuty,
+			],
+		]);
+	}
+
+	public function showJson(Request $request, Guard $guard): JsonResponse
+	{
+		$user = $request->user();
+		abort_unless($user->zone_id, 403, 'No zone assigned');
+
+		$inZone = GuardAssignment::query()
+			->where('guard_id', $guard->id)
+			->active()
+			->current()
+			->whereHas('clientSite', fn ($query) => $query->where('zone_id', $user->zone_id))
+			->exists();
+		abort_unless($inZone && in_array($guard->status, Guard::ACTIVE_STATUSES, true), 404);
+
+		$guard->load(['supervisor', 'zone', 'grade', 'currentAssignmentRelation.clientSite.client']);
+		$assignment = $guard->currentAssignmentRelation;
+
+		return response()->json([
+			'id' => $guard->id,
+			'name' => $guard->name,
+			'employee_id' => $guard->employee_id,
+			'phone' => $guard->phone,
+			'email' => $guard->email,
+			'status' => $guard->status,
+			'guard_type' => $guard->guard_type,
+			'zone' => $guard->zone?->only(['id', 'name']),
+			'grade' => $guard->grade?->only(['id', 'name', 'code']),
+			'supervisor' => $guard->supervisor?->only(['id', 'name']),
+			'current_assignment' => $assignment ? [
+				'site' => $assignment->clientSite ? [
+					'id' => $assignment->clientSite->id,
+					'name' => $assignment->clientSite->name,
+					'client' => $assignment->clientSite->client?->only(['id', 'name']),
+				] : null,
+			] : null,
 		]);
 	}
 

@@ -112,7 +112,7 @@ Route::prefix('finance')->name('finance.')->group(function () {
 
             // Invoice CRUD operations with stricter rate limit
             Route::middleware(['throttle:invoice-create'])->group(function () {
-                Route::resource('invoices', InvoiceController::class);
+                Route::resource('invoices', InvoiceController::class)->except(['create']);
             });
 
             // Payroll
@@ -123,9 +123,16 @@ Route::prefix('finance')->name('finance.')->group(function () {
             });
             Route::get('payroll/create', [PayrollRunController::class, 'create'])->name('payroll.create');
             Route::post('payroll', [PayrollRunController::class, 'store'])->name('payroll.store');
+            Route::get('payroll/{payroll}/payslips', [PayrollRunController::class, 'payslipsPdf'])->name('payroll.payslips');
+            Route::get('payroll/{payroll}/entries/{entry}/payslip', [PayrollRunController::class, 'entryPayslipPdf'])
+                ->name('payroll.entries.payslip');
             Route::get('payroll/{payroll}', [PayrollRunController::class, 'show'])->name('payroll.show');
             Route::post('payroll/{payroll}/process', [PayrollRunController::class, 'process'])->name('payroll.process');
             Route::post('payroll/{payroll}/finalize', [PayrollRunController::class, 'finalize'])->name('payroll.finalize');
+            Route::post('payroll/{payroll}/sign-finance', [PayrollRunController::class, 'signFinance'])
+                ->name('payroll.sign-finance');
+            Route::post('payroll/{payroll}/mark-paid', [PayrollRunController::class, 'markPaid'])
+                ->name('payroll.mark-paid');
             Route::put('payroll/entries/{entry}', [PayrollRunController::class, 'updateEntry'])->name('payroll.entries.update');
 
             // Client Payments Checker (view in Finance, manage restricted)

@@ -6,6 +6,7 @@ import { formatCurrencyMWK as formatCurrency } from '@/Components/format';
 import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { Table } from '@/Components/ui/table';
+import { computeInvoiceTotals } from '@/Components/Finance/Invoices/invoiceTotals';
 
 interface InvoiceLineItem {
   id?: number;
@@ -13,6 +14,8 @@ interface InvoiceLineItem {
   quantity: number;
   unit_price: number | string;
   line_total?: number | string;
+  tax_category?: 'standard' | 'zero_rated' | 'exempt' | null;
+  price_includes_vat?: boolean | null;
 }
 
 interface Invoice {
@@ -34,6 +37,7 @@ interface Invoice {
 
 interface Props {
   invoice: Invoice;
+  invoiceDefaults?: { default_tax_percentage: number; payment_terms_days: number };
 }
 
 interface InvoiceFormData {
@@ -51,12 +55,23 @@ interface InvoiceFormData {
   line_items: InvoiceLineItem[];
 }
 
-export default function EditInvoice({ invoice }: Props) {
+export default function EditInvoice({ invoice, invoiceDefaults }: Props) {
+  const standardVatRate = invoiceDefaults?.default_tax_percentage ?? 17.5;
+  const mapLineItems = () =>
+    invoice.lineItems.map((item) => ({
+      id: item.id,
+      description: item.description,
+      quantity: item.quantity,
+      unit_price: item.unit_price,
+      tax_category: item.tax_category ?? (Number(invoice.tax_percentage) > 0 ? 'standard' : 'exempt'),
+      price_includes_vat: item.price_includes_vat ?? false,
+    }));
+
   const { data, setData, put, processing, errors } = useForm<InvoiceFormData>({
     client_name: invoice.client_name,
     client_email: invoice.client_email || '',
     subtotal: invoice.subtotal,
-    tax_percentage: invoice.tax_percentage,
+    tax_percentage: standardVatRate,
     tax_amount: invoice.tax_amount,
     discount_amount: invoice.discount_amount,
     total_amount: invoice.total_amount,
@@ -64,25 +79,18 @@ export default function EditInvoice({ invoice }: Props) {
     due_date: invoice.due_date.split('T')[0],
     description: invoice.description || '',
     notes: invoice.notes || '',
-    line_items: invoice.lineItems.map((item) => ({
-      id: item.id,
-      description: item.description,
-      quantity: item.quantity,
-      unit_price: item.unit_price,
-    })),
+    line_items: mapLineItems(),
   });
 
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>(
-    invoice.lineItems.map((item) => ({
-      id: item.id,
-      description: item.description,
-      quantity: item.quantity,
-      unit_price: item.unit_price,
-    })),
+    mapLineItems(),
   );
 
   const addLineItem = () => {
-    const newItems = [...lineItems, { description: '', quantity: 1, unit_price: 0 }];
+    const newItems = [
+      ...lineItems,
+      { description: '', quantity: 1, unit_price: 0, tax_category: 'standard' as const, price_includes_vat: false },
+    ];
     setLineItems(newItems);
     setData('line_items', newItems);
   };
@@ -93,15 +101,28 @@ export default function EditInvoice({ invoice }: Props) {
     setData('line_items', newItems);
   };
 
-  const updateLineItem = (index: number, field: 'description' | 'quantity' | 'unit_price', value: string | number) => {
+  const updateLineItem = (
+    index: number,
+    field: 'description' | 'quantity' | 'unit_price' | 'tax_category' | 'price_includes_vat',
+    value: string | number | boolean,
+  ) => {
     const newItems = [...lineItems];
     const item = newItems[index];
     if (field === 'description') {
       newItems[index] = { ...item, description: String(value) };
     } else if (field === 'quantity') {
       newItems[index] = { ...item, quantity: Number(value) };
-    } else {
+    } else if (field === 'unit_price') {
       newItems[index] = { ...item, unit_price: Number(value) };
+    } else if (field === 'price_includes_vat') {
+      newItems[index] = { ...item, price_includes_vat: Boolean(value) };
+    } else {
+      const taxCategory = value as 'standard' | 'zero_rated' | 'exempt';
+      newItems[index] = {
+        ...item,
+        tax_category: taxCategory,
+        price_includes_vat: taxCategory === 'standard' ? item.price_includes_vat : false,
+      };
     }
     setLineItems(newItems);
     setData('line_items', newItems);
@@ -109,42 +130,27 @@ export default function EditInvoice({ invoice }: Props) {
   };
 
   const updateTotals = (items: InvoiceLineItem[]) => {
-    const subtotal = items.reduce((sum, item) => sum + Number(item.quantity) * Number(item.unit_price), 0);
-    const taxAmount = subtotal * ((Number(data.tax_percentage) || 0) / 100);
-    const total = subtotal + taxAmount - (Number(data.discount_amount) || 0);
+    const totals = computeInvoiceTotals(items, standardVatRate, data.discount_amount);
 
     setData({
       ...data,
-      subtotal,
-      tax_amount: taxAmount,
-      total_amount: total,
+      subtotal: totals.subtotal,
+      tax_amount: totals.tax_amount,
+      total_amount: totals.total_amount,
       line_items: items,
-    });
-  };
-
-  const handleTaxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const taxPerc = parseFloat(e.target.value) || 0;
-    const subtotal = lineItems.reduce((sum, item) => sum + Number(item.quantity) * Number(item.unit_price), 0);
-    const taxAmount = subtotal * (taxPerc / 100);
-    const total = subtotal + taxAmount - (Number(data.discount_amount) || 0);
-
-    setData({
-      ...data,
-      tax_percentage: taxPerc,
-      tax_amount: taxAmount,
-      total_amount: total,
     });
   };
 
   const handleDiscountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const discount = parseFloat(e.target.value) || 0;
-    const subtotal = lineItems.reduce((sum, item) => sum + Number(item.quantity) * Number(item.unit_price), 0);
-    const total = subtotal + (Number(data.tax_amount) || 0) - discount;
+    const totals = computeInvoiceTotals(lineItems, standardVatRate, discount);
 
     setData({
       ...data,
       discount_amount: discount,
-      total_amount: total,
+      subtotal: totals.subtotal,
+      tax_amount: totals.tax_amount,
+      total_amount: totals.total_amount,
     });
   };
 
@@ -248,8 +254,11 @@ export default function EditInvoice({ invoice }: Props) {
                         Description
                       </th>
                       <th className="px-4 py-2 text-right font-semibold text-gray-700 dark:text-gray-200 w-24">Qty</th>
-                      <th className="px-4 py-2 text-right font-semibold text-gray-700 dark:text-gray-200 w-32">
+                      <th className="px-4 py-2 text-right font-semibold text-gray-700 dark:text-gray-200 w-40">
                         Unit Price
+                      </th>
+                      <th className="px-4 py-2 text-left font-semibold text-gray-700 dark:text-gray-200 w-40">
+                        VAT treatment
                       </th>
                       <th className="px-4 py-2 text-right font-semibold text-gray-700 dark:text-gray-200 w-32">
                         Total
@@ -291,6 +300,27 @@ export default function EditInvoice({ invoice }: Props) {
                               className="w-full pl-10 px-2 py-1 border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 rounded text-sm focus:outline-none focus:ring-2 focus:ring-coin-500 text-right"
                             />
                           </div>
+                          <label className="mt-2 flex items-center justify-end gap-2 text-xs text-gray-600 dark:text-gray-300">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(item.price_includes_vat)}
+                              disabled={(item.tax_category ?? 'standard') !== 'standard'}
+                              onChange={(e) => updateLineItem(index, 'price_includes_vat', e.target.checked)}
+                              className="rounded border-gray-300 text-coin-700 focus:ring-coin-600"
+                            />
+                            Price includes VAT
+                          </label>
+                        </td>
+                        <td className="px-4 py-2">
+                          <select
+                            value={item.tax_category ?? 'standard'}
+                            onChange={(e) => updateLineItem(index, 'tax_category', e.target.value)}
+                            className="w-full px-2 py-1 border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 rounded text-sm"
+                          >
+                            <option value="standard">Standard-rated</option>
+                            <option value="zero_rated">Zero-rated</option>
+                            <option value="exempt">Exempt</option>
+                          </select>
                         </td>
                         <td className="px-4 py-2 text-right font-semibold text-gray-900 dark:text-gray-100">
                           {formatCurrency(Number(item.quantity) * Number(item.unit_price))}
@@ -322,20 +352,15 @@ export default function EditInvoice({ invoice }: Props) {
 
                   <div className="flex justify-between text-sm border-t pt-2">
                     <div>
-                      <label className="text-gray-600 dark:text-gray-300">Tax Percentage:</label>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        max="100"
-                        value={data.tax_percentage}
-                        onChange={handleTaxChange}
-                        className="w-20 px-2 py-1 border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 rounded text-sm"
-                      />
-                      %
+                      <span className="text-gray-600 dark:text-gray-300">
+                        VAT ({standardVatRate}% on standard-rated items)
+                      </span>
                     </div>
                     <span className="font-semibold">{formatCurrency(data.tax_amount)}</span>
                   </div>
+                  <p className="-mt-2 text-right text-xs text-gray-500 dark:text-gray-400">
+                    Zero-rated and exempt items are excluded.
+                  </p>
 
                   <div className="flex justify-between text-sm">
                     <div>

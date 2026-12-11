@@ -15,7 +15,7 @@ class HelpController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $userRole = $user?->roles()->first()?->name ?? null;
+        $userRole = $user?->getRoleNames()->first() ?? null;
 
         $query = HelpArticle::query()->published()->forRole($userRole);
 
@@ -58,7 +58,7 @@ class HelpController extends Controller
     public function show(string $slug)
     {
         $user = Auth::user();
-        $userRole = $user?->roles()->first()?->name ?? null;
+        $userRole = $user?->getRoleNames()->first() ?? null;
 
         $article = HelpArticle::where('slug', $slug)
             ->published()

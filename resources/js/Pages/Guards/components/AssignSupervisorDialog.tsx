@@ -21,6 +21,7 @@ export default function AssignSupervisorDialog({
   label,
   busy,
   onSubmit,
+  onUnassign,
   onCancel,
 }: {
   open: boolean;
@@ -29,6 +30,7 @@ export default function AssignSupervisorDialog({
   label: string;
   busy: boolean;
   onSubmit: (assigneeId: number) => void;
+  onUnassign?: () => void;
   onCancel: () => void;
 }) {
   const [assigneeId, setAssigneeId] = React.useState('');
@@ -89,6 +91,11 @@ export default function AssignSupervisorDialog({
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-2">
+          {onUnassign ? (
+            <Button type="button" variant="outline" disabled={busy} onClick={onUnassign}>
+              Unassign
+            </Button>
+          ) : null}
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>

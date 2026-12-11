@@ -4,9 +4,11 @@ Full-width captures of the 17 destinations shown in the Finance, Management,
 and Tools navigation for a Finance-role account. Each link opens its labeled
 PNG capture.
 
-The captures use synthetic data from the local test application. The app
-navigation sidebar and floating assistant are excluded so the page content can
-use the full screenshot width; this is a capture-only layout adjustment.
+The captures use synthetic data from the local test application at a
+1440 × 1000 desktop viewport. Full-page images retain the complete page height.
+The app navigation sidebar, floating assistant, and install prompt are excluded;
+page content is expanded to use the full screenshot width. These are
+capture-only layout adjustments.
 
 | # | Navigation label | Route | Screenshot |
 |---:|---|---|---|

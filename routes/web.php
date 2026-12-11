@@ -8,6 +8,79 @@ use App\Http\Controllers\SuperAdmin\SystemController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
+Route::get('/robots.txt', function () {
+    $content = "User-agent: *\nDisallow:\n\n";
+    $content .= "Sitemap: https://coinsecuritymw.com/sitemap.xml\n";
+    $content .= "Content-Signal: search=yes, ai-train=no\n";
+
+    return response($content, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->name('public.robots');
+
+Route::get('/sitemap.xml', function () {
+    $urls = [
+        '/' => 'weekly',
+        '/about' => 'monthly',
+        '/services' => 'weekly',
+        '/services/security-guards' => 'monthly',
+        '/services/cctv-surveillance' => 'monthly',
+        '/services/mobile-patrol' => 'monthly',
+        '/services/event-security' => 'monthly',
+        '/services/risk-consulting' => 'monthly',
+        '/services/integrated-systems' => 'monthly',
+        '/careers' => 'weekly',
+        '/privacy' => 'yearly',
+        '/terms' => 'yearly',
+        '/policies' => 'monthly',
+        '/help' => 'weekly',
+    ];
+
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>';
+    $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+    foreach ($urls as $path => $frequency) {
+        $xml .= '<url>';
+        $xml .= '<loc>' . e('https://coinsecuritymw.com' . $path) . '</loc>';
+        $xml .= '<changefreq>' . $frequency . '</changefreq>';
+        $xml .= '</url>';
+    }
+    $xml .= '</urlset>';
+
+    return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+})->name('public.sitemap');
+
+Route::get('/llms.txt', function () {
+    $content = "# Coin Security\n\n";
+    $content .= "> Coin Security provides professional security guards, CCTV surveillance, mobile patrol, event security, risk consulting and integrated security systems across Malawi.\n\n";
+    $content .= "## Key pages\n\n";
+    $content .= "- [Home](https://coinsecuritymw.com/)\n";
+    $content .= "- [About](https://coinsecuritymw.com/about)\n";
+    $content .= "- [Services](https://coinsecuritymw.com/services)\n";
+    $content .= "- [Contact](https://coinsecuritymw.com/#intake)\n";
+    $content .= "- [Careers](https://coinsecuritymw.com/careers)\n";
+    $content .= "- [Privacy Policy](https://coinsecuritymw.com/privacy)\n";
+    $content .= "- [Terms of Use](https://coinsecuritymw.com/terms)\n";
+    $content .= "- [Policies](https://coinsecuritymw.com/policies)\n";
+    $content .= "- [Help](https://coinsecuritymw.com/help)\n\n";
+    $content .= "## Contact\n\n";
+    $content .= "- Phone: +265 999 611 711\n";
+    $content .= "- Email: info@coinsecuritymw.com\n";
+    $content .= "- Address: Area 47/4, Viphya street, Lilongwe, Malawi\n";
+
+    return response($content, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->name('public.llms');
+
+Route::get('/.well-known/mcp/server-card.json', function () {
+    return response()->json([
+        'name' => 'Coin Security Website',
+        'version' => '1.0.0',
+        'endpoint' => 'https://coinsecuritymw.com/ai-agent/app-assistant/chat',
+        'transport' => 'streamable-http',
+        'capabilities' => [
+            'chat',
+            'public-intake',
+        ],
+    ]);
+})->name('public.mcp-server-card');
+
 // Installer routes
 Route::middleware('web')->group(function () {
     Route::get('/install', [InstallController::class, 'welcome'])->name('install.welcome');
@@ -60,6 +133,10 @@ Route::post('/intake', [\App\Http\Controllers\PublicIntakeController::class, 'st
 // Authenticated routes
 Route::middleware('auth')->group(function () {
     Route::post('logout', [\App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::get('/role-context', [\App\Http\Controllers\RoleContextController::class, 'create'])
+        ->name('role-context.choose');
+    Route::post('/role-context', [\App\Http\Controllers\RoleContextController::class, 'switch'])
+        ->name('role-context.switch');
 
     Route::get('verify-email', \App\Http\Controllers\Auth\EmailVerificationPromptController::class)
         ->name('verification.notice');
@@ -256,7 +333,12 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('sup
         ]);
 
         // Build base query
-        $baseQuery = \App\Models\Guards\Guard::with('supervisor')
+        $baseQuery = \App\Models\Guards\Guard::with([
+            'supervisor',
+            'zone',
+            'grade',
+            'currentAssignmentRelation.clientSite.client',
+        ])
             ->where('employee_role', 'guard')
             ->when($search, function($q, $search) {
                 $q->where(function($qq) use ($search) {
@@ -319,6 +401,33 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('sup
                   ->orWhereNull('emergency_contact_phone')->orWhere('emergency_contact_phone', '');
             })->count(),
         ];
+        $stats['on_duty'] = \App\Models\Guards\Attendance::whereDate('date', today())
+            ->attended()
+            ->whereIn('guard_id', (clone $statsQuery)->whereIn('status', $activeStatuses)->select('id'))
+            ->distinct('guard_id')
+            ->count('guard_id');
+        $stats['off_duty'] = max(0, $stats['active'] - $stats['on_duty']);
+
+        $sharedOptions = [
+            'sites' => \App\Models\Guards\ClientSite::query()
+                ->where('status', 'active')
+                ->with('client:id,name')
+                ->orderBy('name')
+                ->get()
+                ->map(fn ($site) => [
+                    'id' => $site->id,
+                    'name' => $site->name,
+                    'client_name' => $site->client?->name ?? 'Unknown',
+                    'full_name' => ($site->client?->name ?? 'Unknown').' - '.$site->name,
+                ]),
+            'clients' => \App\Models\Guards\Client::orderBy('name')->get(['id', 'name']),
+            'grades' => \App\Models\Guards\GuardGrade::orderBy('name')->get(['id', 'code', 'name']),
+            'payrollGroups' => \App\Support\Finance\PayrollGroups::definitions(),
+            'canManagePayrollGroup' => true,
+            'canPromoteGuards' => true,
+            'canUnassignSupervisor' => true,
+            'canManageAttendance' => false,
+        ];
 
         if ($view === 'inactive') {
             // Fetch only inactive guards
@@ -328,28 +437,34 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('sup
                 ->paginate($perPage)
                 ->withQueryString();
 
-            $activeGuards = (clone $baseQuery)
-                ->whereIn('status', $activeStatuses)
-                ->when($status, function($q) use ($status) {
-                    $q->where('status', $status);
-                })
-                ->orderBy($sort, $dir)
-                ->paginate($perPage)
-                ->withQueryString();
+            $guards->getCollection()->transform(fn ($guard) => [
+                'id' => $guard->id,
+                'name' => $guard->name,
+                'employee_id' => $guard->employee_id,
+                'email' => $guard->email,
+                'phone' => $guard->phone,
+                'status' => $guard->status,
+                'guard_type' => $guard->guard_type,
+                'position_paygroup' => $guard->position_paygroup,
+                'is_profile_complete' => (bool) $guard->is_profile_complete,
+                'supervisor' => $guard->supervisor?->only(['id', 'name']),
+                'zone' => $guard->zone?->only(['id', 'name']),
+                'grade' => $guard->grade?->only(['id', 'code', 'name']),
+                'active_assignment' => $guard->currentAssignmentRelation?->clientSite ? [
+                    'site_id' => $guard->currentAssignmentRelation->clientSite->id,
+                    'site_name' => $guard->currentAssignmentRelation->clientSite->name,
+                    'client_name' => $guard->currentAssignmentRelation->clientSite->client?->name,
+                ] : null,
+            ]);
 
-            return Inertia::render('SuperAdmin/Guards', [
-                'guards' => $activeGuards,
-                'inactiveGuards' => $guards,
+            return Inertia::render('Guards/Index', [
+                'mode' => 'admin',
+                'guards' => $guards,
                 'filters' => $filters,
                 'supervisors' => $supervisors,
                 'zones' => $zones,
-                'payrollGroups' => \App\Support\Finance\PayrollGroups::definitions(),
                 'stats' => $stats,
-                'can' => [
-                    'suspend' => true,
-                    'dismiss' => true,
-                    'reinstate' => true,
-                ],
+                ...$sharedOptions,
             ]);
         }
 
@@ -363,31 +478,34 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('sup
             ->paginate($perPage)
             ->withQueryString();
 
-        // Fetch inactive guards (for stats and inactive view)
-        $inactiveGuards = (clone $baseQuery)
-            ->whereIn('status', $inactiveStatuses)
-            ->orderBy($sort, $dir)
-            ->paginate($perPage)
-            ->withQueryString();
+        $guards->getCollection()->transform(fn ($guard) => [
+            'id' => $guard->id,
+            'name' => $guard->name,
+            'employee_id' => $guard->employee_id,
+            'email' => $guard->email,
+            'phone' => $guard->phone,
+            'status' => $guard->status,
+            'guard_type' => $guard->guard_type,
+            'position_paygroup' => $guard->position_paygroup,
+            'is_profile_complete' => (bool) $guard->is_profile_complete,
+            'supervisor' => $guard->supervisor?->only(['id', 'name']),
+            'zone' => $guard->zone?->only(['id', 'name']),
+            'grade' => $guard->grade?->only(['id', 'code', 'name']),
+            'active_assignment' => $guard->currentAssignmentRelation?->clientSite ? [
+                'site_id' => $guard->currentAssignmentRelation->clientSite->id,
+                'site_name' => $guard->currentAssignmentRelation->clientSite->name,
+                'client_name' => $guard->currentAssignmentRelation->clientSite->client?->name,
+            ] : null,
+        ]);
 
-        $guards->getCollection()->transform(function ($g) {
-            $g->is_profile_complete = (bool) $g->is_profile_complete;
-            return $g;
-        });
-
-        return Inertia::render('SuperAdmin/Guards', [
+        return Inertia::render('Guards/Index', [
+            'mode' => 'admin',
             'guards' => $guards,
-            'inactiveGuards' => $inactiveGuards,
             'filters' => $filters,
             'supervisors' => $supervisors,
             'zones' => $zones,
-            'payrollGroups' => \App\Support\Finance\PayrollGroups::definitions(),
             'stats' => $stats,
-            'can' => [
-                'suspend' => true,
-                'dismiss' => true,
-                'reinstate' => true,
-            ],
+            ...$sharedOptions,
         ]);
     })->name('guards');
 
@@ -454,6 +572,7 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('sup
     
         Route::get('/roles', [App\Http\Controllers\SuperAdmin\RoleController::class, 'index'])->name('roles.index');
         Route::post('/roles', [App\Http\Controllers\SuperAdmin\RoleController::class, 'storeRole'])->name('roles.store');
+        Route::put('/roles/{role}', [App\Http\Controllers\SuperAdmin\RoleController::class, 'updateRole'])->name('roles.update');
         Route::delete('/roles/{role}', [App\Http\Controllers\SuperAdmin\RoleController::class, 'deleteRole'])->name('roles.delete');
     
         Route::post('/permissions', [App\Http\Controllers\SuperAdmin\RoleController::class, 'storePermission'])->name('permissions.store');
@@ -536,6 +655,9 @@ Route::middleware(['auth'])->group(function () {
         if ($user->hasAnyRole(['hr','human_resources'])) {
             return redirect()->route('hr.dashboard');
         }
+        if ($user->hasRole('hr_manager')) {
+            return redirect()->route('hr.dashboard');
+        }
         if ($user->hasRole('trainer')) {
             return redirect()->route('training.dashboard');
         }
@@ -599,6 +721,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/guards', [\App\Http\Controllers\ZoneCommander\GuardController::class, 'index'])
             ->middleware('permission:zone.view.guards|guards.view')
             ->name('guards.index');
+        Route::get('/guards/{guard}/json', [\App\Http\Controllers\ZoneCommander\GuardController::class, 'showJson'])
+            ->whereNumber('guard')
+            ->middleware('permission:zone.view.guards|guards.view')
+            ->name('guards.json');
         Route::post('/guards/assign-site', [\App\Http\Controllers\ZoneCommander\GuardController::class, 'assignToSite'])
             ->middleware('permission:zone.view.guards|guards.view')
             ->name('guards.assign-site');

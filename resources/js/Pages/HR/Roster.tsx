@@ -22,6 +22,7 @@ interface RosterPageProps extends PageProps {
   initial_month?: string;
   roster_week_start?: 'sunday' | 'monday';
   require_leave_reason?: boolean;
+  can_manage_leaves?: boolean;
 }
 
 type AttendanceWarning = {
@@ -76,6 +77,7 @@ export default function Roster() {
     initial_month,
     roster_week_start = 'monday',
     require_leave_reason = false,
+    can_manage_leaves = false,
   } = usePage<RosterPageProps>().props;
   const weekStart = roster_week_start === 'sunday' ? 'sunday' : 'monday';
   const [currentMonth, setCurrentMonth] = useState<Date>(() => {
@@ -212,6 +214,8 @@ export default function Roster() {
   }, [events, employees]);
 
   const openEvent = (e: EventItem) => {
+    if (!can_manage_leaves) return;
+
     setSelectedEvent(e);
     if (e.entity === 'holiday') {
       setEditHolidayOpen(true);
@@ -340,16 +344,18 @@ export default function Roster() {
                   </div>
                 )}
               </div>
-              <div className="flex gap-2">
-                <Button onClick={() => setAddLeaveOpen(true)}>
-                  <IconMapper name="Plus" size={16} className="mr-1" />
-                  Add Leave
-                </Button>
-                <Button variant="destructive" onClick={() => setAddHolidayOpen(true)}>
-                  <IconMapper name="Flag" size={16} className="mr-1" />
-                  Add Holiday
-                </Button>
-              </div>
+              {can_manage_leaves && (
+                <div className="flex gap-2">
+                  <Button onClick={() => setAddLeaveOpen(true)}>
+                    <IconMapper name="Plus" size={16} className="mr-1" />
+                    Add Leave
+                  </Button>
+                  <Button variant="destructive" onClick={() => setAddHolidayOpen(true)}>
+                    <IconMapper name="Flag" size={16} className="mr-1" />
+                    Add Holiday
+                  </Button>
+                </div>
+              )}
             </div>
           </Card>
 
@@ -472,65 +478,69 @@ export default function Roster() {
           </Card>
         </div>
 
-        <AddHolidayModal
-          open={addHolidayOpen}
-          onClose={() => setAddHolidayOpen(false)}
-          onSaved={() => {
-            setAddHolidayOpen(false);
-            refreshEvents();
-          }}
-        />
+        {can_manage_leaves && (
+          <>
+            <AddHolidayModal
+              open={addHolidayOpen}
+              onClose={() => setAddHolidayOpen(false)}
+              onSaved={() => {
+                setAddHolidayOpen(false);
+                refreshEvents();
+              }}
+            />
 
-        <EditHolidayModal
-          open={editHolidayOpen}
-          onClose={() => {
-            setEditHolidayOpen(false);
-            setSelectedEvent(null);
-          }}
-          event={selectedEvent}
-          onSaved={() => {
-            setEditHolidayOpen(false);
-            setSelectedEvent(null);
-            refreshEvents();
-          }}
-        />
+            <EditHolidayModal
+              open={editHolidayOpen}
+              onClose={() => {
+                setEditHolidayOpen(false);
+                setSelectedEvent(null);
+              }}
+              event={selectedEvent}
+              onSaved={() => {
+                setEditHolidayOpen(false);
+                setSelectedEvent(null);
+                refreshEvents();
+              }}
+            />
 
-        <AddLeaveModal
-          open={addLeaveOpen}
-          onClose={() => setAddLeaveOpen(false)}
-          onSaved={() => {
-            setAddLeaveOpen(false);
-            refreshEvents();
-          }}
-          requireReason={require_leave_reason}
-        />
+            <AddLeaveModal
+              open={addLeaveOpen}
+              onClose={() => setAddLeaveOpen(false)}
+              onSaved={() => {
+                setAddLeaveOpen(false);
+                refreshEvents();
+              }}
+              requireReason={require_leave_reason}
+            />
 
-        <EditLeaveModal
-          open={editLeaveOpen}
-          onClose={() => {
-            setEditLeaveOpen(false);
-            setSelectedEvent(null);
-          }}
-          event={selectedEvent}
-          onSaved={() => {
-            setEditLeaveOpen(false);
-            setSelectedEvent(null);
-            refreshEvents();
-          }}
-        />
-        <EditOffDayModal
-          open={editOffDayOpen}
-          onClose={() => {
-            setEditOffDayOpen(false);
-            setSelectedEvent(null);
-          }}
-          onSaved={() => {
-            setEditOffDayOpen(false);
-            setSelectedEvent(null);
-            refreshEvents();
-          }}
-          event={selectedEvent?.entity === 'off_day' ? selectedEvent : null}
-        />
+            <EditLeaveModal
+              open={editLeaveOpen}
+              onClose={() => {
+                setEditLeaveOpen(false);
+                setSelectedEvent(null);
+              }}
+              event={selectedEvent}
+              onSaved={() => {
+                setEditLeaveOpen(false);
+                setSelectedEvent(null);
+                refreshEvents();
+              }}
+            />
+            <EditOffDayModal
+              open={editOffDayOpen}
+              onClose={() => {
+                setEditOffDayOpen(false);
+                setSelectedEvent(null);
+              }}
+              onSaved={() => {
+                setEditOffDayOpen(false);
+                setSelectedEvent(null);
+                refreshEvents();
+              }}
+              event={selectedEvent?.entity === 'off_day' ? selectedEvent : null}
+            />
+          </>
+        )}
       </PageContainer>
     </AuthenticatedLayout>
   );

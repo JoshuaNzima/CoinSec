@@ -48,7 +48,7 @@ class ProfileController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'avatar_url' => $user->avatar_path ? asset('storage/' . ltrim($user->avatar_path, '/')) : null,
-                'role' => $user->roles->first()?->name ?? 'control_room_operator',
+                'role' => $user->getRoleNames()->first() ?? 'control_room_operator',
                 'created_at' => $user->created_at->toISOString(),
             ],
             'recent_activity' => $recentActivity,

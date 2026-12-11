@@ -83,6 +83,15 @@ export function getAdminSections(ctx: LayoutContext): NavSection[] {
             return n > 0 ? n : undefined;
           })(),
         },
+        ...(ctx.roles.includes('admin') && !ctx.isSuperAdmin
+          ? [
+              {
+                name: 'Payroll Approvals',
+                href: safeRoute('hr.payroll.approvals.index'),
+                icon: <IconMapper name="FileCheck2" size={20} />,
+              } satisfies NavItem,
+            ]
+          : []),
         ...(!isAdminUser
           ? [
               {

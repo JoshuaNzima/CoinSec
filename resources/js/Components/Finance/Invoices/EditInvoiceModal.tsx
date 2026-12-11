@@ -29,6 +29,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   invoice: InvoiceForEdit;
+  invoiceDefaults?: { default_tax_percentage: number; payment_terms_days: number };
 }
 
 interface EditFormData {
@@ -60,16 +61,19 @@ function mapLineItems(invoice: InvoiceForEdit): InvoiceLineItemInput[] {
     description: item.description,
     quantity: Number(item.quantity) || 0,
     unit_price: Number(item.unit_price) || 0,
+    tax_category: item.tax_category ?? (Number(invoice.tax_percentage) > 0 ? 'standard' : 'exempt'),
+    price_includes_vat: item.price_includes_vat ?? false,
   }));
 }
 
-export default function EditInvoiceModal({ open, onClose, invoice }: Props) {
+export default function EditInvoiceModal({ open, onClose, invoice, invoiceDefaults }: Props) {
+  const standardVatRate = invoiceDefaults?.default_tax_percentage ?? 17.5;
   const { data, setData, put, processing, errors } = useForm<EditFormData>({
     client_id: invoice.client_id ? Number(invoice.client_id) : '',
     client_name: invoice.client_name || '',
     client_email: invoice.client_email || '',
     subtotal: Number(invoice.subtotal) || 0,
-    tax_percentage: Number(invoice.tax_percentage ?? 0),
+    tax_percentage: standardVatRate,
     tax_amount: Number(invoice.tax_amount ?? 0),
     discount_amount: Number(invoice.discount_amount ?? 0),
     total_amount: Number(invoice.total_amount ?? 0),
@@ -83,10 +87,14 @@ export default function EditInvoiceModal({ open, onClose, invoice }: Props) {
   const [servicesLoading, setServicesLoading] = useState(false);
 
   const applyTotals = (items: InvoiceLineItemInput[], tax: number, discount: number) => {
-    const totals = computeInvoiceTotals(items, tax, discount);
+    const classifiedItems = items.map((item) => ({
+      ...item,
+      tax_category: item.tax_category ?? 'standard',
+    }));
+    const totals = computeInvoiceTotals(classifiedItems, tax, discount);
     setData((current) => ({
       ...current,
-      line_items: items,
+      line_items: classifiedItems,
       subtotal: totals.subtotal,
       tax_amount: totals.tax_amount,
       total_amount: totals.total_amount,
@@ -112,20 +120,9 @@ export default function EditInvoiceModal({ open, onClose, invoice }: Props) {
     }
   };
 
-  const handleTaxChange = (value: string) => {
-    const tax = Number(value) || 0;
-    const totals = computeInvoiceTotals(data.line_items, tax, data.discount_amount);
-    setData((current) => ({
-      ...current,
-      tax_percentage: tax,
-      tax_amount: totals.tax_amount,
-      total_amount: totals.total_amount,
-    }));
-  };
-
   const handleDiscountChange = (value: string) => {
     const discount = Number(value) || 0;
-    const totals = computeInvoiceTotals(data.line_items, data.tax_percentage, discount);
+    const totals = computeInvoiceTotals(data.line_items, standardVatRate, discount);
     setData((current) => ({
       ...current,
       discount_amount: discount,
@@ -214,20 +211,14 @@ export default function EditInvoiceModal({ open, onClose, invoice }: Props) {
             <span className="font-semibold text-gray-900 dark:text-gray-100">{formatCurrencyMWK(data.subtotal)}</span>
           </div>
           <div className="flex items-center justify-between text-sm">
-            <div className="flex items-center gap-2">
-              <span className="text-gray-600 dark:text-gray-300">Tax (%)</span>
-              <input
-                type="number"
-                min={0}
-                max={100}
-                step={0.01}
-                value={data.tax_percentage}
-                onChange={(e) => handleTaxChange(e.target.value)}
-                className="w-24 px-2 py-1 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
-              />
-            </div>
+            <span className="text-gray-600 dark:text-gray-300">
+              VAT ({standardVatRate}% on standard-rated items)
+            </span>
             <span className="font-semibold text-gray-900 dark:text-gray-100">{formatCurrencyMWK(data.tax_amount)}</span>
           </div>
+          <p className="-mt-2 text-right text-xs text-gray-500 dark:text-gray-400">
+            Zero-rated and exempt items are excluded.
+          </p>
           <div className="flex items-center justify-between text-sm">
             <div className="flex items-center gap-2">
               <span className="text-gray-600 dark:text-gray-300">Discount</span>

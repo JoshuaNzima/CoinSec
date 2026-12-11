@@ -11,6 +11,7 @@ class PayrollEntry extends Model
         'payroll_run_id',
         'payee_type',
         'payee_id',
+        'department',
         'base_amount',
         'days_worked',
         'holiday_days',

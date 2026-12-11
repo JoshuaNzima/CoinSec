@@ -202,6 +202,9 @@ export default function InvoiceIndex({ invoices, summary, filters, clients, defa
     const query = typeof url === 'string' ? (url.split('?')[1] ?? '') : '';
     if (!query) return;
     const params = new URLSearchParams(query);
+    if (params.get('create') === '1' && !createOpen) {
+      setCreateOpen(true);
+    }
     const editId = params.get('edit');
     const viewId = params.get('view');
     if (editId && !editing && !editOpen) {
@@ -212,6 +215,20 @@ export default function InvoiceIndex({ invoices, summary, filters, clients, defa
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
+
+  const closeCreate = () => {
+    setCreateOpen(false);
+    const query = typeof url === 'string' ? (url.split('?')[1] ?? '') : '';
+    const params = new URLSearchParams(query);
+    if (params.has('create')) {
+      params.delete('create');
+      router.get(safeRoute('finance.invoices.index'), Object.fromEntries(params.entries()), {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+      });
+    }
+  };
 
   const closeView = () => {
     setViewing(null);
@@ -508,7 +525,7 @@ export default function InvoiceIndex({ invoices, summary, filters, clients, defa
 
         <CreateInvoiceModal
           open={createOpen}
-          onClose={() => setCreateOpen(false)}
+          onClose={closeCreate}
           clients={clients}
           defaultBilling={defaultBilling}
           invoiceDefaults={invoiceDefaults}
@@ -522,6 +539,7 @@ export default function InvoiceIndex({ invoices, summary, filters, clients, defa
               setEditing(null);
             }}
             invoice={editing}
+            invoiceDefaults={invoiceDefaults}
           />
         )}
         {viewing && <InvoiceViewModal invoice={viewing} open={Boolean(viewing)} onClose={closeView} />}

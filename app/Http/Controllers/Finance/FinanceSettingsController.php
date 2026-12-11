@@ -25,7 +25,7 @@ class FinanceSettingsController extends Controller
     public function updateInvoiceDefaults(Request $request): RedirectResponse
     {
         $defaults = $request->validate([
-            'default_tax_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
+            'default_tax_percentage' => ['required', 'numeric', 'min:0.01', 'max:100'],
             'payment_terms_days' => ['required', 'integer', 'min:0', 'max:365'],
         ]);
 

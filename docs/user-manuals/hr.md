@@ -14,9 +14,15 @@ configuration.
 ## Find HR
 
 1. Sign in with an HR account.
-2. Open the main menu and select **HR**.
-3. Choose a page such as **Dashboard**, **Employees**, **Roster**, **Careers**,
+2. If your account has multiple roles, choose the HR role using the role
+   selector in the application header.
+3. Open the main menu and select **HR**.
+4. Choose a page such as **Dashboard**, **Employees**, **Roster**, **Careers**,
    or **Training**.
+
+While HR is selected, access is limited to the HR role's permissions. Use the
+header selector to switch to another assigned role; switching takes effect for
+the current session and is remembered for future sessions.
 
 The HR navigation also includes **Downs**, **Recruitment**, **Compensation**,
 **Checklists**, **Safety**, **Archived**, **Policies**, **Disciplinary**,
@@ -59,6 +65,70 @@ request as approved until the application shows its final status.
 2. Select **Policies**, **Safety**, **Checklists**, or **Disciplinary** for the
    relevant compliance work.
 3. Check the employee and record before saving an update.
+
+### Manage salary bands and compensation requests
+
+1. Select **Compensation** and review the listed salary bands.
+2. Create or edit bands in MWK, entering minimum, midpoint, and maximum values
+   in ascending order. The system assigns each new band a unique code.
+3. To request a compensation change, select the guard and change type. Choose
+   an active MWK band for a band change, or enter an MWK amount for an
+   adjustment.
+4. Review the effective date and reason before submitting. Requests remain
+   pending until an authorised approver decides them. Approval records the
+   decision; it does not automatically change the employee's payroll salary.
+5. After approval, open **Manage employee salaries**, find the guard, and
+   manually set their individual monthly salary to an amount within the
+   approved band's range. The change applies to future payroll runs only.
+
+Existing bands and requests recorded in another currency remain visible for
+historical reference. They are not converted automatically and foreign-currency
+bands cannot be edited or selected for new requests. Use verified converted
+amounts when creating a replacement MWK band.
+
+### Manage benefits for Officers & Managers
+
+1. Select **Benefits** and choose **New Benefit** to add a catalog item. The
+   system assigns its unique code automatically.
+2. Select **Enroll** on an active benefit and choose an active account from
+   the **Officer or Manager** list. Enter an optional amount/value in MWK for
+   that employee; leave it blank for a non-monetary benefit.
+3. Only accounts shown in **Employees → Officers & Managers** are eligible.
+   Guard roster employees and field leadership accounts are excluded for now.
+   Existing guard benefit enrollments remain in the enrollment history.
+4. Review the enrollment register to see the employee, benefit, amount/value,
+   dates, and status. Select **Edit amount** to update an active Officer or
+   Manager enrollment, or **Cancel** to end it. **Export CSV** includes the
+   recorded amount.
+
+Enrollment amounts are HR tracking values only. They are not automatically
+added to payroll or used to calculate PAYE.
+
+### Reset salary amounts to current pay-group defaults
+
+1. Select **Compensation**, then **Manage employee salaries**.
+2. Open the **Guards** or **Staff** mode whose salary overrides need resetting.
+3. Select **Reset salary amounts** and confirm the scope. It clears positive
+   individual salary overrides for that mode, including inactive payees, so
+   their current pay-group defaults are used.
+4. Review the salary list and confirm the pay-group assignments and defaults.
+
+The reset does not change pay-group assignments or previously generated
+payroll runs. It requires HR salary-management access.
+
+### Assign people to payroll groups
+
+1. On **Manage employee salaries**, choose **Guards** or **Staff**.
+2. Use **Filter by payroll group** or search to find the people to move.
+3. Change one person using the **Payroll group** selector on their row and
+   select **Save**, or select multiple people and use **Move selected payees
+   to** followed by **Update group membership**.
+4. Assigning a person to a new group removes them from their previous group.
+   Existing salary overrides are preserved; payees without profiles use the
+   new group default. Existing payroll runs do not change.
+
+The individual group selector and bulk membership actions require HR
+salary-management access.
 
 ## Screenshots to capture
 

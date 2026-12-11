@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use App\Models\Task;
+use App\Services\RoleContext;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -30,6 +31,8 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $roleContext = app(RoleContext::class);
         $toasts = $request->session()->get('toasts', []);
         if (!is_array($toasts)) {
             $toasts = [];
@@ -51,25 +54,33 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user() ? [
-                    'id' => $request->user()->id,
-                    'name' => $request->user()->name,
-                    'email' => $request->user()->email,
-                    'phone' => $request->user()->phone ?? null,
-                    'employee_id' => $request->user()->employee_id,
-                    'avatar_url' => method_exists($request->user(), 'getAttribute') && $request->user()->getAttribute('avatar_path')
-                        ? asset('storage/' . ltrim($request->user()->getAttribute('avatar_path'), '/'))
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'phone' => $user->phone ?? null,
+                    'employee_id' => $user->employee_id,
+                    'avatar_url' => method_exists($user, 'getAttribute') && $user->getAttribute('avatar_path')
+                        ? asset('storage/' . ltrim($user->getAttribute('avatar_path'), '/'))
                         : null,
-                    'roles' => method_exists($request->user(), 'getRoleNames') ? $request->user()->getRoleNames()->toArray() : [],
-                    'permissions' => method_exists($request->user(), 'getAllPermissions') ? $request->user()->getAllPermissions()->pluck('name')->toArray() : [],
+                    'roles' => $user->getRoleNames()->toArray(),
+                    'permissions' => $user->getAllPermissions()->pluck('name')->toArray(),
                     'can' => [
-                        'guards.view' => $request->user()->can('guards.view'),
-                        'attendance.manage' => $request->user()->can('attendance.manage'),
-                        'reports.view' => $request->user()->can('reports.view'),
-                        'admin.users.manage' => $request->user()->can('admin.users.manage'),
+                        'guards.view' => $user->can('guards.view'),
+                        'attendance.manage' => $user->can('attendance.manage'),
+                        'reports.view' => $user->can('reports.view'),
+                        'admin.users.manage' => $user->can('admin.users.manage'),
                     ],
                 ] : null,
             ],
+            'roleContext' => $user ? [
+                'required' => $roleContext->requiresSelection($user),
+                'activeRole' => $roleContext->activeRole($user)?->name,
+                'roles' => $user->getRoleNames()->all(),
+                'availableRoles' => $roleContext->requiresSelection($user)
+                    ? $roleContext->assignedRoleNames($user)->values()->all()
+                    : [],
+            ] : null,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
@@ -77,8 +88,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'toasts' => array_merge($toasts, $legacy),
             'modules' => \App\Models\Core\Module::orderBy('sort_order')->get(),
-            'weeklyTasks' => fn () => $request->user() ? Task::with(['assignedTo:id,name'])
-                ->where('assigned_to', $request->user()->id)
+            'weeklyTasks' => fn () => $user ? Task::with(['assignedTo:id,name'])
+                ->where('assigned_to', $user->id)
                 ->whereIn('status', ['pending', 'in_progress'])
                 ->where(function ($q) {
                     $q->whereNull('due_date')
@@ -89,7 +100,7 @@ class HandleInertiaRequests extends Middleware
                 ->orderBy('due_date')
                 ->limit(10)
                 ->get() : [],
-            'isExecutiveAssistant' => fn () => $request->user() ? $request->user()->hasRole('executive_assistant') : false,
+            'isExecutiveAssistant' => fn () => $user ? $user->hasRole('executive_assistant') : false,
             'activeAssistant' => fn () => \App\Models\AiAssistantSetting::getActiveAssistant(),
             'assistants' => fn () => \App\Models\AiAssistantSetting::getEnabledAssistants(),
             'appName' => env('APP_NAME', 'CoinSec'),

@@ -34,6 +34,7 @@ interface Entry {
     site_name: string | null;
     days_worked: number;
     gross: number;
+    paye?: number;
     deductions: number;
     net: number;
   }> | null;
@@ -47,6 +48,7 @@ interface Entry {
     absence?: number;
     lecture_absence?: number;
     uniform_deposit?: number;
+    paye?: number;
     manual_deductions?: ManualLine[];
   } | null;
   gross: string;
@@ -66,6 +68,22 @@ interface Run {
   deductions_total: string;
   net_total: string;
   entries_count: number;
+  approval_status?: string | null;
+  payment_status?: string;
+  paid_at?: string | null;
+  payment_reference?: string | null;
+  paid_by?: { name: string } | null;
+  payslips_queued_count?: number;
+  payslips_queue_failures?: number;
+  approval_history?: Array<{
+    id: number;
+    stage: string;
+    action: string;
+    actor_name: string;
+    actor_role: string;
+    note?: string | null;
+    created_at: string | null;
+  }>;
   entries: {
     data: Entry[];
     current_page: number;
@@ -85,6 +103,7 @@ interface LocationPayee {
   entry: Entry;
   days_worked: number;
   gross: number;
+  paye: number;
   deductions: number;
   net: number;
 }
@@ -99,6 +118,18 @@ interface PayrollLocation {
   payee_count: number;
   days_worked: number;
   gross: number;
+  paye: number;
+  deductions: number;
+  net: number;
+}
+
+interface PayrollDepartment {
+  department_name: string | null;
+  payees: Array<LocationPayee & { deduction_breakdown: Array<{ label: string; amount: number }> }>;
+  payee_count: number;
+  days_worked: number;
+  gross: number;
+  paye: number;
   deductions: number;
   net: number;
 }
@@ -106,15 +137,35 @@ interface PayrollLocation {
 interface Props {
   run: Run;
   locationSummary: PayrollLocation[];
+  departmentSummary: PayrollDepartment[];
   canManagePayProfiles: boolean;
   canEditPayroll: boolean;
+  canFinanceSign: boolean;
+  canReviewHr: boolean;
+  canReviewAdmin: boolean;
+  canMarkPaid: boolean;
+  canDownloadPayslips: boolean;
+  routePrefix: string;
   filters: {
     search: string;
     type: string;
   };
 }
 
-export default function PayrollShow({ run, locationSummary, canManagePayProfiles, canEditPayroll, filters }: Props) {
+export default function PayrollShow({
+  run,
+  locationSummary,
+  departmentSummary,
+  canManagePayProfiles,
+  canEditPayroll,
+  canFinanceSign,
+  canReviewHr,
+  canReviewAdmin,
+  canMarkPaid,
+  canDownloadPayslips,
+  routePrefix,
+  filters,
+}: Props) {
   const mode = run.payee_type === 'user' ? 'staff' : 'guards';
   const modeLabel = run.payee_type === 'user' ? 'Staff' : run.payee_type === 'guard' ? 'Guards' : 'Legacy combined';
   const [editingEntry, setEditingEntry] = useState<Entry | null>(null);
@@ -125,6 +176,71 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
   const [processError, setProcessError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
+  const [reviewNote, setReviewNote] = useState('');
+  const [paymentReference, setPaymentReference] = useState('');
+  const [workflowError, setWorkflowError] = useState<string | null>(null);
+  const [isSubmittingWorkflow, setIsSubmittingWorkflow] = useState(false);
+  const isWorkflowRun = run.approval_status != null;
+  const isHrApprovalRoute = routePrefix === 'hr.payroll.approvals';
+  const runPageRoute = `${routePrefix}.show`;
+  const bulkPayslipsRoute = `${routePrefix}.payslips`;
+  const singlePayslipRoute = `${routePrefix}.entries.payslip`;
+
+  const signFinance = async () => {
+    if (!(await showConfirm('Sign this payroll and send it to HR for verification?'))) return;
+    router.post(
+      safeRoute('finance.payroll.sign-finance', run.id),
+      {},
+      {
+        preserveScroll: true,
+        onStart: () => {
+          setIsSubmittingWorkflow(true);
+          setWorkflowError(null);
+        },
+        onError: (errors) => setWorkflowError(Object.values(errors).join(' ')),
+        onFinish: () => setIsSubmittingWorkflow(false),
+      },
+    );
+  };
+
+  const submitReview = (action: 'sign' | 'return') => {
+    if (action === 'return' && reviewNote.trim().length < 5) {
+      setWorkflowError('Enter a return reason of at least 5 characters.');
+      return;
+    }
+
+    const routeName = canReviewHr ? 'hr.payroll.approvals.hr-review' : 'hr.payroll.approvals.admin-review';
+    router.post(
+      safeRoute(routeName, run.id),
+      { action, note: reviewNote.trim() || undefined },
+      {
+        preserveScroll: true,
+        onStart: () => {
+          setIsSubmittingWorkflow(true);
+          setWorkflowError(null);
+        },
+        onError: (errors) => setWorkflowError(Object.values(errors).join(' ')),
+        onFinish: () => setIsSubmittingWorkflow(false),
+      },
+    );
+  };
+
+  const markPaid = () => {
+    const routeName = isHrApprovalRoute ? 'hr.payroll.approvals.mark-paid' : 'finance.payroll.mark-paid';
+    router.post(
+      safeRoute(routeName, run.id),
+      { payment_reference: paymentReference.trim() || undefined },
+      {
+        preserveScroll: true,
+        onStart: () => {
+          setIsSubmittingWorkflow(true);
+          setWorkflowError(null);
+        },
+        onError: (errors) => setWorkflowError(Object.values(errors).join(' ')),
+        onFinish: () => setIsSubmittingWorkflow(false),
+      },
+    );
+  };
 
   const process = async () => {
     if (
@@ -210,6 +326,18 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
     locationsByZone.set(key, group);
   });
   const zoneGroups = Array.from(locationsByZone.entries()).map(([key, group]) => ({ key, ...group }));
+  const emptyPayrollState = (
+    <div className="rounded-lg border border-dashed border-gray-300 p-6 text-center dark:border-gray-700">
+      <p className="font-medium text-gray-900 dark:text-gray-100">
+        {hasEntryFilters ? 'No matching payees' : 'No payroll entries yet'}
+      </p>
+      <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+        {hasEntryFilters
+          ? 'Try changing or clearing the search and payee type filter.'
+          : 'Generate payroll entries to review each payee’s amounts and adjustments.'}
+      </p>
+    </div>
+  );
 
   const applyEntryFilters = (event: React.FormEvent) => {
     event.preventDefault();
@@ -218,7 +346,7 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
       type: payeeType,
     };
     router.get(
-      safeRoute('finance.payroll.show', run.id),
+      safeRoute(runPageRoute, run.id),
       Object.fromEntries(Object.entries({ ...query, mode }).filter(([, value]) => value !== '')),
       { preserveState: true, preserveScroll: true, replace: true },
     );
@@ -233,6 +361,14 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
           description={`${modeLabel} payroll · ${run.period_start} – ${run.period_end} · ${run.payroll_group_label}`}
           actions={
             <div className="flex flex-wrap gap-2">
+              {canDownloadPayslips && (
+                <a
+                  href={safeRoute(bulkPayslipsRoute, run.id)}
+                  className="inline-flex min-h-10 items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                >
+                  Download / print all payslips
+                </a>
+              )}
               {canManagePayProfiles && (
                 <a
                   href={safeRoute('finance.payroll.export', run.id)}
@@ -254,7 +390,7 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
                       : 'Generate payroll entries'}
                 </button>
               )}
-              {run.status === 'draft' && run.entries_count > 0 && (
+              {run.status === 'draft' && run.entries_count > 0 && !isWorkflowRun && (
                 <button
                   onClick={finalize}
                   disabled={isFinalizing}
@@ -266,11 +402,147 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
             </div>
           }
         />
-        <PayrollGroupTabs mode={mode} />
-        {run.status === 'processed' && !canEditPayroll && (
+        {!isHrApprovalRoute && <PayrollGroupTabs mode={mode} />}
+        {run.status === 'processed' && !canEditPayroll && !isWorkflowRun && (
           <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
             Salary processed. This payroll is locked; only a super administrator can edit it.
           </div>
+        )}
+        {isWorkflowRun && (
+          <section className="mb-5 space-y-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h2 className="font-semibold text-gray-900 dark:text-gray-100">Approval and payment</h2>
+                <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                  Approval status: {(run.approval_status ?? 'draft').replaceAll('_', ' ')}
+                  {run.approval_status === 'approved' && ` · Payment status: ${run.payment_status ?? 'unpaid'}`}
+                </p>
+                {run.paid_at && (
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                    Marked paid by {run.paid_by?.name ?? 'an authorised user'} on {run.paid_at}
+                    {run.payment_reference ? ` · Reference: ${run.payment_reference}` : ''}
+                  </p>
+                )}
+              </div>
+              {canMarkPaid && (
+                <div className="flex w-full flex-col gap-2 sm:max-w-sm">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Payment reference (optional)
+                    <input
+                      value={paymentReference}
+                      onChange={(event) => setPaymentReference(event.target.value)}
+                      maxLength={120}
+                      className="mt-1 w-full rounded-md border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={markPaid}
+                    disabled={isSubmittingWorkflow}
+                    className="inline-flex min-h-10 items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-60"
+                  >
+                    Mark payroll paid
+                  </button>
+                </div>
+              )}
+            </div>
+            {(canFinanceSign || canReviewHr || canReviewAdmin) && (
+              <div className="space-y-3 border-t border-gray-200 pt-4 dark:border-gray-800">
+                {(canReviewHr || canReviewAdmin) && (
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Review note
+                    <textarea
+                      value={reviewNote}
+                      onChange={(event) => setReviewNote(event.target.value)}
+                      rows={3}
+                      maxLength={2000}
+                      placeholder="Required when returning payroll to Finance."
+                      className="mt-1 w-full rounded-md border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+                    />
+                  </label>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {canFinanceSign && (
+                    <button
+                      type="button"
+                      onClick={signFinance}
+                      disabled={isSubmittingWorkflow}
+                      className="inline-flex min-h-10 items-center justify-center rounded-md bg-coin-700 px-4 py-2 text-sm font-medium text-white hover:bg-coin-800 disabled:opacity-60"
+                    >
+                      Finance sign and send to HR
+                    </button>
+                  )}
+                  {canReviewHr && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => submitReview('sign')}
+                        disabled={isSubmittingWorkflow}
+                        className="inline-flex min-h-10 items-center justify-center rounded-md bg-coin-700 px-4 py-2 text-sm font-medium text-white hover:bg-coin-800 disabled:opacity-60"
+                      >
+                        HR verify and send to Admin
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => submitReview('return')}
+                        disabled={isSubmittingWorkflow}
+                        className="inline-flex min-h-10 items-center justify-center rounded-md border border-amber-500 px-4 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50 disabled:opacity-60 dark:text-amber-200 dark:hover:bg-amber-950/30"
+                      >
+                        Return to Finance
+                      </button>
+                    </>
+                  )}
+                  {canReviewAdmin && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => submitReview('sign')}
+                        disabled={isSubmittingWorkflow}
+                        className="inline-flex min-h-10 items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-60"
+                      >
+                        Admin approve and process
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => submitReview('return')}
+                        disabled={isSubmittingWorkflow}
+                        className="inline-flex min-h-10 items-center justify-center rounded-md border border-amber-500 px-4 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50 disabled:opacity-60 dark:text-amber-200 dark:hover:bg-amber-950/30"
+                      >
+                        Return to Finance
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+            {workflowError && (
+              <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+                {workflowError}
+              </p>
+            )}
+            {run.approval_status === 'approved' && (
+              <p className="text-sm text-gray-600 dark:text-gray-300">
+                {run.payslips_queued_count ?? 0} payslip email(s) queued.
+                {(run.payslips_queue_failures ?? 0) > 0 &&
+                  ` ${run.payslips_queue_failures} email(s) could not be queued; see application logs.`}
+              </p>
+            )}
+            {(run.approval_history?.length ?? 0) > 0 && (
+              <ol className="space-y-2 border-t border-gray-200 pt-4 dark:border-gray-800">
+                {run.approval_history?.map((approval) => (
+                  <li key={approval.id} className="text-sm text-gray-700 dark:text-gray-300">
+                    <span className="font-medium text-gray-900 dark:text-gray-100">
+                      {approval.actor_name} ({approval.actor_role})
+                    </span>
+                    {' · '}
+                    {approval.action.replaceAll('_', ' ')}
+                    {approval.created_at ? ` · ${approval.created_at}` : ''}
+                    {approval.note ? <p className="mt-1 text-gray-600 dark:text-gray-400">{approval.note}</p> : null}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
         )}
 
         <StatGrid>
@@ -350,7 +622,7 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
               Apply
             </button>
             <Link
-              href={`${safeRoute('finance.payroll.show', run.id)}?mode=${mode}`}
+              href={`${safeRoute(runPageRoute, run.id)}?mode=${mode}`}
               className="self-end rounded-md border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
             >
               Clear
@@ -358,7 +630,118 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
           </form>
         )}
 
-        {zoneGroups.length > 0 ? (
+        {mode === 'staff' ? (
+          departmentSummary.length > 0 ? (
+            <section className="space-y-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+              <div>
+                <h2 className="font-semibold text-gray-900 dark:text-gray-100">Staff payees by department</h2>
+                <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                  Staff are grouped by their department. Assign a department in payroll salary assignments; unassigned
+                  staff appear separately.
+                </p>
+              </div>
+              {departmentSummary.map((department, index) => (
+                <section key={`${department.department_name ?? 'unassigned'}-${index}`} className="space-y-2">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                    Department: {department.department_name || 'Unassigned department'}
+                  </h3>
+                  <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
+                    <Table className="min-w-[900px]">
+                      <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
+                        <tr>
+                          {['Staff member', 'Days worked', 'Gross', 'PAYE', 'Deductions', 'Net pay', ''].map(
+                            (label) => (
+                              <th
+                                key={label}
+                                className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+                              >
+                                {label}
+                              </th>
+                            ),
+                          )}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+                        {department.payees.map((payee) => (
+                          <tr key={`${payee.payee_type}-${payee.payee_id}`}>
+                            <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                              {payee.payee_name || 'Unknown payee'}
+                            </td>
+                            <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                              {Number(payee.days_worked || 0).toLocaleString()}
+                            </td>
+                            <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                              {formatCurrencyMWK(Number(payee.gross || 0))}
+                            </td>
+                            <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
+                              {formatCurrencyMWK(Number(payee.paye || 0))}
+                            </td>
+                            <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
+                              {formatCurrencyMWK(Number(payee.deductions || 0))}
+                            </td>
+                            <td className="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-100">
+                              {formatCurrencyMWK(Number(payee.net || 0))}
+                            </td>
+                            <td className="px-3 py-2 text-right text-sm">
+                              <div className="flex justify-end gap-3">
+                                {canDownloadPayslips && (
+                                  <a
+                                    href={safeRoute(singlePayslipRoute, {
+                                      payroll: run.id,
+                                      entry: payee.entry.id,
+                                    })}
+                                    className="font-medium text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
+                                  >
+                                    Payslip
+                                  </a>
+                                )}
+                                {canEditPayroll && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSaveError(null);
+                                      setEditingEntry(payee.entry);
+                                    }}
+                                    className="font-medium text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
+                                  >
+                                    Edit
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-gray-800 dark:bg-gray-950">
+                        <tr>
+                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">Department total</td>
+                          <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                            {department.days_worked.toLocaleString()}
+                          </td>
+                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                            {formatCurrencyMWK(department.gross)}
+                          </td>
+                          <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
+                            {formatCurrencyMWK(department.paye)}
+                          </td>
+                          <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
+                            {formatCurrencyMWK(department.deductions)}
+                          </td>
+                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
+                            {formatCurrencyMWK(department.net)}
+                          </td>
+                          <td />
+                        </tr>
+                      </tfoot>
+                    </Table>
+                  </div>
+                </section>
+              ))}
+            </section>
+          ) : (
+            emptyPayrollState
+          )
+        ) : zoneGroups.length > 0 ? (
           <section className="space-y-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
             <div>
               <h2 className="font-semibold text-gray-900 dark:text-gray-100">Payees by zone and client site</h2>
@@ -372,10 +755,11 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
                 (sum, location) => ({
                   days_worked: sum.days_worked + Number(location.days_worked || 0),
                   gross: sum.gross + Number(location.gross || 0),
+                  paye: sum.paye + Number(location.paye || 0),
                   deductions: sum.deductions + Number(location.deductions || 0),
                   net: sum.net + Number(location.net || 0),
                 }),
-                { days_worked: 0, gross: 0, deductions: 0, net: 0 },
+                { days_worked: 0, gross: 0, paye: 0, deductions: 0, net: 0 },
               );
 
               return (
@@ -388,9 +772,9 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
                           {[
                             'Client site',
                             'Guard / payee',
-                            'Employee ID',
                             'Days worked',
                             'Gross',
+                            'PAYE',
                             'Deductions',
                             'Net pay',
                             '',
@@ -415,10 +799,7 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
                                 </span>
                               </td>
                               <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
-                                {payee.payee_name || `${payee.payee_type} #${payee.payee_id}`}
-                              </td>
-                              <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
-                                {payee.employee_id || `${payee.payee_type} #${payee.payee_id}`}
+                                {payee.payee_name || 'Unknown payee'}
                               </td>
                               <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
                                 {Number(payee.days_worked || 0).toLocaleString()}
@@ -427,24 +808,40 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
                                 {formatCurrencyMWK(Number(payee.gross || 0))}
                               </td>
                               <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
+                                {formatCurrencyMWK(Number(payee.paye || 0))}
+                              </td>
+                              <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
                                 {formatCurrencyMWK(Number(payee.deductions || 0))}
                               </td>
                               <td className="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-100">
                                 {formatCurrencyMWK(Number(payee.net || 0))}
                               </td>
                               <td className="px-3 py-2 text-right text-sm">
-                                {canEditPayroll && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSaveError(null);
-                                      setEditingEntry(payee.entry);
-                                    }}
-                                    className="font-medium text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
-                                  >
-                                    Edit
-                                  </button>
-                                )}
+                                <div className="flex justify-end gap-3">
+                                  {canDownloadPayslips && (
+                                    <a
+                                      href={safeRoute(singlePayslipRoute, {
+                                        payroll: run.id,
+                                        entry: payee.entry.id,
+                                      })}
+                                      className="font-medium text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
+                                    >
+                                      Payslip
+                                    </a>
+                                  )}
+                                  {canEditPayroll && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSaveError(null);
+                                        setEditingEntry(payee.entry);
+                                      }}
+                                      className="font-medium text-coin-700 hover:text-coin-800 dark:text-coin-300 dark:hover:text-coin-200"
+                                    >
+                                      Edit
+                                    </button>
+                                  )}
+                                </div>
                               </td>
                             </tr>
                           )),
@@ -452,7 +849,7 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
                       </tbody>
                       <tfoot className="border-t border-gray-200 bg-gray-50 font-semibold dark:border-gray-800 dark:bg-gray-950">
                         <tr>
-                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100" colSpan={3}>
+                          <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100" colSpan={2}>
                             Zone total
                           </td>
                           <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
@@ -462,11 +859,15 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
                             {formatCurrencyMWK(totals.gross)}
                           </td>
                           <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
+                            {formatCurrencyMWK(totals.paye)}
+                          </td>
+                          <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
                             {formatCurrencyMWK(totals.deductions)}
                           </td>
                           <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
                             {formatCurrencyMWK(totals.net)}
                           </td>
+                          <td />
                         </tr>
                       </tfoot>
                     </Table>
@@ -476,16 +877,7 @@ export default function PayrollShow({ run, locationSummary, canManagePayProfiles
             })}
           </section>
         ) : (
-          <div className="rounded-lg border border-dashed border-gray-300 p-6 text-center dark:border-gray-700">
-            <p className="font-medium text-gray-900 dark:text-gray-100">
-              {hasEntryFilters ? 'No matching payees' : 'No payroll entries yet'}
-            </p>
-            <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-              {hasEntryFilters
-                ? 'Try changing or clearing the search and payee type filter.'
-                : 'Generate payroll entries to review each payee’s amounts and adjustments.'}
-            </p>
-          </div>
+          emptyPayrollState
         )}
 
         {editingEntry && canEditPayroll && (

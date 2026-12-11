@@ -21,8 +21,8 @@ export interface ComplianceUpdate {
 /**
  * Read a guard's full record.
  *
- * Resolves to `null` when the mode has no JSON endpoint or the request fails,
- * so the caller shows an empty dialog rather than an exception.
+ * Resolves to `null` when the mode has no JSON endpoint. Request failures
+ * throw so the caller can explain why the record did not load.
  */
 export async function fetchGuardRecord(
   routes: GuardActionRoutes,
@@ -31,20 +31,24 @@ export async function fetchGuardRecord(
 ): Promise<Record<string, unknown> | null> {
   if (routes.guardJson === null) return null;
 
+  let response: Response;
   try {
-    const response = await fetch(safeRoute(routes.guardJson, guardId), {
+    response = await fetch(safeRoute(routes.guardJson, guardId), {
       headers: { Accept: 'application/json' },
       credentials: 'same-origin',
       signal,
     });
-
-    if (!response.ok) return null;
-    return (await response.json()) as Record<string, unknown>;
   } catch {
-    // An abort is the dialog closing; a network failure is a missing record.
-    // Both end the same way for the caller.
-    return null;
+    if (signal?.aborted) throw new DOMException('The request was aborted.', 'AbortError');
+    throw new Error('Could not reach the server. Check your connection and try again.');
   }
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(body?.message || `Could not load guard details (error ${response.status}).`);
+  }
+
+  return (await response.json()) as Record<string, unknown>;
 }
 
 /**

@@ -166,14 +166,24 @@ class DashboardController extends Controller
             'overtime_multiplier_default' => 1.5,
         ]);
         $invoiceDefaults = \App\Models\Setting::getValue('finance.invoice.defaults', [
-            'default_tax_percentage' => 0,
+            'default_tax_percentage' => \App\Services\Finance\MalawiInvoiceTaxCalculator::STANDARD_VAT_RATE,
             'payment_terms_days' => 30,
         ]);
+        if (! is_array($invoiceDefaults)) {
+            $invoiceDefaults = [];
+        }
+        $invoiceDefaults = array_merge([
+            'default_tax_percentage' => \App\Services\Finance\MalawiInvoiceTaxCalculator::STANDARD_VAT_RATE,
+            'payment_terms_days' => 30,
+        ], $invoiceDefaults);
+        if ((float) $invoiceDefaults['default_tax_percentage'] <= 0) {
+            $invoiceDefaults['default_tax_percentage'] = \App\Services\Finance\MalawiInvoiceTaxCalculator::STANDARD_VAT_RATE;
+        }
 
         return Inertia::render('Finance/Settings', [
             'payrollDefaults' => is_array($payrollDefaults) ? $payrollDefaults : [],
             'payrollGroups' => \App\Support\Finance\PayrollGroups::definitions(),
-            'invoiceDefaults' => is_array($invoiceDefaults) ? $invoiceDefaults : [],
+            'invoiceDefaults' => $invoiceDefaults,
             'gateway' => [
                 'name' => 'PayChangu',
                 'configured' => $configured,
@@ -457,8 +467,8 @@ class DashboardController extends Controller
                 'id' => $user?->id,
                 'name' => $user?->name,
                 'email' => $user?->email,
-                'roles' => $user?->roles ?? [],
-                'permissions' => $user?->permissions ?? [],
+                'roles' => $user?->getRoleNames()->all() ?? [],
+                'permissions' => $user?->getAllPermissions()->pluck('name')->all() ?? [],
             ],
         ];
     }

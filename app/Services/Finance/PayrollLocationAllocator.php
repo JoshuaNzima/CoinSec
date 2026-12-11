@@ -8,7 +8,16 @@ final class PayrollLocationAllocator
      * @param  array<int, array<string, mixed>>  $locations
      * @return array<int, array<string, mixed>>
      */
-    public function allocate(array $locations, float $daysWorked, float $base, float $additions, float $deductions, float $gross, float $net): array
+    public function allocate(
+        array $locations,
+        float $daysWorked,
+        float $base,
+        float $additions,
+        float $deductions,
+        float $gross,
+        float $net,
+        float $paye = 0.0,
+    ): array
     {
         if ($locations === []) {
             $locations[] = [
@@ -39,6 +48,7 @@ final class PayrollLocationAllocator
             'deductions' => $this->splitAmount($deductions, $weights, $weightTotal),
             'gross' => $this->splitAmount($gross, $weights, $weightTotal),
             'net' => $this->splitAmount($net, $weights, $weightTotal),
+            'paye' => $this->splitAmount($paye, $weights, $weightTotal),
         ];
         $dayShares = $this->splitDays($daysWorked, $weights, $weightTotal);
 

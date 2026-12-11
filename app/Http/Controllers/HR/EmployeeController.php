@@ -11,6 +11,7 @@ use App\Models\Guards\Guard;
 use App\Models\Zone;
 use App\Models\User;
 use Illuminate\Support\Str;
+use Illuminate\Http\JsonResponse;
 use Spatie\Permission\Models\Role;
 use App\Support\HRSettings;
 use App\Support\Finance\PayrollGroups;
@@ -21,6 +22,39 @@ use Illuminate\Database\Eloquent\Builder;
 
 class EmployeeController extends Controller
 {
+    public function guardDetails(Guard $guard): JsonResponse
+    {
+        $guard->load([
+            'supervisor',
+            'zone',
+            'grade',
+            'currentAssignmentRelation.site.client',
+            'assignments' => fn ($query) => $query->where('is_active', true)->with('site.client')->limit(5),
+        ]);
+
+        $assignment = $guard->currentAssignmentRelation;
+
+        return response()->json([
+            ...$guard->toArray(),
+            'current_assignment' => $assignment ? [
+                'site' => $assignment->site ? [
+                    'id' => $assignment->site->id,
+                    'name' => $assignment->site->name,
+                    'client' => $assignment->site->client ? [
+                        'id' => $assignment->site->client->id,
+                        'name' => $assignment->site->client->name,
+                    ] : null,
+                ] : null,
+                'start_date' => $assignment->start_date,
+                'end_date' => $assignment->end_date,
+                'assignment_type' => $assignment->assignment_type,
+            ] : null,
+            'fingerprint_registered' => (bool) $guard->fingerprint_registered,
+            'uniform_issued' => (bool) $guard->uniform_issued,
+            'equipment_issued' => $guard->equipment_issued ?? [],
+        ]);
+    }
+
     public function index(Request $request): \Inertia\Response {
         $defaultPerPage = (int) HRSettings::all()['employee_page_size'];
         if (!in_array($defaultPerPage, [10, 20, 50], true)) {
@@ -115,16 +149,7 @@ class EmployeeController extends Controller
             ->whereHas('roles', fn ($rolesQuery) => $rolesQuery->whereNotIn('name', ['admin', 'super_admin', 'client']));
 
         if ($category === 'officers_managers') {
-            return $query
-                ->whereDoesntHave('roles', fn ($rolesQuery) => $rolesQuery->whereIn('name', [
-                    'admin',
-                    'super_admin',
-                    'client',
-                    'supervisor',
-                    'sergeant',
-                    'zone_commander',
-                    'control_room_operator',
-                ]));
+            return $query->hrOfficersAndManagers();
         }
 
         if ($roles === []) {

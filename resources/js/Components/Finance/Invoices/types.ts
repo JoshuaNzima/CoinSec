@@ -6,7 +6,11 @@ export interface InvoiceLineItemInput {
   id?: number;
   description: string;
   quantity: number;
-  unit_price: number;
+  unit_price: number | string;
+  tax_category?: 'standard' | 'zero_rated' | 'exempt' | null;
+  price_includes_vat?: boolean | null;
+  tax_rate?: number | string | null;
+  tax_amount?: number | string | null;
 }
 
 export interface ClientOption {

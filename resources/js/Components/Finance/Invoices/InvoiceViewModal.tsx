@@ -40,6 +40,8 @@ interface InvoiceLineItem {
   quantity: number;
   unit_price: number;
   line_total: number;
+  tax_category?: 'standard' | 'zero_rated' | 'exempt' | null;
+  price_includes_vat?: boolean | null;
 }
 
 export interface InvoiceViewData {
@@ -517,7 +519,7 @@ export default function InvoiceViewModal({ invoice, open, onClose }: Props) {
                   <tr>
                     <td>&nbsp;</td>
                     <td style={{ fontSize: '9pt' }}>Qty</td>
-                    <td style={{ fontSize: '9pt' }}>Type</td>
+                    <td style={{ fontSize: '9pt' }}>VAT treatment</td>
                     <td style={{ fontSize: '9pt' }}>Description</td>
                     <td style={{ fontSize: '9pt' }}>Unit</td>
                     <td style={{ fontSize: '9pt' }}>Amount</td>
@@ -529,7 +531,15 @@ export default function InvoiceViewModal({ invoice, open, onClose }: Props) {
                     <tr key={item.id}>
                       <td>&nbsp;</td>
                       <td style={{ fontSize: '9pt' }}>{item.quantity}</td>
-                      <td style={{ fontSize: '9pt' }}>Security Service</td>
+                      <td style={{ fontSize: '9pt' }}>
+                        {item.tax_category === 'standard'
+                          ? `Standard-rated${item.price_includes_vat ? ' (VAT included)' : ''}`
+                          : item.tax_category === 'zero_rated'
+                            ? 'Zero-rated'
+                            : item.tax_category === 'exempt'
+                              ? 'Exempt'
+                              : 'Previous invoice rate'}
+                      </td>
                       <td style={{ fontSize: '9pt' }}>{item.description}</td>
                       <td style={{ fontSize: '9pt', textAlign: 'right' }}>{formatCurrency(item.unit_price)}</td>
                       <td style={{ fontSize: '9pt', textAlign: 'right' }}>{formatCurrency(item.line_total)}</td>
@@ -584,24 +594,64 @@ export default function InvoiceViewModal({ invoice, open, onClose }: Props) {
                     <td>&nbsp;</td>
                     <td>&nbsp;</td>
                   </tr>
-                  {/* Public Holidays placeholder */}
                   <tr>
                     <td>&nbsp;</td>
-                    <td></td>
-                    <td style={{ fontSize: '10pt', backgroundColor: '#D8E2EA' }}>Public Holidays</td>
+                    <td colSpan={3}></td>
                     <td
                       style={{
+                        fontSize: '10pt',
                         backgroundColor: '#D8E2EA',
-                        borderTop: '1px solid #C6D1D4',
-                        borderBottom: '1px solid #C6D1D4',
-                        borderRight: '1px solid #C6D1D4',
+                        border: '1px solid #C6D1D4',
+                        textAlign: 'right',
+                        paddingRight: '8px',
                       }}
-                    ></td>
-                    <td style={{ backgroundColor: '#D8E2EA', border: '1px solid #C6D1D4' }}></td>
-                    <td style={{ fontSize: '10pt', backgroundColor: '#D8E2EA', textAlign: 'right' }}>0</td>
+                    >
+                      VAT on standard-rated items ({invoice.tax_percentage}%)
+                    </td>
+                    <td
+                      style={{
+                        fontSize: '10pt',
+                        backgroundColor: '#D8E2EA',
+                        border: '1px solid #C6D1D4',
+                        textAlign: 'right',
+                        paddingRight: '8px',
+                      }}
+                    >
+                      {formatCurrency(invoice.tax_amount)}
+                    </td>
                     <td>&nbsp;</td>
                     <td>&nbsp;</td>
                   </tr>
+                  {Number(invoice.discount_amount) > 0 && (
+                    <tr>
+                      <td>&nbsp;</td>
+                      <td colSpan={3}></td>
+                      <td
+                        style={{
+                          fontSize: '10pt',
+                          backgroundColor: '#D8E2EA',
+                          border: '1px solid #C6D1D4',
+                          textAlign: 'right',
+                          paddingRight: '8px',
+                        }}
+                      >
+                        Discount
+                      </td>
+                      <td
+                        style={{
+                          fontSize: '10pt',
+                          backgroundColor: '#D8E2EA',
+                          border: '1px solid #C6D1D4',
+                          textAlign: 'right',
+                          paddingRight: '8px',
+                        }}
+                      >
+                        -{formatCurrency(invoice.discount_amount)}
+                      </td>
+                      <td>&nbsp;</td>
+                      <td>&nbsp;</td>
+                    </tr>
+                  )}
                   {/* TOTAL */}
                   <tr>
                     <td>&nbsp;</td>

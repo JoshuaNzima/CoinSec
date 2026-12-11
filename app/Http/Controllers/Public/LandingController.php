@@ -8,11 +8,34 @@ use App\Models\Guards\Guard;
 use App\Models\Guards\ClientSite;
 use App\Models\Guards\Client;
 use Illuminate\Support\Facades\File;
+use Illuminate\Http\Request;
 
 class LandingController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        if (str_contains(strtolower($request->header('Accept', '')), 'text/markdown')) {
+            $markdown = "# Coin Security\n\n";
+            $markdown .= "Coin Security provides professional security guards, CCTV monitoring, mobile patrol, event security, risk consulting and integrated security systems across Malawi.\n\n";
+            $markdown .= "## Key pages\n\n";
+            $markdown .= "- [About](https://coinsecuritymw.com/about)\n";
+            $markdown .= "- [Services](https://coinsecuritymw.com/services)\n";
+            $markdown .= "- [Contact](https://coinsecuritymw.com/#intake)\n";
+            $markdown .= "- [Careers](https://coinsecuritymw.com/careers)\n";
+            $markdown .= "- [Privacy](https://coinsecuritymw.com/privacy)\n";
+            $markdown .= "- [Terms](https://coinsecuritymw.com/terms)\n";
+            $markdown .= "- [Policies](https://coinsecuritymw.com/policies)\n\n";
+            $markdown .= "## Contact\n\n";
+            $markdown .= "- Phone: +265 999 611 711\n";
+            $markdown .= "- Email: info@coinsecuritymw.com\n";
+            $markdown .= "- Address: Area 47/4, Viphya street, Lilongwe, Malawi\n";
+
+            return response($markdown, 200, [
+                'Content-Type' => 'text/markdown; charset=UTF-8',
+                'Vary' => 'Accept',
+            ]);
+        }
+
         $metrics = [
             'guards_total' => Guard::count(),
             'sites_total' => ClientSite::where('status', 'active')->count(),

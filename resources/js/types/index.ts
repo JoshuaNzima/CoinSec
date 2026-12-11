@@ -22,6 +22,12 @@ export interface User {
 
 export interface AuthPageProps {
   auth: { user: User };
+  roleContext?: {
+    required: boolean;
+    activeRole: string | null;
+    roles: string[];
+    availableRoles: string[];
+  } | null;
   appName?: string;
   weeklyTasks?: any[];
   isExecutiveAssistant?: boolean;

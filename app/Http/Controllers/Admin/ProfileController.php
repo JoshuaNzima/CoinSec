@@ -51,7 +51,7 @@ class ProfileController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'avatar_url' => $user->avatar_path ? asset('storage/' . ltrim($user->avatar_path, '/')) : null,
-                'role' => $user->roles->first()?->name ?? 'admin',
+                'role' => $user->getRoleNames()->first() ?? 'admin',
                 'created_at' => $user->created_at->toISOString(),
             ],
             'commissions' => [

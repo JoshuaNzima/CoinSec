@@ -8,6 +8,7 @@ import { Button } from '@/Components/ui/button';
 import type { PageProps } from '@/types';
 import type { Paginated } from '@/types/supervisor';
 import { safeRoute } from '@/utils/route';
+import { formatCurrencyMWK } from '@/Components/format';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
 import { showConfirm } from '@/Components/ui/dialog-service';
@@ -29,13 +30,14 @@ interface Benefit {
 interface BenefitEnrollment {
   id: number;
   status: string;
+  amount: string | null;
   start_date: string | null;
   end_date: string | null;
   benefit: { id: number; name: string; code: string } | null;
-  guard: { id: number; name: string; employee_id: string | null } | null;
+  employee: { id: number; name: string; employee_id: string | null; is_legacy_guard: boolean } | null;
 }
 
-interface BenefitGuard {
+interface BenefitOfficer {
   id: number;
   name: string;
   employee_id: string | null;
@@ -51,13 +53,12 @@ interface BenefitFilters {
 interface BenefitsPageProps extends PageProps {
   benefits: Paginated<Benefit>;
   enrollments: Paginated<BenefitEnrollment>;
-  guards: BenefitGuard[];
+  officers: BenefitOfficer[];
   filters: BenefitFilters;
 }
 
 interface BenefitFormData {
   name: string;
-  code: string;
   category: string;
   active: boolean;
   description: string;
@@ -66,16 +67,18 @@ interface BenefitFormData {
 }
 
 interface BenefitEnrollmentFormData {
-  guard_id: string;
+  user_id: string;
+  amount: string;
   start_date: string;
 }
 
 export default function HRBenefits() {
-  const { auth, benefits, enrollments, guards, filters } = usePage<BenefitsPageProps>().props;
+  const { auth, benefits, enrollments, officers, filters } = usePage<BenefitsPageProps>().props;
   const [openBenefit, setOpenBenefit] = React.useState(false);
   const [editingBenefit, setEditingBenefit] = React.useState<Benefit | null>(null);
   const [openEnroll, setOpenEnroll] = React.useState(false);
   const [benefitForEnroll, setBenefitForEnroll] = React.useState<Benefit | null>(null);
+  const [editingEnrollment, setEditingEnrollment] = React.useState<BenefitEnrollment | null>(null);
 
   const [flt, setFlt] = React.useState<BenefitFilters>({
     q: filters.q || '',
@@ -119,7 +122,7 @@ export default function HRBenefits() {
       <PageContainer>
         <HRPageHeader
           title="Benefits & Rewards"
-          description="Manage the benefits catalog and employee enrollments."
+          description="Manage the benefits catalog and enrollments for active Officers & Managers."
           actions={
             <Button
               onClick={() => {
@@ -133,6 +136,14 @@ export default function HRBenefits() {
         />
 
       <div className="space-y-6">
+        <p className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+          Benefits can currently be enrolled for active accounts in HR Employees &gt; Officers &amp; Managers. Guards
+          and field leadership accounts are not eligible. Existing guard enrollments remain visible as historical
+          records.
+        </p>
+        <p className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+          Enrollment amounts are recorded per employee in MWK for HR tracking. They do not change payroll or PAYE.
+        </p>
         {/* Filter Card */}
         <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
@@ -192,9 +203,9 @@ export default function HRBenefits() {
         </Card>
 
         {/* Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="space-y-6">
           {/* Benefits Column */}
-          <Card className="lg:col-span-2 p-4 dark:bg-gray-800 dark:border-gray-700">
+          <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
             <div className="text-sm text-gray-500 dark:text-gray-400 mb-3">Benefits</div>
             <div className="divide-y divide-gray-200 dark:divide-gray-800">
               {benefits.data.length === 0 && (
@@ -290,7 +301,7 @@ export default function HRBenefits() {
           {/* Enrollments Column */}
           <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
             <div className="text-sm text-gray-500 dark:text-gray-400 mb-3 flex items-center justify-between">
-              <span>Recent Enrollments</span>
+              <span>Benefit Enrollments</span>
               <a
                 href={safeRoute('hr.benefits.enrollments.export')}
                 className="inline-flex items-center gap-1 px-2 py-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 text-xs"
@@ -298,39 +309,74 @@ export default function HRBenefits() {
                 <IconMapper name="Download" className="w-3 h-3" /> Export CSV
               </a>
             </div>
-            <div className="divide-y divide-gray-200 dark:divide-gray-800">
-              {enrollments.data.length === 0 && (
-                <div className="text-sm text-gray-500 dark:text-gray-400 py-6">No enrollments.</div>
-              )}
-              {enrollments.data.map((en) => (
-                <div key={en.id} className="py-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                        {en.guard?.name || 'Guard'} {en.guard?.employee_id ? `(${en.guard.employee_id})` : ''}
-                      </div>
-                      <div className="text-xs text-gray-600 dark:text-gray-400">
-                        {en.benefit?.name || 'Benefit'} · {en.start_date || '-'} → {en.end_date || '-'}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] ${en.status === 'active' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100' : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100'}`}
-                      >
-                        {en.status}
-                      </span>
-                      {en.status === 'active' && (
-                        <button
-                          onClick={() => cancelEnrollment(en)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs"
-                        >
-                          <IconMapper name="X" className="w-3 h-3" /> Cancel
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
+                <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500 dark:bg-gray-900 dark:text-gray-400">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">Employee</th>
+                    <th className="px-3 py-2 font-medium">Benefit</th>
+                    <th className="px-3 py-2 text-right font-medium">Amount / value</th>
+                    <th className="px-3 py-2 font-medium">Period</th>
+                    <th className="px-3 py-2 font-medium">Status</th>
+                    <th className="px-3 py-2 font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                  {enrollments.data.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-3 py-6 text-center text-gray-500 dark:text-gray-400">
+                        No benefit enrollments.
+                      </td>
+                    </tr>
+                  ) : (
+                    enrollments.data.map((en) => (
+                      <tr key={en.id} className="text-gray-700 dark:text-gray-200">
+                        <td className="px-3 py-3">
+                          <div className="font-medium">{en.employee?.name || 'Employee'}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            {en.employee?.is_legacy_guard ? 'Legacy guard' : 'Officer/Manager'}
+                            {en.employee?.employee_id ? ` · ${en.employee.employee_id}` : ''}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">{en.benefit?.name || 'Benefit'}</td>
+                        <td className="px-3 py-3 text-right tabular-nums">
+                          {en.amount === null ? 'Not specified' : formatCurrencyMWK(en.amount)}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3">
+                          {en.start_date || '-'} → {en.end_date || '-'}
+                        </td>
+                        <td className="px-3 py-3">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] ${en.status === 'active' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100' : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100'}`}
+                          >
+                            {en.status}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3">
+                          <div className="flex items-center gap-2">
+                            {en.status === 'active' && !en.employee?.is_legacy_guard && (
+                              <button
+                                onClick={() => setEditingEnrollment(en)}
+                                className="inline-flex items-center gap-1 whitespace-nowrap rounded bg-gray-100 px-2 py-1 text-xs text-gray-800 dark:bg-gray-800 dark:text-gray-100"
+                              >
+                                <IconMapper name="Pencil" className="w-3 h-3" /> Edit amount
+                              </button>
+                            )}
+                            {en.status === 'active' && (
+                              <button
+                                onClick={() => cancelEnrollment(en)}
+                                className="inline-flex items-center gap-1 whitespace-nowrap rounded bg-rose-600 px-2 py-1 text-xs text-white hover:bg-rose-700"
+                              >
+                                <IconMapper name="X" className="w-3 h-3" /> Cancel
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
             {enrollments && (
               <div className="flex items-center justify-between mt-4">
@@ -376,8 +422,13 @@ export default function HRBenefits() {
         <EnrollModal
           open={openEnroll}
           onClose={() => setOpenEnroll(false)}
-          guards={guards}
+          officers={officers}
           benefit={benefitForEnroll}
+        />
+        <EnrollmentAmountModal
+          open={editingEnrollment !== null}
+          onClose={() => setEditingEnrollment(null)}
+          enrollment={editingEnrollment}
         />
       </div>
     
@@ -390,7 +441,6 @@ function BenefitModal({ open, onClose, benefit }: { open: boolean; onClose: () =
   const isEdit = !!benefit;
   const form = useForm<BenefitFormData>({
     name: benefit?.name || '',
-    code: benefit?.code || '',
     category: benefit?.category || '',
     active: benefit?.active ?? true,
     description: benefit?.description || '',
@@ -401,7 +451,6 @@ function BenefitModal({ open, onClose, benefit }: { open: boolean; onClose: () =
   React.useEffect(() => {
     setData({
       name: benefit?.name || '',
-      code: benefit?.code || '',
       category: benefit?.category || '',
       active: benefit?.active ?? true,
       description: benefit?.description || '',
@@ -446,11 +495,15 @@ function BenefitModal({ open, onClose, benefit }: { open: boolean; onClose: () =
             <div>
               <label className="block text-sm font-medium">Code</label>
               <input
-                className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
-                value={form.data.code}
-                onChange={(e) => form.setData('code', e.target.value)}
+                readOnly
+                className="w-full border rounded-md bg-gray-100 p-2 text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                value={benefit?.code ?? 'Generated automatically when saved'}
               />
-              {form.errors.code && <p className="text-xs text-red-600 mt-1">{form.errors.code}</p>}
+              {!isEdit && (
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  A unique code is assigned when this benefit is created.
+                </p>
+              )}
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -526,18 +579,18 @@ function BenefitModal({ open, onClose, benefit }: { open: boolean; onClose: () =
 function EnrollModal({
   open,
   onClose,
-  guards,
+  officers,
   benefit,
 }: {
   open: boolean;
   onClose: () => void;
-  guards: BenefitGuard[];
+  officers: BenefitOfficer[];
   benefit: Benefit | null;
 }) {
-  const form = useForm<BenefitEnrollmentFormData>({ guard_id: '', start_date: '' });
+  const form = useForm<BenefitEnrollmentFormData>({ user_id: '', amount: '', start_date: '' });
   const { setData } = form;
   React.useEffect(() => {
-    setData({ guard_id: '', start_date: '' });
+    setData({ user_id: '', amount: '', start_date: '' });
   }, [benefit, setData]);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -547,7 +600,7 @@ function EnrollModal({
   return (
     <Modal show={open} onClose={onClose} maxWidth="md">
       <div className="px-6 py-4 border-b flex items-center justify-between bg-white dark:bg-gray-900 dark:border-gray-800">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Enroll Guard</h2>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Enroll Officer or Manager</h2>
         <button
           type="button"
           onClick={onClose}
@@ -559,21 +612,43 @@ function EnrollModal({
       <div className="px-6 py-4 bg-white dark:bg-gray-900">
         <form className="grid grid-cols-1 gap-3" onSubmit={submit}>
           <div>
-            <label className="block text-sm font-medium">Guard</label>
+            <label className="block text-sm font-medium">Officer or Manager</label>
             <select
               className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
-              value={form.data.guard_id}
-              onChange={(e) => form.setData('guard_id', e.target.value)}
+              value={form.data.user_id}
+              onChange={(e) => form.setData('user_id', e.target.value)}
+              disabled={officers.length === 0}
             >
-              <option value="">Select guard…</option>
-              {guards.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                  {g.employee_id ? ` (${g.employee_id})` : ''}
+              <option value="">Select officer or manager…</option>
+              {officers.map((officer) => (
+                <option key={officer.id} value={officer.id}>
+                  {officer.name}
+                  {officer.employee_id ? ` (${officer.employee_id})` : ''}
                 </option>
               ))}
             </select>
-            {form.errors.guard_id && <p className="text-xs text-red-600 mt-1">{form.errors.guard_id}</p>}
+            {form.errors.user_id && <p className="text-xs text-red-600 mt-1">{form.errors.user_id}</p>}
+            {officers.length === 0 && (
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                No active Officers &amp; Managers accounts are available for enrollment.
+              </p>
+            )}
+          </div>
+          <div>
+            <label className="block text-sm font-medium">Amount / value (MWK)</label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
+              value={form.data.amount}
+              onChange={(e) => form.setData('amount', e.target.value)}
+              placeholder="Leave blank if not monetary"
+            />
+            {form.errors.amount && <p className="text-xs text-red-600 mt-1">{form.errors.amount}</p>}
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              This value is for HR tracking and is not added to payroll.
+            </p>
           </div>
           <div>
             <label className="block text-sm font-medium">Start Date</label>
@@ -595,10 +670,90 @@ function EnrollModal({
             </button>
             <button
               type="submit"
-              disabled={form.processing}
+              disabled={form.processing || officers.length === 0}
               className="px-4 py-2 text-sm rounded-md bg-indigo-600 text-white hover:bg-indigo-700"
             >
               {form.processing ? 'Saving…' : 'Enroll'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </Modal>
+  );
+}
+
+function EnrollmentAmountModal({
+  open,
+  onClose,
+  enrollment,
+}: {
+  open: boolean;
+  onClose: () => void;
+  enrollment: BenefitEnrollment | null;
+}) {
+  const form = useForm<{ amount: string }>({ amount: '' });
+  const { setData } = form;
+  React.useEffect(() => {
+    setData({ amount: enrollment?.amount ?? '' });
+  }, [enrollment, setData]);
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!enrollment) return;
+    form.put(safeRoute('hr.benefits.enrollments.update', { enrollment: enrollment.id }), {
+      onSuccess: onClose,
+      preserveScroll: true,
+    });
+  };
+
+  return (
+    <Modal show={open} onClose={onClose} maxWidth="md">
+      <div className="px-6 py-4 border-b flex items-center justify-between bg-white dark:bg-gray-900 dark:border-gray-800">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Update benefit amount</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-gray-400 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-200"
+        >
+          ✕
+        </button>
+      </div>
+      <div className="px-6 py-4 bg-white dark:bg-gray-900">
+        <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">
+          {enrollment?.employee?.name} · {enrollment?.benefit?.name}
+        </p>
+        <form className="grid grid-cols-1 gap-3" onSubmit={submit}>
+          <div>
+            <label className="block text-sm font-medium">Amount / value (MWK)</label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
+              value={form.data.amount}
+              onChange={(e) => form.setData('amount', e.target.value)}
+              placeholder="Leave blank if not monetary"
+            />
+            {form.errors.amount && <p className="text-xs text-red-600 mt-1">{form.errors.amount}</p>}
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            This value is for HR tracking and is not added to payroll.
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-sm rounded-md bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-800 dark:text-gray-100"
+              disabled={form.processing}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={form.processing}
+              className="px-4 py-2 text-sm rounded-md bg-indigo-600 text-white hover:bg-indigo-700"
+            >
+              {form.processing ? 'Saving…' : 'Save amount'}
             </button>
           </div>
         </form>

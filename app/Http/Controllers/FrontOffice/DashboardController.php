@@ -253,7 +253,7 @@ class DashboardController extends Controller
 
     private function getFrontOfficeRole($user): string
     {
-        $roles = $user->roles->pluck('name')->toArray();
+        $roles = $user->getRoleNames()->all();
 
         if (in_array('executive_assistant', $roles)) {
             return 'executive_assistant';

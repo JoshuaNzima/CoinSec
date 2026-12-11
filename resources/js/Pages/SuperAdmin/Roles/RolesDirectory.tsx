@@ -32,7 +32,7 @@ interface RolesResponse {
 
 interface RolesDirectoryProps {
   roles: RolesResponse;
-  permissions: { data: Permission[] };
+  permissions: Permission[];
   users: User[];
   toggling: Record<number, boolean>;
   assigning: Record<number, boolean>;

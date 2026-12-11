@@ -1,10 +1,14 @@
 import React from 'react';
 import IconMapper from '@/Components/IconMapper';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { GUARD_PROFILE_STATUSES, GUARD_TYPE_OPTIONS } from '@/Components/Guards/guardFilterOptions';
 
 interface FilterBarFilters {
   search?: boolean;
   status?: boolean;
+  profileStatus?: boolean;
+  statusSort?: boolean;
+  supervisorSort?: boolean;
   guardType?: boolean;
   zone?: boolean;
   client?: boolean;
@@ -15,7 +19,7 @@ interface FilterBarFilters {
   onDuty?: boolean;
 }
 
-type SortField = 'name' | 'employee_id' | 'status';
+type SortField = 'name' | 'employee_id' | 'status' | 'supervisor_id';
 type SortDirection = 'asc' | 'desc';
 
 interface GuardFilterBarProps {
@@ -23,6 +27,8 @@ interface GuardFilterBarProps {
   onSearchChange: (value: string) => void;
   filterStatus: string;
   onFilterStatusChange: (value: string) => void;
+  filterProfileStatus?: string;
+  onFilterProfileStatusChange?: (value: string) => void;
   filterGuardType: string;
   onFilterGuardTypeChange: (value: string) => void;
   sortField: SortField;
@@ -45,6 +51,7 @@ interface GuardFilterBarProps {
   onClientChange?: (value: string) => void;
   supervisorId?: string;
   onSupervisorChange?: (value: string) => void;
+  allowUnassignedSupervisor?: boolean;
   gradeId?: string;
   onGradeChange?: (value: string) => void;
   onDuty?: boolean;
@@ -68,6 +75,8 @@ export default function GuardFilterBar({
   onSearchChange,
   filterStatus,
   onFilterStatusChange,
+  filterProfileStatus = '',
+  onFilterProfileStatusChange,
   filterGuardType,
   onFilterGuardTypeChange,
   sortField,
@@ -88,6 +97,7 @@ export default function GuardFilterBar({
   onClientChange,
   supervisorId = '',
   onSupervisorChange,
+  allowUnassignedSupervisor = false,
   gradeId = '',
   onGradeChange,
   onDuty = false,
@@ -144,78 +154,118 @@ export default function GuardFilterBar({
               state is the on-duty toggle below, not a status: offering it here
               sent `status=on_duty`, which no guard carries. */}
           {enabled.status && (
-            <select value={filterStatus} onChange={(e) => onFilterStatusChange(e.target.value)} className={selectClass}>
-              <option value="">All Statuses</option>
-              {GUARD_PROFILE_STATUSES.map((status) => (
-                <option key={status.value} value={status.value}>
-                  {status.label}
-                </option>
-              ))}
-            </select>
+            <Select value={filterStatus} onValueChange={onFilterStatusChange}>
+              <SelectTrigger className={selectClass} aria-label="Filter by guard status">
+                <SelectValue placeholder="All Statuses" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Statuses</SelectItem>
+                {GUARD_PROFILE_STATUSES.map((status) => (
+                  <SelectItem key={status.value} value={status.value}>
+                    {status.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          {enabled.profileStatus && onFilterProfileStatusChange && (
+            <Select value={filterProfileStatus} onValueChange={onFilterProfileStatusChange}>
+              <SelectTrigger className={selectClass} aria-label="Filter by profile completeness">
+                <SelectValue placeholder="All Profiles" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Profiles</SelectItem>
+                <SelectItem value="complete">Complete Profile</SelectItem>
+                <SelectItem value="incomplete">Incomplete Profile</SelectItem>
+              </SelectContent>
+            </Select>
           )}
 
           {/* Guard Type Filter */}
           {enabled.guardType && (
-            <select
-              value={filterGuardType}
-              onChange={(e) => onFilterGuardTypeChange(e.target.value)}
-              className={selectClass}
-            >
-              <option value="">All Types</option>
-              {GUARD_TYPE_OPTIONS.map((type) => (
-                <option key={type.value} value={type.value}>
-                  {type.label}
-                </option>
-              ))}
-            </select>
+            <Select value={filterGuardType} onValueChange={onFilterGuardTypeChange}>
+              <SelectTrigger className={selectClass} aria-label="Filter by guard type">
+                <SelectValue placeholder="All Types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Types</SelectItem>
+                {GUARD_TYPE_OPTIONS.map((type) => (
+                  <SelectItem key={type.value} value={type.value}>
+                    {type.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
 
           {/* Zone Filter */}
           {enabled.zone && zones.length > 0 && onZoneChange && (
-            <select value={zoneId} onChange={(e) => onZoneChange(e.target.value)} className={selectClass}>
-              <option value="">All Zones</option>
-              {zones.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.name}
-                </option>
-              ))}
-            </select>
+            <Select value={zoneId} onValueChange={onZoneChange}>
+              <SelectTrigger className={selectClass} aria-label="Filter by zone">
+                <SelectValue placeholder="All Zones" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Zones</SelectItem>
+                {zones.map((z) => (
+                  <SelectItem key={z.id} value={String(z.id)}>
+                    {z.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
 
           {/* Client Filter */}
           {enabled.client && clients.length > 0 && onClientChange && (
-            <select value={clientId} onChange={(e) => onClientChange(e.target.value)} className={selectClass}>
-              <option value="">All Clients</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <Select value={clientId} onValueChange={onClientChange}>
+              <SelectTrigger className={selectClass} aria-label="Filter by client">
+                <SelectValue placeholder="All Clients" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Clients</SelectItem>
+                {clients.map((c) => (
+                  <SelectItem key={c.id} value={String(c.id)}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
 
           {/* Supervisor Filter */}
           {enabled.supervisor && supervisors.length > 0 && onSupervisorChange && (
-            <select value={supervisorId} onChange={(e) => onSupervisorChange(e.target.value)} className={selectClass}>
-              <option value="">All Supervisors</option>
-              {supervisors.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+            <Select value={supervisorId} onValueChange={onSupervisorChange}>
+              <SelectTrigger className={selectClass} aria-label="Filter by supervisor">
+                <SelectValue placeholder="All Supervisors" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Supervisors</SelectItem>
+                {allowUnassignedSupervisor ? <SelectItem value="unassigned">Unassigned</SelectItem> : null}
+                {supervisors.map((s) => (
+                  <SelectItem key={s.id} value={String(s.id)}>
+                    {s.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
 
           {/* Grade Filter */}
           {enabled.grade && grades.length > 0 && onGradeChange && (
-            <select value={gradeId} onChange={(e) => onGradeChange(e.target.value)} className={selectClass}>
-              <option value="">All Grades</option>
-              {grades.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.code || g.name}
-                </option>
-              ))}
-            </select>
+            <Select value={gradeId} onValueChange={onGradeChange}>
+              <SelectTrigger className={selectClass} aria-label="Filter by grade">
+                <SelectValue placeholder="All Grades" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Grades</SelectItem>
+                {grades.map((g) => (
+                  <SelectItem key={g.id} value={String(g.id)}>
+                    {g.code || g.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
 
           {/* On-Duty Toggle */}
@@ -237,6 +287,8 @@ export default function GuardFilterBar({
             <>
               {sortButton('name', 'Name')}
               {sortButton('employee_id', 'ID')}
+              {enabled.statusSort ? sortButton('status', 'Status') : null}
+              {enabled.supervisorSort ? sortButton('supervisor_id', 'Supervisor') : null}
             </>
           )}
 

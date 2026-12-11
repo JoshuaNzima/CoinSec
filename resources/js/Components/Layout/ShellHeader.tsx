@@ -1,8 +1,10 @@
 import React from 'react';
+import { router, usePage } from '@inertiajs/react';
 import IconMapper from '@/Components/IconMapper';
 import NotificationBell from '@/Components/Common/NotificationBell';
 import { useTheme } from '@/Providers/ThemeProvider';
-import { Link } from '@inertiajs/react';
+import { safeRoute } from '@/utils/route';
+import type { PageProps } from '@/types';
 
 interface ShellHeaderProps {
   title: string;
@@ -24,10 +26,25 @@ export default function ShellHeader({
   variant = 'default',
 }: ShellHeaderProps) {
   const { theme, toggle } = useTheme();
+  const { roleContext } = usePage<PageProps>().props;
+  const availableRoles = roleContext?.availableRoles ?? [];
+  const activeRole = roleContext?.activeRole ?? '';
+  const [selectedRole, setSelectedRole] = React.useState(activeRole);
   const isLightVariant = variant !== 'default';
   const isHrVariant = variant === 'hr';
   const isTrainingVariant = variant === 'training';
   const isAssetsVariant = variant === 'assets';
+
+  React.useEffect(() => {
+    setSelectedRole(activeRole);
+  }, [activeRole]);
+
+  const switchRole = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedRole || selectedRole === activeRole) return;
+
+    router.post(safeRoute('role-context.switch'), { role: selectedRole });
+  };
 
   return (
     <div
@@ -59,6 +76,32 @@ export default function ShellHeader({
             </h1>
           </div>
           <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
+            {roleContext?.required && availableRoles.length > 1 && (
+              <form onSubmit={switchRole} className="flex items-center gap-1.5">
+                <label htmlFor="active-role-switcher" className="sr-only">
+                  Active role
+                </label>
+                <select
+                  id="active-role-switcher"
+                  value={selectedRole}
+                  onChange={(event) => setSelectedRole(event.target.value)}
+                  className="h-10 max-w-32 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                >
+                  {availableRoles.map((role) => (
+                    <option key={role} value={role}>
+                      {role.replaceAll('_', ' ')}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  disabled={!selectedRole || selectedRole === activeRole}
+                  className="h-10 rounded-lg border border-gray-200 bg-white px-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
+                >
+                  Switch
+                </button>
+              </form>
+            )}
             <NotificationBell />
             {extraActions}
             {superAdminLink}

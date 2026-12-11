@@ -28,8 +28,9 @@ export default function AuthenticatedLayout({ user, header, children, showQrScan
   const page = usePage<PageProps>();
   const resolvedUser = user || page.props.auth.user;
 
-  const rawRoles = resolvedUser?.roles ?? [];
+  const rawRoles = page.props.roleContext?.roles ?? resolvedUser?.roles ?? [];
   const roles = extractRoles(rawRoles);
+  const layoutUser = resolvedUser ? { ...resolvedUser, roles } : resolvedUser;
 
   const showsAttendanceSummary = roles.includes('supervisor') || roles.includes('sergeant');
   // The shell renders nav badges from the 'sidebar' scope; supervisor/sergeant
@@ -83,7 +84,7 @@ export default function AuthenticatedLayout({ user, header, children, showQrScan
   // Client users get the sidebar-free portal layout (dashboard hub + top bar nav)
   if (ctx.isClientUser && !ctx.isAdminUser) {
     return (
-      <ClientLayout title={title} user={resolvedUser}>
+      <ClientLayout title={title} user={layoutUser}>
         {children}
       </ClientLayout>
     );
@@ -92,7 +93,7 @@ export default function AuthenticatedLayout({ user, header, children, showQrScan
   return (
     <AppShellLayout
       title={title}
-      user={resolvedUser}
+      user={layoutUser}
       sidebarTitle={config.sidebarTitle}
       sidebarIcon={config.sidebarIcon}
       navSections={getNavConfig(ctx)}

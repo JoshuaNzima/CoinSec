@@ -55,14 +55,17 @@ class GuardController extends Controller
     {
         $this->authorize('viewAny', Guard::class);
 
-        $perPage = request('per_page', 20);
+        $perPage = max(5, min((int) request('per_page', 20), 100));
         $view = request('view') === 'inactive' ? 'inactive' : 'active';
         $activeStatuses = Guard::ACTIVE_STATUSES;
         $inactiveStatuses = Guard::INACTIVE_STATUSES;
         $viewStatuses = $view === 'inactive' ? $inactiveStatuses : $activeStatuses;
+        $profileStatus = in_array(request('profile_status'), ['complete', 'incomplete'], true)
+            ? request('profile_status')
+            : null;
         
         // Base unfiltered query — used for stat cards (system-wide totals)
-        $baseQuery = Guard::with(['supervisor', 'assignments.site'])
+        $baseQuery = Guard::with(['supervisor', 'zone', 'grade', 'assignments.site.client'])
             ->where('employee_role', 'guard');
         
         // Build filtered query — used for paginated results and context line
@@ -77,11 +80,25 @@ class GuardController extends Controller
             })
             ->when(request('status'), function($q, $status) {
                 $q->where('status', $status);
-            });
+            })
+            ->when(request('guard_type'), fn ($q, $type) => $q->where('guard_type', $type))
+            ->profileStatus($profileStatus)
+            ->when(request('zone_id'), fn ($q, $zoneId) => $q->where('zone_id', (int) $zoneId))
+            ->when(request('supervisor_id'), function ($q, $supervisorId) {
+                if ($supervisorId === 'unassigned') {
+                    $q->whereNull('supervisor_id');
+                } else {
+                    $q->where('supervisor_id', (int) $supervisorId);
+                }
+            })
+            ->when(request('on_duty'), fn ($q) => $q->onDuty());
 
         // Paginate guards
+        $sort = request('sort', 'name');
+        $sort = in_array($sort, ['name', 'employee_id', 'status', 'supervisor_id'], true) ? $sort : 'name';
+        $direction = strtolower((string) request('dir', 'asc')) === 'desc' ? 'desc' : 'asc';
         $guards = (clone $guardQuery)
-            ->orderBy('name')
+            ->orderBy($sort, $direction)
             ->paginate($perPage)
             ->withQueryString();
 
@@ -120,8 +137,16 @@ class GuardController extends Controller
                 'phone' => $g->phone,
                 'email' => $g->email,
                 'status' => $g->status,
+                'guard_type' => $g->guard_type,
                 'supervisor' => $g->supervisor ? ['id' => $g->supervisor->id, 'name' => $g->supervisor->name] : null,
                 'site' => $currentAssignment && $currentAssignment->site ? ['id' => $currentAssignment->site->id, 'name' => $currentAssignment->site->name] : null,
+                'active_assignment' => $currentAssignment && $currentAssignment->site ? [
+                    'site_id' => $currentAssignment->site->id,
+                    'site_name' => $currentAssignment->site->name,
+                    'client_name' => $currentAssignment->site->client?->name,
+                ] : null,
+                'zone' => $g->zone ? ['id' => $g->zone->id, 'name' => $g->zone->name] : null,
+                'grade' => $g->grade ? ['id' => $g->grade->id, 'code' => $g->grade->code, 'name' => $g->grade->name] : null,
                 'is_profile_complete' => (bool) $g->is_profile_complete,
                 'is_on_duty' => (bool) $currentAssignment,
                 'attendance_rate' => $attendanceRate,
@@ -162,20 +187,44 @@ class GuardController extends Controller
         // ---- CONTEXT LINE: filtered count matching the search results ----
         $filteredGuardCount = (clone $guardQuery)->count();
 
-        return Inertia::render('Admin/Guards/Index', [
+        return Inertia::render('Guards/Index', [
             'guards' => $guards,
-            'filters' => array_merge(request()->only(['search', 'status', 'per_page']), ['view' => $view]),
+            'mode' => 'admin',
+            'filters' => array_merge(
+                request()->only(['search', 'status', 'profile_status', 'guard_type', 'zone_id', 'supervisor_id', 'on_duty', 'sort', 'dir', 'per_page']),
+                ['view' => $view],
+            ),
             'stats' => [
-                'total_guards' => $totalGuards,
-                'active_guards' => $activeGuards,
-                'inactive_guards' => $inactiveGuards,
-                'on_duty_today' => $onDutyToday,
-                'average_attendance' => $avgAttendance,
-                'average_performance' => $avgPerformance,
-                'total_incidents' => 0,
-                'filtered_total' => $filteredGuardCount,
-                'unfiltered_total' => $viewGuardCount,
+                'total' => $totalGuards,
+                'active' => $activeGuards,
+                'inactive' => $inactiveGuards,
+                'on_duty' => $onDutyToday,
+                'off_duty' => max(0, $totalGuards - $onDutyToday),
             ],
+            'sites' => ClientSite::query()
+                ->where('status', 'active')
+                ->with('client:id,name')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (ClientSite $site) => [
+                    'id' => $site->id,
+                    'name' => $site->name,
+                    'client_name' => $site->client?->name ?? 'Unknown',
+                    'full_name' => ($site->client?->name ?? 'Unknown').' - '.$site->name,
+                ]),
+            'zones' => Zone::orderBy('name')->get(['id', 'name']),
+            'grades' => GuardGrade::orderBy('name')->get(['id', 'code', 'name']),
+            'clients' => Client::orderBy('name')->get(['id', 'name']),
+            'supervisors' => User::query()
+                ->whereHas('roles', fn ($query) => $query->whereIn('name', ['supervisor', 'sergeant']))
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'payrollGroups' => PayrollGroups::definitions(),
+            'canManagePayrollGroup' => request()->user()->can('hr.employees.manage')
+                || request()->user()->hasRole('super_admin'),
+            'activeScan' => null,
+            'requireSiteScan' => false,
         ]);
     }
 

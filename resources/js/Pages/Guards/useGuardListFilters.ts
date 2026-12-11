@@ -26,6 +26,7 @@ const DEFAULT_PER_PAGE = 20;
 export interface GuardListFilterDraft {
   search: string;
   status: string;
+  profileStatus: string;
   guardType: string;
   sort: GuardSortField;
   dir: SortDirection;
@@ -37,6 +38,7 @@ export interface GuardListFilterApi extends GuardListFilterDraft {
   clientId: string;
   supervisorId: string;
   gradeId: string;
+  setProfileStatus: (value: string) => void;
   setSearch: (value: string) => void;
   setStatus: (value: string) => void;
   setGuardType: (value: string) => void;
@@ -65,6 +67,7 @@ export default function useGuardListFilters(initial: Partial<GuardListFilters>, 
   // passing such a value through would return an empty list.
   const [search, setSearch] = useState(filters.search ?? '');
   const [status, setStatus] = useState(normaliseFilterValue(filters.status, GUARD_PROFILE_STATUSES));
+  const [profileStatus, setProfileStatus] = useState<string>(filters.profile_status ?? '');
   const [guardType, setGuardType] = useState(normaliseFilterValue(filters.guard_type, GUARD_TYPE_OPTIONS));
   const [sort, setSortField] = useState<GuardSortField>(filters.sort ?? 'name');
   const [dir, setDir] = useState<SortDirection>(filters.dir ?? 'asc');
@@ -82,6 +85,7 @@ export default function useGuardListFilters(initial: Partial<GuardListFilters>, 
       toGuardQuery({
         search,
         status,
+        profile_status: profileStatus,
         guard_type: guardType,
         on_duty: onDuty,
         sort,
@@ -93,12 +97,13 @@ export default function useGuardListFilters(initial: Partial<GuardListFilters>, 
         grade_id: gradeId,
         view: filters.view,
       }),
-    [search, status, guardType, onDuty, sort, dir, perPage, zoneId, clientId, supervisorId, gradeId, filters.view],
+    [search, status, profileStatus, guardType, onDuty, sort, dir, perPage, zoneId, clientId, supervisorId, gradeId, filters.view],
   );
 
   const hasFilters =
     search.trim() !== '' ||
     status !== '' ||
+    profileStatus !== '' ||
     guardType !== '' ||
     onDuty ||
     zoneId !== '' ||
@@ -131,6 +136,7 @@ export default function useGuardListFilters(initial: Partial<GuardListFilters>, 
   const reset = useCallback(() => {
     setSearch('');
     setStatus('');
+    setProfileStatus('');
     setGuardType('');
     setSortField('name');
     setDir('asc');
@@ -144,6 +150,7 @@ export default function useGuardListFilters(initial: Partial<GuardListFilters>, 
   return {
     search,
     status,
+    profileStatus,
     guardType,
     sort,
     dir,
@@ -154,6 +161,7 @@ export default function useGuardListFilters(initial: Partial<GuardListFilters>, 
     gradeId,
     setSearch,
     setStatus,
+    setProfileStatus,
     setGuardType,
     setSort,
     setOnDuty,

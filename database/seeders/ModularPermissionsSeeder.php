@@ -38,6 +38,7 @@ class ModularPermissionsSeeder extends Seeder
                 'hr.employees.create', 
                 'hr.employees.edit',
                 'hr.employees.delete',
+                'hr.employees.manage',
                 'hr.payroll.view',
                 'hr.payroll.process',
                 'hr.leaves.view',
@@ -145,9 +146,20 @@ class ModularPermissionsSeeder extends Seeder
 
         // Create department-specific roles
         $this->createDepartmentRoles($departments);
+        $this->grantHrManagementToLegacyRoles();
         
         // Create system-wide roles
         $this->createSystemRoles();
+    }
+
+    private function grantHrManagementToLegacyRoles(): void
+    {
+        foreach (['hr', 'human_resources', 'hr_manager'] as $roleName) {
+            $role = Role::query()->where('name', $roleName)->first();
+            if ($role) {
+                $role->givePermissionTo('hr.employees.manage');
+            }
+        }
     }
 
     private function createDepartmentRoles(array $departments): void

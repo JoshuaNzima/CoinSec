@@ -37,6 +37,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'hr.employees.create',
             'hr.employees.edit',
             'hr.employees.delete',
+            'hr.employees.manage',
             'hr.leaves.view',
             'hr.leaves.approve',
             'hr.archived.view',

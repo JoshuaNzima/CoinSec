@@ -13,11 +13,18 @@ class InvoiceLineItem extends Model
         'quantity',
         'unit_price',
         'line_total',
+        'tax_category',
+        'price_includes_vat',
+        'tax_rate',
+        'tax_amount',
     ];
 
     protected $casts = [
         'unit_price' => 'decimal:2',
         'line_total' => 'decimal:2',
+        'tax_rate' => 'decimal:2',
+        'tax_amount' => 'decimal:2',
+        'price_includes_vat' => 'boolean',
     ];
 
     /**

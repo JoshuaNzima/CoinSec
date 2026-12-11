@@ -17,6 +17,8 @@ interface Run {
   period_start: string;
   period_end: string;
   status: string;
+  approval_status?: string | null;
+  payment_status?: string;
   payroll_group_label?: string;
   gross_total: string;
   deductions_total: string;
@@ -50,6 +52,7 @@ const statusClass: Record<string, string> = {
 };
 
 const formatStatus = (status: string) => status.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+const approvalStatus = (run: Run) => run.approval_status ?? run.status;
 
 export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups, filters }: Props) {
   const [search, setSearch] = useState(filters.search);
@@ -208,10 +211,15 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
                         </div>
                       </div>
                       <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusClass[run.status] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'}`}
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusClass[approvalStatus(run)] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'}`}
                       >
-                        {formatStatus(run.status)}
+                        {formatStatus(approvalStatus(run))}
                       </span>
+                      {run.payment_status && run.approval_status === 'approved' && (
+                        <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                          Payment: {formatStatus(run.payment_status)}
+                        </div>
+                      )}
                     </div>
                     <div className="grid grid-cols-2 gap-3 border-t border-gray-200 pt-3 text-sm dark:border-gray-800">
                       <div>
@@ -282,10 +290,15 @@ export default function PayrollIndex({ runs, canManagePayProfiles, payrollGroups
                       </td>
                       <td className="px-5 py-4 text-sm">
                         <span
-                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusClass[run.status] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'}`}
+                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusClass[approvalStatus(run)] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'}`}
                         >
-                          {formatStatus(run.status)}
+                          {formatStatus(approvalStatus(run))}
                         </span>
+                        {run.payment_status && run.approval_status === 'approved' && (
+                          <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            Payment: {formatStatus(run.payment_status)}
+                          </div>
+                        )}
                       </td>
                       <td className="px-5 py-4 text-right text-sm text-gray-700 dark:text-gray-300">
                         {run.entries_count}

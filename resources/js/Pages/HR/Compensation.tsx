@@ -9,6 +9,7 @@ import type { PageProps } from '@/types';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
 import HRPageHeader from '@/Components/HR/HRPageHeader';
+import { formatCurrencyMWK } from '@/Components/format';
 
 
 interface SalaryBand {
@@ -48,6 +49,7 @@ interface CompensationPageProps extends PageProps {
     prev_page_url: string | null;
     next_page_url: string | null;
   };
+  availableBands: Pick<SalaryBand, 'id' | 'code' | 'title' | 'min_amount' | 'mid_amount' | 'max_amount'>[];
   changes: {
     data: CompensationChange[];
     current_page: number;
@@ -82,7 +84,6 @@ interface CompensationFilters {
 }
 
 interface SalaryBandFormData {
-  code: string;
   title: string;
   min_amount: string;
   mid_amount: string;
@@ -101,8 +102,28 @@ interface CompensationChangeFormData {
   reason: string;
 }
 
+function formatCompensationAmount(amount: string | number | null, currency: string): string {
+  if (amount === null) return '-';
+  if (currency === 'MWK') return formatCurrencyMWK(amount);
+
+  return `${currency} ${Number(amount).toLocaleString('en-MW', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function formatCompensationDate(date: string | null): string {
+  if (!date) return '-';
+
+  return new Intl.DateTimeFormat('en-MW', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(`${date}T00:00:00`));
+}
+
 export default function HRCompensation() {
-  const { auth, bands, changes, guards, filters, payrollGroups, promotionRoles, canManagePayroll } =
+  const { auth, bands, availableBands, changes, guards, filters, payrollGroups, promotionRoles, canManagePayroll } =
     usePage<CompensationPageProps>().props;
   const [openBand, setOpenBand] = React.useState(false);
   const [editingBand, setEditingBand] = React.useState<SalaryBand | null>(null);
@@ -173,6 +194,11 @@ export default function HRCompensation() {
         <p className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
           HR owns payroll group rates, employee salary overrides, and guard position hierarchies. Higher hierarchy
           levels represent more senior positions; separate hierarchy names allow parallel career tracks.
+        </p>
+        <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          Approving a band change records the decision but does not automatically change payroll. After approval, open
+          Manage employee salaries and manually set the guard&apos;s individual monthly salary within the selected
+          band&apos;s range. This affects future payroll runs only.
         </p>
         <Card className="p-6 dark:bg-gray-800 dark:border-gray-700">
           <div className="mb-5">
@@ -425,6 +451,12 @@ export default function HRCompensation() {
           {/* Salary Bands Column */}
           <Card className="lg:col-span-2 p-4 dark:bg-gray-800 dark:border-gray-700">
             <div className="text-sm text-gray-500 dark:text-gray-400 mb-3">Salary Bands</div>
+            {bands.data.some((band) => band.currency !== 'MWK') && (
+              <p className="mb-3 rounded-md bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                Legacy bands in other currencies remain visible but cannot be edited here. Their amounts are not
+                automatically converted.
+              </p>
+            )}
             <div className="divide-y divide-gray-200 dark:divide-gray-800">
               {(!bands || (bands.data || []).length === 0) && (
                 <div className="text-sm text-gray-500 dark:text-gray-400 py-6">No bands found.</div>
@@ -437,7 +469,9 @@ export default function HRCompensation() {
                         {b.title} <span className="text-xs text-gray-500 dark:text-gray-400">({b.code})</span>
                       </div>
                       <div className="text-xs text-gray-600 dark:text-gray-400">
-                        {b.currency} {b.min_amount} – {b.mid_amount} – {b.max_amount}
+                        {formatCompensationAmount(b.min_amount, b.currency)} –{' '}
+                        {formatCompensationAmount(b.mid_amount, b.currency)} –{' '}
+                        {formatCompensationAmount(b.max_amount, b.currency)}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -446,15 +480,17 @@ export default function HRCompensation() {
                       >
                         {b.active ? 'Active' : 'Inactive'}
                       </span>
-                      <button
-                        onClick={() => {
-                          setEditingBand(b);
-                          setOpenBand(true);
-                        }}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 text-xs"
-                      >
-                        <IconMapper name="Pencil" className="w-3 h-3" /> Edit
-                      </button>
+                      {b.currency === 'MWK' && (
+                        <button
+                          onClick={() => {
+                            setEditingBand(b);
+                            setOpenBand(true);
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 text-xs"
+                        >
+                          <IconMapper name="Pencil" className="w-3 h-3" /> Edit
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -526,8 +562,8 @@ export default function HRCompensation() {
                       <div className="text-xs text-gray-600 dark:text-gray-400">
                         {c.change_type === 'band_change'
                           ? `Band → ${c.band?.title || c.band?.code || '-'}`
-                          : `Adj → ${c.currency} ${c.amount || '-'}`}{' '}
-                        · Effective: {c.effective_date || '-'}
+                          : `Adj → ${formatCompensationAmount(c.amount, c.currency)}`}{' '}
+                        · Effective: {formatCompensationDate(c.effective_date)}
                       </div>
                       {c.reason && <div className="text-xs text-gray-700 dark:text-gray-300 mt-1">{c.reason}</div>}
                     </div>
@@ -601,7 +637,12 @@ export default function HRCompensation() {
         </div>
 
         <BandModal open={openBand} onClose={() => setOpenBand(false)} band={editingBand} />
-        <RequestChangeModal open={openRequest} onClose={() => setOpenRequest(false)} guards={guards} />
+        <RequestChangeModal
+          open={openRequest}
+          onClose={() => setOpenRequest(false)}
+          guards={guards}
+          bands={availableBands}
+        />
       </div>
     
       </PageContainer>
@@ -612,23 +653,21 @@ export default function HRCompensation() {
 function BandModal({ open, onClose, band }: { open: boolean; onClose: () => void; band: SalaryBand | null }) {
   const isEdit = !!band;
   const form = useForm<SalaryBandFormData>({
-    code: band?.code || '',
     title: band?.title || '',
     min_amount: band?.min_amount || '',
     mid_amount: band?.mid_amount || '',
     max_amount: band?.max_amount || '',
-    currency: band?.currency || 'USD',
+    currency: 'MWK',
     active: band?.active ?? true,
   });
   const setFormData = form.setData;
   React.useEffect(() => {
     setFormData({
-      code: band?.code || '',
       title: band?.title || '',
       min_amount: band?.min_amount || '',
       mid_amount: band?.mid_amount || '',
       max_amount: band?.max_amount || '',
-      currency: band?.currency || 'USD',
+      currency: 'MWK',
       active: band?.active ?? true,
     });
   }, [band, setFormData]);
@@ -661,10 +700,15 @@ function BandModal({ open, onClose, band }: { open: boolean; onClose: () => void
             <div>
               <label className="block text-sm font-medium">Code</label>
               <input
-                className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
-                value={form.data.code}
-                onChange={(e) => form.setData('code', e.target.value)}
+                readOnly
+                className="w-full border rounded-md bg-gray-100 p-2 text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                value={band?.code ?? 'Generated automatically when saved'}
               />
+              {!isEdit && (
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  A unique band code is assigned when this band is created.
+                </p>
+              )}
             </div>
             <div>
               <label className="block text-sm font-medium">Title</label>
@@ -675,7 +719,7 @@ function BandModal({ open, onClose, band }: { open: boolean; onClose: () => void
               />
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-sm font-medium">Min</label>
               <input
@@ -706,15 +750,8 @@ function BandModal({ open, onClose, band }: { open: boolean; onClose: () => void
                 onChange={(e) => form.setData('max_amount', e.target.value)}
               />
             </div>
-            <div>
-              <label className="block text-sm font-medium">Currency</label>
-              <input
-                className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
-                value={form.data.currency}
-                onChange={(e) => form.setData('currency', e.target.value)}
-              />
-            </div>
           </div>
+          <p className="text-sm text-gray-600 dark:text-gray-400">All salary bands are recorded in MWK.</p>
           <div className="flex items-center gap-2">
             <label className="inline-flex items-center gap-2 text-sm">
               <input
@@ -752,16 +789,18 @@ function RequestChangeModal({
   open,
   onClose,
   guards,
+  bands,
 }: {
   open: boolean;
   onClose: () => void;
   guards: CompensationGuard[];
+  bands: CompensationPageProps['availableBands'];
 }) {
   const form = useForm<CompensationChangeFormData>({
     guard_id: '',
     hr_salary_band_id: '',
     amount: '',
-    currency: 'USD',
+    currency: 'MWK',
     change_type: 'adjustment',
     effective_date: '',
     reason: '',
@@ -808,7 +847,12 @@ function RequestChangeModal({
                 className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
                 value={form.data.change_type}
                 onChange={(e) =>
-                  form.setData('change_type', e.target.value as CompensationChangeFormData['change_type'])
+                  form.setData({
+                    ...form.data,
+                    change_type: e.target.value as CompensationChangeFormData['change_type'],
+                    hr_salary_band_id: '',
+                    amount: '',
+                  })
                 }
               >
                 <option value="adjustment">Adjustment</option>
@@ -816,34 +860,47 @@ function RequestChangeModal({
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium">Band (if band change)</label>
-              <input
-                placeholder="Band ID (optional)"
-                className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
-                value={form.data.hr_salary_band_id}
-                onChange={(e) => form.setData('hr_salary_band_id', e.target.value)}
-              />
+              {form.data.change_type === 'band_change' && (
+                <>
+                  <label className="block text-sm font-medium">Salary band</label>
+                  <select
+                    className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
+                    value={form.data.hr_salary_band_id}
+                    onChange={(e) => form.setData('hr_salary_band_id', e.target.value)}
+                    disabled={bands.length === 0}
+                  >
+                    <option value="">Select an active MWK band…</option>
+                    {bands.map((band) => (
+                      <option key={band.id} value={band.id}>
+                        {band.title} ({band.code}) — {formatCurrencyMWK(band.min_amount)} –{' '}
+                        {formatCurrencyMWK(band.max_amount)}
+                      </option>
+                    ))}
+                  </select>
+                  {form.errors.hr_salary_band_id && (
+                    <p className="text-xs text-red-600 mt-1">{form.errors.hr_salary_band_id}</p>
+                  )}
+                  {bands.length === 0 && (
+                    <p className="text-xs text-gray-500 mt-1">Create an active MWK salary band first.</p>
+                  )}
+                </>
+              )}
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-sm font-medium">Amount</label>
-              <input
-                type="number"
-                step="0.01"
-                className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
-                value={form.data.amount}
-                onChange={(e) => form.setData('amount', e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium">Currency</label>
-              <input
-                className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
-                value={form.data.currency}
-                onChange={(e) => form.setData('currency', e.target.value)}
-              />
-            </div>
+            {form.data.change_type === 'adjustment' && (
+              <div>
+                <label className="block text-sm font-medium">Adjustment amount (MWK)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
+                  value={form.data.amount}
+                  onChange={(e) => form.setData('amount', e.target.value)}
+                />
+              </div>
+            )}
+            <div className="self-end pb-2 text-sm text-gray-600 dark:text-gray-400">Currency: MWK</div>
             <div>
               <label className="block text-sm font-medium">Effective Date</label>
               <input

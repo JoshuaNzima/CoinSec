@@ -33,6 +33,15 @@ export function getHrSections(ctx: LayoutContext): NavSection[] {
           href: safeRoute('hr.compensation.index'),
           icon: <IconMapper name="DollarSign" size={20} />,
         },
+        ...(ctx.roles.some((role) => ['hr', 'hr_manager', 'human_resources'].includes(role))
+          ? [
+              {
+                name: 'Payroll Approvals',
+                href: safeRoute('hr.payroll.approvals.index'),
+                icon: <IconMapper name="FileCheck2" size={20} />,
+              } satisfies NavItem,
+            ]
+          : []),
         {
           name: 'Checklists',
           href: safeRoute('hr.checklists.index'),

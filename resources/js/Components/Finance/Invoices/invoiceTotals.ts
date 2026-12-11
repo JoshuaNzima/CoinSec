@@ -14,16 +14,48 @@ export interface InvoiceTotals {
  */
 export function computeInvoiceTotals(
   items: InvoiceLineItemInput[],
-  taxPercentage: number | string,
+  standardVatRate: number | string,
   discountAmount: number | string,
 ): InvoiceTotals {
-  const subtotal = items.reduce((sum, item) => sum + (Number(item.quantity) || 0) * (Number(item.unit_price) || 0), 0);
-  const taxAmount = subtotal * ((Number(taxPercentage) || 0) / 100);
-  const total = subtotal + taxAmount - (Number(discountAmount) || 0);
+  const enteredLineTotals = items.map((item) =>
+    Math.round((Number(item.quantity) || 0) * (Number(item.unit_price) || 0) * 100) / 100,
+  );
+  const rate = Number(standardVatRate) || 0;
+  const taxableLineTotals = items.map((item, index) => {
+    const lineCents = Math.round(enteredLineTotals[index] * 100);
+    if ((item.tax_category ?? 'standard') !== 'standard' || !item.price_includes_vat || rate <= 0) {
+      return lineCents;
+    }
+
+    const includedTaxCents = Math.round((lineCents * rate) / (100 + rate));
+    return lineCents - includedTaxCents;
+  });
+  const subtotalCents = taxableLineTotals.reduce((sum, amount) => sum + amount, 0);
+  const subtotal = subtotalCents / 100;
+  const discount = Math.round((Number(discountAmount) || 0) * 100) / 100;
+  const discountCents = Math.round(discount * 100);
+  let cumulativeLineCents = 0;
+  let allocatedDiscountCents = 0;
+  const taxAmount = items.reduce((sum, item, index) => {
+    const lineCents = taxableLineTotals[index];
+    cumulativeLineCents += lineCents;
+    const discountShareCents =
+      index === items.length - 1
+        ? discountCents - allocatedDiscountCents
+        : subtotalCents > 0
+          ? Math.floor((discountCents * cumulativeLineCents) / subtotalCents) - allocatedDiscountCents
+          : 0;
+    allocatedDiscountCents += discountShareCents;
+    const lineRate = (item.tax_category ?? 'standard') === 'standard' ? rate : 0;
+    const taxableAmount = Math.max(0, lineCents - discountShareCents) / 100;
+    return sum + Math.round(taxableAmount * (lineRate / 100) * 100) / 100;
+  }, 0);
+  const roundedTaxAmount = Math.round(taxAmount * 100) / 100;
+  const total = Math.round((subtotal + roundedTaxAmount - discount) * 100) / 100;
 
   return {
     subtotal,
-    tax_amount: taxAmount,
+    tax_amount: roundedTaxAmount,
     total_amount: total,
   };
 }
@@ -35,5 +67,5 @@ export function lineTotal(item: InvoiceLineItemInput): number {
 
 /** Create an empty line item row. */
 export function emptyLineItem(): InvoiceLineItemInput {
-  return { description: '', quantity: 1, unit_price: 0 };
+  return { description: '', quantity: 1, unit_price: 0, tax_category: 'standard', price_includes_vat: false };
 }

@@ -50,6 +50,7 @@ Route::middleware(['auth', 'role_or_permission:operations_officer|operations_man
 
     // Guard Management (view only for operations)
     Route::get('/guards', [\App\Http\Controllers\Operations\GuardController::class, 'index'])->name('guards.index');
+    Route::get('/guards/{guard}/json', [\App\Http\Controllers\Operations\GuardController::class, 'showJson'])->whereNumber('guard')->name('guards.json');
     Route::get('/guards/{guard}', [\App\Http\Controllers\Operations\GuardController::class, 'show'])->name('guards.show');
 
     // Site Coverage

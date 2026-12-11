@@ -58,7 +58,7 @@ export default function EditPayrollEntryModal({
   error,
   isSaving = false,
 }: Props) {
-  const [daysWorked, setDaysWorked] = useState(String(Math.floor(entry.days_worked ?? 0)));
+  const [daysWorked, setDaysWorked] = useState(String(entry.days_worked ?? 0));
   const [holidayDays, setHolidayDays] = useState(String(Math.floor(entry.holiday_days ?? 0)));
   const [overtimeDays, setOvertimeDays] = useState(String(Math.floor(entry.overtime_days ?? 0)));
   const [absentDays, setAbsentDays] = useState(String(Math.floor(entry.absent_days ?? 0)));
@@ -196,7 +196,7 @@ export default function EditPayrollEntryModal({
                   <input
                     type="number"
                     min="0"
-                    step="1"
+                    step="0.01"
                     value={daysWorked}
                     onChange={(e) => setDaysWorked(e.target.value)}
                     className="w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-coin-500"

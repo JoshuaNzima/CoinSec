@@ -47,7 +47,7 @@ class VisitorController extends Controller
 
     private function getRole($user): string
     {
-        $roles = $user->roles->pluck('name')->toArray();
+        $roles = $user->getRoleNames()->all();
 
         foreach (['executive_assistant', 'personal_assistant', 'receptionist', 'super_admin', 'admin'] as $r) {
             if (in_array($r, $roles)) {

@@ -14,7 +14,7 @@ import { safeRoute } from '@/utils/route';
 import { guardActionRoutes } from '@/Pages/Guards/guardActionRoutes';
 import { guardStatusAction, type GuardStatusAction } from '@/Pages/Guards/guardStatusActions';
 import type { GuardRow, GuardsMode } from '@/types/guards';
-import { showConfirm } from '@/Components/ui/dialog-service';
+import { showAlert, showConfirm } from '@/Components/ui/dialog-service';
 
 
 export type { GuardStatusAction };
@@ -23,6 +23,7 @@ export type { GuardStatusAction };
 export interface GuardManageActions {
   setStatus(guard: GuardRow, action: GuardStatusAction, reason: string, onDone?: () => void): void;
   assignSupervisor(guardIds: number[], assigneeId: number, onDone?: () => void): void;
+  unassignSupervisor(guardIds: number[], onDone?: () => void): void;
   deleteGuard(guard: GuardRow, onDone?: () => void): void;
 }
 
@@ -58,6 +59,20 @@ export function guardManageActions(mode: GuardsMode): GuardManageActions {
       router.post(safeRoute(routes.assignSupervisor), body, {
         preserveScroll: true,
         onSuccess: () => onDone?.(),
+      });
+    },
+
+    unassignSupervisor: async (guardIds, onDone) => {
+      if (routes.unassignSupervisor === null) return;
+      if (!await showConfirm('Unassign the supervisor from the selected guard(s)?')) return;
+
+      router.post(safeRoute(routes.unassignSupervisor), { guard_ids: guardIds }, {
+        preserveScroll: true,
+        onSuccess: () => onDone?.(),
+        onError: (errors) => {
+          const message = Object.values(errors).find((error) => typeof error === 'string');
+          void showAlert(typeof message === 'string' ? message : 'Could not unassign the supervisor.');
+        },
       });
     },
 

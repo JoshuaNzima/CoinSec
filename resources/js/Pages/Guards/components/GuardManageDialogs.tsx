@@ -48,6 +48,7 @@ export default function GuardManageDialogs({
   onClose: () => void;
 }) {
   const isAdmin = mode === 'admin';
+  const isControlRoom = mode === 'control-room';
   const formOpen = request?.kind === 'add' || request?.kind === 'edit';
 
   return (
@@ -72,7 +73,7 @@ export default function GuardManageDialogs({
       <GuardDetailsDialog
         guard={request?.kind === 'view' ? request.guard : null}
         routes={routes}
-        scope={isAdmin ? 'admin' : 'control-room'}
+        scope={isAdmin ? 'admin' : isControlRoom ? 'control-room' : 'hr'}
         onEdit={handlers.requestEdit}
         onAssignSite={handlers.requestAssignSite}
         onClose={onClose}
@@ -82,10 +83,8 @@ export default function GuardManageDialogs({
         open={request?.kind === 'assign-site'}
         guardId={request?.kind === 'assign-site' ? request.guard.id : null}
         zones={options.zones}
-        scope={isAdmin ? 'admin' : 'control-room'}
-        currentAssignment={
-          request?.kind === 'assign-site' ? request.guard.current_assignment : null
-        }
+        scope={isAdmin ? 'admin' : mode === 'zone' ? 'zone' : 'control-room'}
+        currentAssignment={request?.kind === 'assign-site' ? request.guard.active_assignment : null}
         onClose={onClose}
         onSuccess={() => {
           handlers.assignSiteChanged();
@@ -104,6 +103,14 @@ export default function GuardManageDialogs({
           handlers.assignSupervisor(request.guards, assigneeId);
           onClose();
         }}
+        onUnassign={
+          options.canUnassignSupervisor && request?.kind === 'assign-supervisor'
+            ? () => {
+                handlers.unassignSupervisor(request.guards);
+                onClose();
+              }
+            : undefined
+        }
         onCancel={onClose}
       />
 

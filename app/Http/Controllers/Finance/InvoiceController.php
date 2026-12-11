@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\Guards\Client as GuardClient;
 use App\Models\Service;
 use App\Http\Controllers\Controller;
+use App\Services\Finance\MalawiInvoiceTaxCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -79,16 +81,7 @@ class InvoiceController extends Controller
         $clients = GuardClient::select('id', 'name', 'contact_person', 'phone', 'email', 'monthly_rate')
             ->orderBy('name')
             ->get();
-        $invoiceDefaults = Setting::getValue('finance.invoice.defaults', [
-            'default_tax_percentage' => 0,
-            'payment_terms_days' => 30,
-        ]);
-        if (!is_array($invoiceDefaults)) {
-            $invoiceDefaults = [
-                'default_tax_percentage' => 0,
-                'payment_terms_days' => 30,
-            ];
-        }
+        $invoiceDefaults = $this->invoiceDefaults();
 
         return Inertia::render('Finance/Invoices/Index', [
             'invoices' => $invoices,
@@ -108,24 +101,6 @@ class InvoiceController extends Controller
     }
 
     /**
-     * Show the form for creating a new invoice
-     */
-    public function create(): InertiaResponse
-    {
-        $clients = GuardClient::select('id', 'name', 'contact_person', 'phone', 'email', 'monthly_rate')
-            ->orderBy('name')
-            ->get();
-
-        return Inertia::render('Finance/Invoices/Create', [
-            'clients' => $clients,
-            'defaultBilling' => [
-                'year' => now()->year,
-                'month' => now()->month,
-            ],
-        ]);
-    }
-
-    /**
      * Store a newly created invoice
      */
     public function store(Request $request): RedirectResponse
@@ -137,26 +112,32 @@ class InvoiceController extends Controller
             'client_email' => 'nullable|email',
             'billing_year' => 'nullable|integer|min:2000|max:2100',
             'billing_month' => 'nullable|integer|min:1|max:12',
-            'subtotal' => 'required|numeric|min:0',
-            'tax_percentage' => 'numeric|min:0|max:100',
-            'tax_amount' => 'numeric|min:0',
-            'discount_amount' => 'numeric|min:0',
-            'total_amount' => 'required|numeric|min:0.01',
+            'discount_amount' => 'required|numeric|min:0',
             'invoice_date' => 'required|date',
             'due_date' => 'required|date|after_or_equal:invoice_date',
             'description' => 'nullable|string',
             'notes' => 'nullable|string',
-            'line_items' => 'required|array|min:1',
+            'line_items' => ['required', 'array', 'min:1'],
+            'line_items.*.description' => ['required', 'string', 'max:255'],
+            'line_items.*.quantity' => ['required', 'integer', 'min:1'],
+            'line_items.*.unit_price' => ['required', 'numeric', 'min:0'],
+            'line_items.*.tax_category' => ['nullable', 'in:standard,zero_rated,exempt'],
+            'line_items.*.price_includes_vat' => ['nullable', 'boolean'],
         ]);
+        $calculated = $this->calculateInvoiceAmounts($validated);
 
         $issueDate = Carbon::parse($validated['invoice_date']);
         $billingYear = $validated['billing_year'] ?? $issueDate->year;
         $billingMonth = $validated['billing_month'] ?? $issueDate->month;
 
-        $invoice = DB::transaction(function () use ($validated, $billingYear, $billingMonth, $request) {
+        $invoice = DB::transaction(function () use ($validated, $calculated, $billingYear, $billingMonth) {
             $invoiceNumber = $validated['invoice_number'] ?? $this->generateInvoiceNumber();
+            $invoiceData = $validated;
+            unset($invoiceData['line_items']);
+            $amounts = $calculated;
+            unset($amounts['line_items']);
 
-            $invoice = Invoice::create(array_merge($validated, [
+            $invoice = Invoice::create(array_merge($invoiceData, $amounts, [
                 'invoice_number' => $invoiceNumber,
                 'user_id' => Auth::id(),
                 'status' => 'draft',
@@ -164,20 +145,9 @@ class InvoiceController extends Controller
                 'billing_month' => $billingMonth,
             ]));
 
-            if ($request->has('line_items')) {
-                foreach ($request->line_items as $item) {
-                    if (! isset($item['description']) || $item['description'] === '') {
-                        continue;
-                    }
-                    $qty = (float) ($item['quantity'] ?? 1);
-                    $price = (float) ($item['unit_price'] ?? 0);
-                    $invoice->lineItems()->create([
-                        'description' => strip_tags((string) $item['description']),
-                        'quantity' => $qty,
-                        'unit_price' => $price,
-                        'line_total' => $qty * $price,
-                    ]);
-                }
+            foreach ($calculated['line_items'] as $item) {
+                $item['description'] = strip_tags((string) $item['description']);
+                $invoice->lineItems()->create($item);
             }
 
             return $invoice;
@@ -267,6 +237,7 @@ class InvoiceController extends Controller
         return Inertia::render('Finance/Invoices/Edit', [
             'invoice' => $data,
             'clients' => $clients,
+            'invoiceDefaults' => $this->invoiceDefaults(),
         ]);
     }
 
@@ -283,43 +254,42 @@ class InvoiceController extends Controller
             'client_email' => 'nullable|email',
             'billing_year' => 'nullable|integer|min:2000|max:2100',
             'billing_month' => 'nullable|integer|min:1|max:12',
-            'subtotal' => 'required|numeric|min:0',
-            'tax_percentage' => 'numeric|min:0|max:100',
-            'tax_amount' => 'numeric|min:0',
-            'discount_amount' => 'numeric|min:0',
-            'total_amount' => 'required|numeric|min:0.01',
+            'discount_amount' => 'required|numeric|min:0',
             'invoice_date' => 'required|date',
             'due_date' => 'required|date|after_or_equal:invoice_date',
             'description' => 'nullable|string',
             'notes' => 'nullable|string',
-            'line_items' => 'required|array|min:1',
+            'line_items' => ['required', 'array', 'min:1'],
+            'line_items.*.description' => ['required', 'string', 'max:255'],
+            'line_items.*.quantity' => ['required', 'integer', 'min:1'],
+            'line_items.*.unit_price' => ['required', 'numeric', 'min:0'],
+            'line_items.*.tax_category' => ['nullable', 'in:standard,zero_rated,exempt'],
+            'line_items.*.price_includes_vat' => ['nullable', 'boolean'],
         ]);
+        $calculated = $this->calculateInvoiceAmounts($validated);
 
         $issueDate = Carbon::parse($validated['invoice_date']);
         $billingYear = $validated['billing_year'] ?? $invoice->billing_year ?? $issueDate->year;
         $billingMonth = $validated['billing_month'] ?? $invoice->billing_month ?? $issueDate->month;
 
-        $invoice->update($validated + [
-            'invoice_date' => $validated['invoice_date'],
-            'due_date' => $validated['due_date'],
-            'billing_year' => $billingYear,
-            'billing_month' => $billingMonth,
-        ]);
+        DB::transaction(function () use ($invoice, $validated, $calculated, $billingYear, $billingMonth): void {
+            $invoiceData = $validated;
+            unset($invoiceData['line_items']);
+            $amounts = $calculated;
+            unset($amounts['line_items']);
+            $invoice->update(array_merge($invoiceData, $amounts, [
+                'invoice_date' => $validated['invoice_date'],
+                'due_date' => $validated['due_date'],
+                'billing_year' => $billingYear,
+                'billing_month' => $billingMonth,
+            ]));
 
-        // Update line items
-        $invoice->lineItems()->delete();
-        if ($request->has('line_items')) {
-            foreach ($request->line_items as $item) {
-                $qty = (float) $item['quantity'];
-                $price = (float) $item['unit_price'];
-                $invoice->lineItems()->create([
-                    'description' => strip_tags((string) $item['description']),
-                    'quantity' => $qty,
-                    'unit_price' => $price,
-                    'line_total' => $qty * $price,
-                ]);
+            $invoice->lineItems()->delete();
+            foreach ($calculated['line_items'] as $item) {
+                $item['description'] = strip_tags((string) $item['description']);
+                $invoice->lineItems()->create($item);
             }
-        }
+        });
 
         $this->logInvoiceAction($invoice, 'updated');
 
@@ -340,6 +310,45 @@ class InvoiceController extends Controller
 
         return redirect()->route('finance.invoices.index')
             ->withSuccess('Invoice deleted successfully.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array{subtotal: float, tax_amount: float, total_amount: float, tax_percentage: float, line_items: array<int, array<string, mixed>>}
+     */
+    private function calculateInvoiceAmounts(array $validated): array
+    {
+        $calculator = new MalawiInvoiceTaxCalculator;
+        $standardVatRate = (float) $this->invoiceDefaults()['default_tax_percentage'];
+        $calculated = $calculator->calculate(
+            $validated['line_items'],
+            (float) $validated['discount_amount'],
+            $standardVatRate,
+        );
+
+        if ((float) $validated['discount_amount'] > $calculated['subtotal']) {
+            throw ValidationException::withMessages([
+                'discount_amount' => 'The discount cannot exceed the invoice subtotal.',
+            ]);
+        }
+
+        return $calculated;
+    }
+
+    /**
+     * @return array{default_tax_percentage: float, payment_terms_days: int}
+     */
+    private function invoiceDefaults(): array
+    {
+        $defaults = Setting::getValue('finance.invoice.defaults', []);
+        $defaults = is_array($defaults) ? $defaults : [];
+
+        return [
+            'default_tax_percentage' => (float) ($defaults['default_tax_percentage'] ?? 0) > 0
+                ? (float) $defaults['default_tax_percentage']
+                : MalawiInvoiceTaxCalculator::STANDARD_VAT_RATE,
+            'payment_terms_days' => (int) ($defaults['payment_terms_days'] ?? 30),
+        ];
     }
 
     /**

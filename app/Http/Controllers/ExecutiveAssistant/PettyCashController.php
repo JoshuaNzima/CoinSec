@@ -385,7 +385,7 @@ class PettyCashController extends Controller
 
     private function getRole($user): string
     {
-        $roles = $user->roles->pluck('name')->toArray();
+        $roles = $user->getRoleNames()->all();
 
         foreach (['executive_assistant', 'super_admin', 'admin', 'personal_assistant', 'receptionist'] as $r) {
             if (in_array($r, $roles)) {

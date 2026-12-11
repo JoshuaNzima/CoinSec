@@ -248,6 +248,14 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
                     WhatsApp
                   </a>
                 </div>
+                <div>
+                  <a
+                    href="mailto:info@coinsecuritymw.com"
+                    className="text-sm text-coin-text hover:text-coin-accent transition-colors"
+                  >
+                    info@coinsecuritymw.com
+                  </a>
+                </div>
               </div>
             </div>
 

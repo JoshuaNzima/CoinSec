@@ -3,24 +3,31 @@
 namespace App\Http\Controllers\Finance;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PayrollPayslipMail;
 use App\Models\Guards\Attendance;
 use App\Models\Guards\ClientSite;
 use App\Models\Guards\Guard;
 use App\Models\Guards\GuardAssignment;
 use App\Models\PayProfile;
+use App\Models\PayrollApproval;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Finance\MalawiPayeCalculator;
 use App\Services\Finance\PayrollLocationAllocator;
+use App\Services\Finance\PayrollPayslipService;
 use App\Services\Finance\WorkbookPayrollCalculator;
 use App\Support\Finance\PayrollGroups;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -85,11 +92,50 @@ class PayrollRunController extends Controller
         ]);
     }
 
+    public function approvalQueue(Request $request)
+    {
+        abort_unless($this->isHrApprover() || $this->isFinalAdmin(), 403);
+        $approvalStatus = $this->isFinalAdmin() ? 'awaiting_admin' : 'awaiting_hr';
+
+        $runs = PayrollRun::query()
+            ->where('approval_status', $approvalStatus)
+            ->withCount('entries')
+            ->with('creator:id,name')
+            ->orderBy('period_start')
+            ->orderBy('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return Inertia::render('Finance/Payroll/ApprovalQueue', [
+            'runs' => $runs,
+            'approvalStatus' => $approvalStatus,
+            'routePrefix' => 'hr.payroll.approvals',
+        ]);
+    }
+
     public function create(Request $request)
     {
         $mode = $this->payrollMode($request);
         $payeeType = $mode === 'staff' ? 'user' : 'guard';
-        $payeeCounts = $this->profilesForPayroll(null, $payeeType)->countBy('payroll_group');
+        $payeeProfiles = $this->profilesForPayroll(null, $payeeType);
+        $payeeCounts = $payeeProfiles->countBy('payroll_group');
+        $payeeIds = $payeeProfiles->pluck('payee_id')->unique();
+        $payeeDetails = $payeeType === 'user'
+            ? User::query()->whereIn('id', $payeeIds)->get(['id', 'name', 'department'])->keyBy('id')
+            : Guard::query()->whereIn('id', $payeeIds)->get(['id', 'name'])->keyBy('id');
+        $payees = $payeeProfiles
+            ->map(function (PayProfile $profile) use ($payeeDetails): array {
+                $payee = $payeeDetails->get($profile->payee_id);
+
+                return [
+                    'id' => (int) $profile->payee_id,
+                    'name' => $payee?->name ?? 'Unknown payee',
+                    'department' => $payee?->department,
+                    'payroll_group' => $profile->payroll_group,
+                ];
+            })
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
 
         return Inertia::render('Finance/Payroll/Create', [
             'payrollGroups' => collect(PayrollGroups::options())
@@ -99,6 +145,7 @@ class PayrollRunController extends Controller
                     'payee_count' => (int) ($payeeCounts[$value] ?? 0),
                 ])
                 ->values(),
+            'payees' => $payees,
             'mode' => $mode,
         ]);
     }
@@ -166,6 +213,7 @@ class PayrollRunController extends Controller
                         'payee_id' => $user->id,
                         'name' => $user->name,
                         'employee_id' => $user->employee_id,
+                        'department' => $user->department,
                         'status' => $user->status,
                         'is_inactive' => $user->status !== 'active',
                         'employee_role' => null,
@@ -222,7 +270,24 @@ class PayrollRunController extends Controller
         $data = $request->validate([
             'monthly_salary' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
             'payroll_group' => ['required', 'string', Rule::in(PayrollGroups::keys())],
+            'salary_basis' => ['sometimes', Rule::in(['gross', 'net'])],
+            'department' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
+        $grossSalary = (float) $data['monthly_salary'];
+        if (($data['salary_basis'] ?? 'gross') === 'net') {
+            if ($grossSalary <= 0) {
+                throw ValidationException::withMessages([
+                    'monthly_salary' => 'Enter a target net salary greater than zero.',
+                ]);
+            }
+
+            $grossSalary = (new MalawiPayeCalculator)->calculateGrossFromNetMonthly($grossSalary);
+            if ($grossSalary > 9_999_999_999.99) {
+                throw ValidationException::withMessages([
+                    'monthly_salary' => 'The target net salary exceeds the maximum supported gross salary.',
+                ]);
+            }
+        }
 
         $payeeExists = $payeeType === 'guard'
             ? Guard::withTrashed()->whereKey($payeeId)->exists()
@@ -247,27 +312,139 @@ class PayrollRunController extends Controller
         PayProfile::query()->updateOrCreate(
             ['payee_type' => $payeeType, 'payee_id' => $payeeId],
             [
-                'monthly_salary' => $data['monthly_salary'],
+                'monthly_salary' => $grossSalary,
                 'payroll_group' => $data['payroll_group'],
             ],
         );
+        if ($payeeType === 'user' && array_key_exists('department', $data)) {
+            User::query()->whereKey($payeeId)->update(['department' => $data['department']]);
+        }
 
-        return back()->withSuccess('Base salary and payroll group updated.');
+        $message = ($data['salary_basis'] ?? 'gross') === 'net'
+            ? sprintf('Target net salary grossed up for PAYE only; gross monthly salary saved as MWK %s.', number_format($grossSalary, 2))
+            : 'Base salary and payroll group updated.';
+
+        return back()->withSuccess($message);
+    }
+
+    public function assignPayrollGroup(Request $request): RedirectResponse
+    {
+        abort_unless(
+            $request->user()?->hasAnyRole(['hr', 'hr_manager', 'super_admin'])
+                || $request->user()?->can('hr.employees.manage'),
+            403,
+        );
+
+        $data = $request->validate([
+            'mode' => ['required', Rule::in(['guards', 'staff'])],
+            'payroll_group' => ['required', 'string', Rule::in(PayrollGroups::keys())],
+            'payee_ids' => ['required', 'array', 'min:1'],
+            'payee_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+        ]);
+        $payeeType = $data['mode'] === 'staff' ? 'user' : 'guard';
+        $payeeIds = collect($data['payee_ids'])
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values();
+
+        $eligiblePayeeIds = $payeeType === 'guard'
+            ? Guard::withTrashed()->whereIn('id', $payeeIds)->pluck('id')->map(static fn ($id): int => (int) $id)
+            : $this->staffUsersQuery()
+                ->whereIn('id', $payeeIds)
+                ->where(function (Builder $query): void {
+                    $query->whereNull('employee_id')
+                        ->orWhereNotIn('employee_id', Guard::withTrashed()
+                            ->whereNotNull('employee_id')
+                            ->select('employee_id'));
+                })
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id);
+
+        if ($eligiblePayeeIds->count() !== $payeeIds->count()) {
+            throw ValidationException::withMessages([
+                'payee_ids' => 'Choose only eligible payees from the selected payroll mode.',
+            ]);
+        }
+
+        DB::transaction(function () use ($eligiblePayeeIds, $payeeType, $data): void {
+            foreach ($eligiblePayeeIds as $payeeId) {
+                PayProfile::query()->updateOrCreate(
+                    ['payee_type' => $payeeType, 'payee_id' => $payeeId],
+                    ['payroll_group' => $data['payroll_group']],
+                );
+            }
+        });
+
+        $groupLabel = PayrollGroups::label($data['payroll_group']);
+        $count = $eligiblePayeeIds->count();
+
+        return back()->withSuccess(
+            "{$count} ".($count === 1 ? 'payee' : 'payees')." assigned to {$groupLabel}. Their previous group membership was removed.",
+        );
+    }
+
+    public function resetProfileSalaries(Request $request): RedirectResponse
+    {
+        abort_unless(
+            $request->user()?->hasAnyRole(['hr', 'hr_manager', 'super_admin'])
+                || $request->user()?->can('hr.employees.manage'),
+            403,
+        );
+
+        $data = $request->validate([
+            'mode' => ['required', Rule::in(['guards', 'staff'])],
+        ]);
+        $payeeType = $data['mode'] === 'staff' ? 'user' : 'guard';
+        $payees = $payeeType === 'guard'
+            ? Guard::withTrashed()->select('id')
+            : $this->staffUsersQuery()
+                ->where(function (Builder $query): void {
+                    $query->whereNull('employee_id')
+                        ->orWhereNotIn('employee_id', Guard::withTrashed()
+                            ->whereNotNull('employee_id')
+                            ->select('employee_id'));
+                })
+                ->select('id');
+        $resetCount = PayProfile::query()
+            ->where('payee_type', $payeeType)
+            ->whereIn('payee_id', $payees)
+            ->where('monthly_salary', '>', 0)
+            ->update([
+                'monthly_salary' => 0,
+                'updated_at' => now(),
+            ]);
+
+        $modeLabel = $data['mode'] === 'staff' ? 'staff' : 'Guard';
+        $overrideLabel = $resetCount === 1 ? 'salary override' : 'salary overrides';
+        $message = $resetCount > 0
+            ? "{$resetCount} {$modeLabel} {$overrideLabel} reset; pay-group defaults now apply."
+            : "No {$modeLabel} salary overrides needed resetting.";
+
+        return back()->withSuccess($message);
     }
 
     public function store(Request $request)
     {
+        abort_unless($this->isFinanceOfficer(), 403, 'Only Finance Officers can prepare payroll runs.');
+
         $data = $request->validate([
             'period_start' => 'required|date',
             'period_end' => 'required|date|after_or_equal:period_start',
             'payroll_group' => ['required', 'string', 'in:'.implode(',', PayrollGroups::keys())],
             'payee_type' => ['nullable', Rule::in(['guard', 'user'])],
+            'payee_ids' => ['required', 'array', 'min:1'],
+            'payee_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
         ]);
         $payeeType = $data['payee_type'] ?? 'guard';
 
-        if ($this->profilesForPayroll($data['payroll_group'], $payeeType)->isEmpty()) {
+        $eligiblePayeeIds = $this->profilesForPayroll(null, $payeeType)
+            ->pluck('payee_id')
+            ->map(static fn ($id): int => (int) $id);
+        $selectedPayeeIds = collect($data['payee_ids'])
+            ->map(static fn ($id): int => (int) $id);
+        if ($selectedPayeeIds->diff($eligiblePayeeIds)->isNotEmpty()) {
             throw ValidationException::withMessages([
-                'payroll_group' => 'No active payees are assigned to this group and payroll mode.',
+                'payee_ids' => 'Choose only active eligible payees for this payroll mode.',
             ]);
         }
 
@@ -276,7 +453,9 @@ class PayrollRunController extends Controller
             'period_end' => $data['period_end'],
             'payroll_group' => $data['payroll_group'],
             'payee_type' => $payeeType,
+            'payee_ids' => $selectedPayeeIds->values()->all(),
             'status' => 'draft',
+            'approval_status' => 'draft',
             'created_by' => Auth::id(),
         ]);
 
@@ -288,6 +467,7 @@ class PayrollRunController extends Controller
 
     public function show(PayrollRun $payroll, Request $request)
     {
+        $isHrApprovalRoute = $request->routeIs('hr.payroll.approvals.show');
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', Rule::in(['guard', 'user'])],
@@ -339,12 +519,55 @@ class PayrollRunController extends Controller
         $payroll->setRelation('entries', $entries);
         $payroll->setAttribute('entries_count', $allEntriesCount);
         $payroll->setAttribute('payroll_group_label', PayrollGroups::label($payroll->payroll_group));
+        $payroll->load([
+            'approvals.actor:id,name',
+            'paidBy:id,name',
+        ]);
+        $payroll->setAttribute('approval_history', $payroll->approvals->map(fn (PayrollApproval $approval): array => [
+            'id' => $approval->id,
+            'stage' => $approval->stage,
+            'action' => $approval->action,
+            'actor_name' => $approval->actor_name,
+            'actor_role' => $approval->actor_role,
+            'note' => $approval->note,
+            'created_at' => $approval->created_at?->toIso8601String(),
+        ])->all());
+
+        $workflowRun = $payroll->approval_status !== null;
+        $canEditWorkflow = $workflowRun
+            && $payroll->status === 'draft'
+            && in_array($payroll->approval_status, ['draft', 'returned_to_finance'], true)
+            && $this->isFinanceOfficer();
+        $canReviewHr = $this->isHrApprover() && $payroll->approval_status === 'awaiting_hr';
+        $canReviewAdmin = $this->isFinalAdmin() && $payroll->approval_status === 'awaiting_admin';
+        $canMarkPaid = $this->canRecordPayrollPayment()
+            && $payroll->approval_status === 'approved'
+            && $payroll->status === 'processed'
+            && $payroll->payment_status !== 'paid';
+        $canDownloadPayslips = $payroll->approval_status === 'approved'
+            && $payroll->status === 'processed'
+            && $this->canViewPayrollDocuments();
 
         return Inertia::render('Finance/Payroll/Show', [
             'run' => $payroll,
             'locationSummary' => $this->locationSummary($locationEntries),
+            'departmentSummary' => $payroll->payee_type === 'user'
+                ? $this->departmentSummary($locationEntries)
+                : [],
             'canManagePayProfiles' => $this->canManagePayProfiles(),
-            'canEditPayroll' => $payroll->status === 'draft' || $this->isSuperAdmin(),
+            'canEditPayroll' => $workflowRun
+                ? $canEditWorkflow
+                : ($payroll->status === 'draft' || $this->isSuperAdmin()),
+            'canFinanceSign' => $workflowRun
+                && $this->isFinanceOfficer()
+                && $payroll->status === 'draft'
+                && in_array($payroll->approval_status, ['draft', 'returned_to_finance'], true)
+                && $allEntriesCount > 0,
+            'canReviewHr' => $canReviewHr,
+            'canReviewAdmin' => $canReviewAdmin,
+            'canMarkPaid' => $canMarkPaid,
+            'canDownloadPayslips' => $canDownloadPayslips,
+            'routePrefix' => $isHrApprovalRoute ? 'hr.payroll.approvals' : 'finance.payroll',
             'filters' => [
                 'search' => $search,
                 'type' => $filters['type'] ?? '',
@@ -372,6 +595,9 @@ class PayrollRunController extends Controller
             $entry->setAttribute('employee_id', $payee?->employee_id);
         });
         $locationGroups = $this->locationRegisterGroups($entries);
+        $departmentGroups = $payroll->payee_type === 'user'
+            ? $this->departmentSummary($entries)
+            : [];
 
         $filename = sprintf(
             'payroll-%s-%s.pdf',
@@ -383,39 +609,270 @@ class PayrollRunController extends Controller
             'run' => $payroll,
             'entries' => $entries,
             'locationGroups' => $locationGroups,
+            'departmentGroups' => $departmentGroups,
             'groupLabel' => PayrollGroups::label($payroll->payroll_group),
         ])->setPaper('a4', 'landscape')->download($filename);
     }
 
     public function process(PayrollRun $payroll)
     {
-        abort_if($payroll->status !== 'draft' && ! $this->isSuperAdmin(), 403);
+        return DB::transaction(function () use ($payroll) {
+            $run = PayrollRun::query()->lockForUpdate()->findOrFail($payroll->id);
 
-        if ($payroll->payroll_group !== 'all') {
-            return $this->processWorkbookRun($payroll);
-        }
+            if ($run->approval_status !== null) {
+                abort_unless(
+                    $this->isFinanceOfficer()
+                        && $run->status === 'draft'
+                        && in_array($run->approval_status, ['draft', 'returned_to_finance'], true),
+                    403,
+                    'Only Finance can generate or update payroll entries before sign-off.',
+                );
+            }
 
-        return $this->processLegacyRun($payroll);
+            abort_if($run->status !== 'draft' && ! $this->isSuperAdmin(), 403);
+
+            if ($run->payroll_group !== 'all') {
+                return $this->processWorkbookRun($run);
+            }
+
+            return $this->processLegacyRun($run);
+        });
     }
 
     public function finalize(PayrollRun $payroll)
     {
-        abort_if($payroll->status !== 'draft', 403, 'Only draft payrolls can be processed.');
+        DB::transaction(function () use ($payroll): void {
+            $run = PayrollRun::query()->lockForUpdate()->findOrFail($payroll->id);
+            abort_if($run->approval_status !== null, 403, 'Use the required payroll approval stages to process this run.');
+            abort_if($run->status !== 'draft', 403, 'Only draft payrolls can be processed.');
 
-        if (! $payroll->entries()->exists()) {
-            throw ValidationException::withMessages([
-                'payroll' => 'Generate payroll entries and review them before processing salary.',
-            ]);
-        }
+            if (! $run->entries()->exists()) {
+                throw ValidationException::withMessages([
+                    'payroll' => 'Generate payroll entries and review them before processing salary.',
+                ]);
+            }
 
-        $payroll->update(['status' => 'processed']);
+            $run->update(['status' => 'processed']);
+        });
 
         return back()->withSuccess('Salary processed. This payroll is now locked for editing.');
     }
 
+    public function signFinance(Request $request, PayrollRun $payroll)
+    {
+        abort_unless($this->isFinanceOfficer(), 403);
+
+        DB::transaction(function () use ($request, $payroll): void {
+            $run = PayrollRun::query()->lockForUpdate()->findOrFail($payroll->id);
+            abort_unless(
+                $run->status === 'draft'
+                    && in_array($run->approval_status, ['draft', 'returned_to_finance'], true),
+                409,
+                'This payroll is not awaiting Finance sign-off.',
+            );
+            if (! $run->entries()->exists()) {
+                throw ValidationException::withMessages([
+                    'payroll' => 'Generate payroll entries and review them before signing.',
+                ]);
+            }
+
+            $run->update(['approval_status' => 'awaiting_hr']);
+            $this->recordPayrollApproval($run, 'finance', 'signed', $request);
+        });
+
+        return back()->withSuccess('Finance sign-off recorded and payroll sent to HR for review.');
+    }
+
+    public function reviewHr(Request $request, PayrollRun $payroll)
+    {
+        abort_unless($this->isHrApprover(), 403);
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['sign', 'return'])],
+            'note' => ['nullable', 'required_if:action,return', 'string', 'min:5', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($request, $payroll, $data): void {
+            $run = PayrollRun::query()->lockForUpdate()->findOrFail($payroll->id);
+            abort_unless(
+                $run->status === 'draft' && $run->approval_status === 'awaiting_hr',
+                409,
+                'This payroll is not awaiting HR review.',
+            );
+
+            $returnToFinance = $data['action'] === 'return';
+            $run->update([
+                'approval_status' => $returnToFinance ? 'returned_to_finance' : 'awaiting_admin',
+            ]);
+            $this->recordPayrollApproval(
+                $run,
+                'hr',
+                $returnToFinance ? 'returned_to_finance' : 'signed',
+                $request,
+                $data['note'] ?? null,
+            );
+        });
+
+        return back()->withSuccess($data['action'] === 'return'
+            ? 'Payroll returned to Finance with your review note.'
+            : 'HR sign-off recorded and payroll sent to Admin for final review.');
+    }
+
+    public function reviewAdmin(Request $request, PayrollRun $payroll, PayrollPayslipService $payslips)
+    {
+        abort_unless($this->isFinalAdmin(), 403);
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['sign', 'return'])],
+            'note' => ['nullable', 'required_if:action,return', 'string', 'min:5', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($request, $payroll, $data): void {
+            $run = PayrollRun::query()->lockForUpdate()->findOrFail($payroll->id);
+            abort_unless(
+                $run->status === 'draft' && $run->approval_status === 'awaiting_admin',
+                409,
+                'This payroll is not awaiting Admin review.',
+            );
+
+            $returnToFinance = $data['action'] === 'return';
+            $run->update($returnToFinance
+                ? ['approval_status' => 'returned_to_finance']
+                : ['approval_status' => 'approved', 'status' => 'processed']);
+            $this->recordPayrollApproval(
+                $run,
+                'admin',
+                $returnToFinance ? 'returned_to_finance' : 'signed',
+                $request,
+                $data['note'] ?? null,
+            );
+        });
+
+        if ($data['action'] === 'return') {
+            return back()->withSuccess('Payroll returned to Finance with your review note.');
+        }
+
+        $delivery = $this->queuePayslips($payroll->fresh(), $payslips);
+        $message = "Final Admin sign-off recorded. {$delivery['queued']} payslip email(s) queued; "
+            ."{$delivery['without_email']} skipped because no valid email address is recorded.";
+
+        if ($delivery['failed'] > 0) {
+            return back()->with('warning', "{$message} {$delivery['failed']} email(s) could not be queued.");
+        }
+
+        return back()->withSuccess($message);
+    }
+
+    public function markPaid(Request $request, PayrollRun $payroll)
+    {
+        abort_unless($this->canRecordPayrollPayment(), 403);
+        $data = $request->validate([
+            'payment_reference' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        DB::transaction(function () use ($request, $payroll, $data): void {
+            $run = PayrollRun::query()->lockForUpdate()->findOrFail($payroll->id);
+            abort_unless(
+                $run->approval_status === 'approved'
+                    && $run->status === 'processed'
+                    && $run->payment_status !== 'paid',
+                409,
+                'Only an approved, unpaid payroll can be marked as paid.',
+            );
+
+            $run->update([
+                'payment_status' => 'paid',
+                'paid_by' => $request->user()->id,
+                'paid_at' => now(),
+                'payment_reference' => $data['payment_reference'] ?? null,
+            ]);
+            $this->recordPayrollApproval($run, 'payment', 'marked_paid', $request, $data['payment_reference'] ?? null);
+        });
+
+        return back()->withSuccess('Payroll marked as paid.');
+    }
+
+    public function payslipsPdf(PayrollRun $payroll, PayrollPayslipService $payslips)
+    {
+        abort_unless($this->canDownloadRunPayslips($payroll), 403);
+        $filename = sprintf('payslips-%s-%s.pdf', $payroll->id, $payroll->period_start->format('Y-m'));
+
+        return response($payslips->pdf($payroll, $payslips->payslips($payroll)), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
+    public function entryPayslipPdf(PayrollRun $payroll, PayrollEntry $entry, PayrollPayslipService $payslips)
+    {
+        abort_unless($this->canDownloadRunPayslips($payroll), 403);
+        abort_unless($entry->payroll_run_id === $payroll->id, 404);
+        $payslip = collect($payslips->payslips($payroll))->firstWhere('entry_id', $entry->id);
+        abort_if($payslip === null, 404);
+        $filename = sprintf('payslip-%s-%s.pdf', $payroll->id, $entry->id);
+
+        return response($payslips->pdf($payroll, [$payslip]), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
+    /**
+     * @return array{queued: int, without_email: int, failed: int}
+     */
+    private function queuePayslips(PayrollRun $run, PayrollPayslipService $payslips): array
+    {
+        $queued = 0;
+        $withoutEmail = 0;
+        $failed = 0;
+        $periodLabel = $run->period_start->format('F Y');
+
+        foreach ($payslips->payslips($run) as $payslip) {
+            $email = trim((string) ($payslip['employee_email'] ?? ''));
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $withoutEmail++;
+
+                continue;
+            }
+
+            try {
+                $pdf = $payslips->pdf($run, [$payslip]);
+                Mail::to($email)->queue(new PayrollPayslipMail(
+                    $payslip['employee_name'],
+                    $periodLabel,
+                    $pdf,
+                    sprintf('payslip-%s-%s.pdf', $run->id, $payslip['entry_id']),
+                ));
+                $queued++;
+            } catch (\Throwable $exception) {
+                $failed++;
+                Log::error('Could not queue an approved payroll payslip.', [
+                    'payroll_run_id' => $run->id,
+                    'payroll_entry_id' => $payslip['entry_id'],
+                    'exception' => $exception,
+                ]);
+            }
+        }
+
+        $run->update([
+            'payslips_queued_count' => $queued,
+            'payslips_queue_failures' => $failed,
+        ]);
+
+        return ['queued' => $queued, 'without_email' => $withoutEmail, 'failed' => $failed];
+    }
+
     private function processWorkbookRun(PayrollRun $payroll)
     {
-        $profiles = $this->profilesForPayroll($payroll->payroll_group, $payroll->payee_type);
+        $profiles = $this->profilesForPayroll(
+            is_array($payroll->payee_ids) ? null : $payroll->payroll_group,
+            $payroll->payee_type,
+        );
+        if (is_array($payroll->payee_ids)) {
+            $selectedPayeeIds = collect($payroll->payee_ids)
+                ->map(static fn ($id): int => (int) $id);
+            $profiles = $profiles->filter(
+                static fn (PayProfile $profile): bool => $selectedPayeeIds->contains((int) $profile->payee_id),
+            )->values();
+        }
 
         if ($profiles->isEmpty()) {
             throw ValidationException::withMessages([
@@ -425,9 +882,7 @@ class PayrollRunController extends Controller
 
         $start = $payroll->period_start;
         $end = $payroll->period_end;
-        $periodWorkedDays = $start->day === 1 && $end->day === $end->daysInMonth
-            ? 31.0
-            : (float) min(31, $start->diffInDays($end) + 1);
+        $periodDays = (float) min(31, $start->diffInDays($end) + 1);
         $guardIds = $profiles->where('payee_type', 'guard')->pluck('payee_id')->unique();
         $attendanceByGuard = collect();
         $assignmentsByGuard = collect();
@@ -459,11 +914,23 @@ class PayrollRunController extends Controller
             'staff_absence_deduction_per_day' => 0,
         ], $defaults);
         $calculator = new WorkbookPayrollCalculator;
+        $payeCalculator = new MalawiPayeCalculator;
         $locationAllocator = new PayrollLocationAllocator;
 
         $groupDefinitions = PayrollGroups::definitions();
-        $entries = $profiles->map(function (PayProfile $profile) use ($attendanceByGuard, $assignmentsByGuard, $defaults, $calculator, $locationAllocator, $groupDefinitions, $periodWorkedDays): array {
-            $daysWorked = $profile->payee_type === 'user' ? $periodWorkedDays : 0.0;
+        $usersById = User::query()
+            ->whereIn('id', $profiles->where('payee_type', 'user')->pluck('payee_id')->unique())
+            ->with('roles')
+            ->get(['id', 'department'])
+            ->keyBy('id');
+        $entries = $profiles->map(function (PayProfile $profile) use ($attendanceByGuard, $assignmentsByGuard, $defaults, $calculator, $payeCalculator, $locationAllocator, $groupDefinitions, $periodDays, $start, $usersById): array {
+            $user = $profile->payee_type === 'user' ? $usersById->get($profile->payee_id) : null;
+            $monthlyWorkingDays = $profile->payee_type === 'guard'
+                ? WorkbookPayrollCalculator::GUARD_MONTHLY_WORKING_DAYS
+                : $this->staffMonthlyWorkingDays($user?->roles->pluck('name')->all() ?? []);
+            $daysWorked = $profile->payee_type === 'user'
+                ? round($monthlyWorkingDays * $periodDays / $start->daysInMonth, 2)
+                : 0.0;
             $absentDays = 0.0;
             $locationDays = [];
 
@@ -488,7 +955,7 @@ class PayrollRunController extends Controller
             }
 
             $monthlySalary = $this->monthlySalaryFor($profile, $groupDefinitions);
-            $dailyRate = $calculator->dailyRate($monthlySalary);
+            $dailyRate = $calculator->dailyRate($monthlySalary, $monthlyWorkingDays);
             $holidayDays = 0.0;
             $overtimeDays = 0.0;
             $basePay = $calculator->dayPay($dailyRate, $daysWorked, $holidayDays, $overtimeDays);
@@ -501,7 +968,8 @@ class PayrollRunController extends Controller
             $advance = (float) ($profile->advance_amount ?: 0);
             $absenceDeduction = $calculator->absenceDeduction($absentDays, $absenceRate);
             $gross = round($basePay + $allowanceTotal, 2);
-            $net = round($gross - $advance - $absenceDeduction, 2);
+            $paye = $payeCalculator->calculateMonthly($gross);
+            $net = round($gross - $advance - $absenceDeduction - $paye, 2);
             $locationAllocations = $locationAllocator->allocate(
                 array_values($locationDays),
                 $daysWorked,
@@ -510,11 +978,15 @@ class PayrollRunController extends Controller
                 $gross - $net,
                 $gross,
                 $net,
+                $paye,
             );
 
             return [
                 'payee_type' => $profile->payee_type,
                 'payee_id' => $profile->payee_id,
+                'department' => $profile->payee_type === 'user'
+                    ? $user?->department
+                    : null,
                 'base_amount' => round($basePay, 2),
                 'days_worked' => $daysWorked,
                 'holiday_days' => $holidayDays,
@@ -533,6 +1005,8 @@ class PayrollRunController extends Controller
                     'lecture_absence' => 0,
                     'uniform_deposit' => 0,
                     'manual_deductions' => [],
+                    'paye' => $paye,
+                    'paye_taxable_income' => $gross,
                 ],
                 'gross' => $gross,
                 'net' => $net,
@@ -551,7 +1025,11 @@ class PayrollRunController extends Controller
             $this->refreshRunTotals($payroll);
         });
 
-        return back()->withSuccess('Payroll entries generated as a draft. Review and edit the entries, then process salary to lock the run.');
+        $nextStep = $payroll->approval_status !== null
+            ? 'Review and edit the entries, then sign the payroll to send it for approval.'
+            : 'Review and edit the entries, then process salary to lock the run.';
+
+        return back()->withSuccess("Payroll entries generated as a draft. {$nextStep}");
     }
 
     private function profilesForPayroll(?string $payrollGroup = null, ?string $payeeType = null): Collection
@@ -658,6 +1136,28 @@ class PayrollRunController extends Controller
         return $request->query('mode') === 'staff' ? 'staff' : 'guards';
     }
 
+    /**
+     * @param  array<int, string>  $roles
+     */
+    private function staffMonthlyWorkingDays(array $roles): int
+    {
+        $guardBasisRoles = [
+            'zone_commander',
+            'sergeant',
+            'supervisor',
+            'control_room_operator',
+            'driver',
+            'front_office',
+            'executive_assistant',
+            'personal_assistant',
+            'receptionist',
+        ];
+
+        return array_intersect($guardBasisRoles, $roles) !== []
+            ? WorkbookPayrollCalculator::GUARD_MONTHLY_WORKING_DAYS
+            : WorkbookPayrollCalculator::OFFICER_MONTHLY_WORKING_DAYS;
+    }
+
     private function assignedSiteForDate($assignments, string $date): ?ClientSite
     {
         foreach ($assignments as $assignment) {
@@ -713,6 +1213,7 @@ class PayrollRunController extends Controller
                     'days_worked' => (float) $entry->days_worked,
                     'gross' => (float) $entry->gross,
                     'deductions' => (float) $entry->gross - (float) $entry->net,
+                    'paye' => (float) (($entry->deductions['paye'] ?? 0)),
                     'net' => (float) $entry->net,
                 ]];
 
@@ -734,6 +1235,7 @@ class PayrollRunController extends Controller
                         'payees' => [],
                         'days_worked' => 0.0,
                         'gross' => 0.0,
+                        'paye' => 0.0,
                         'deductions' => 0.0,
                         'net' => 0.0,
                     ];
@@ -766,10 +1268,11 @@ class PayrollRunController extends Controller
                     ],
                     'days_worked' => 0.0,
                     'gross' => 0.0,
+                    'paye' => 0.0,
                     'deductions' => 0.0,
                     'net' => 0.0,
                 ];
-                foreach (['days_worked', 'gross', 'deductions', 'net'] as $amount) {
+                foreach (['days_worked', 'gross', 'paye', 'deductions', 'net'] as $amount) {
                     $value = $amount === 'deductions'
                         ? (float) ($allocation['deductions'] ?? 0)
                         : (float) ($allocation[$amount] ?? 0);
@@ -802,6 +1305,87 @@ class PayrollRunController extends Controller
             $b['zone_name'] ?? 'Unassigned',
             $b['client_name'] ?? 'Unassigned',
             $b['site_name'] ?? 'Unassigned',
+        ]);
+
+        return $summary;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function departmentSummary(Collection $entries): array
+    {
+        $users = User::query()
+            ->whereIn('id', $entries->where('payee_type', 'user')->pluck('payee_id')->unique())
+            ->get(['id', 'name'])
+            ->keyBy('id');
+        $summary = [];
+
+        foreach ($entries as $entry) {
+            $user = $users->get($entry->payee_id);
+            $department = trim((string) $entry->department);
+            $key = strtolower($department);
+            $deductions = is_array($entry->deductions) ? $entry->deductions : [];
+            $paye = (float) ($deductions['paye'] ?? 0);
+            $deductionBreakdown = array_values($this->payrollDeductionComponents($entry));
+
+            if (! isset($summary[$key])) {
+                $summary[$key] = [
+                    'department_name' => $department !== '' ? $department : null,
+                    'payees' => [],
+                    'payee_count' => 0,
+                    'days_worked' => 0.0,
+                    'gross' => 0.0,
+                    'paye' => 0.0,
+                    'deductions' => 0.0,
+                    'net' => 0.0,
+                ];
+            }
+
+            $summary[$key]['payees'][] = [
+                'payee_type' => $entry->payee_type,
+                'payee_id' => (int) $entry->payee_id,
+                'payee_name' => $entry->payee_name ?? $user?->name,
+                'entry' => [
+                    'id' => (int) $entry->id,
+                    'payee_type' => $entry->payee_type,
+                    'payee_id' => (int) $entry->payee_id,
+                    'payee_name' => $entry->payee_name ?? $user?->name,
+                    'base_amount' => $entry->base_amount,
+                    'days_worked' => $entry->days_worked,
+                    'holiday_days' => $entry->holiday_days,
+                    'overtime_days' => $entry->overtime_days,
+                    'absent_days' => $entry->absent_days,
+                    'daily_rate' => $entry->daily_rate,
+                    'allowances' => $entry->allowances,
+                    'deductions' => $entry->deductions,
+                    'gross' => $entry->gross,
+                    'net' => $entry->net,
+                    'notes' => $entry->notes,
+                ],
+                'days_worked' => (float) $entry->days_worked,
+                'gross' => (float) $entry->gross,
+                'paye' => $paye,
+                'deductions' => (float) $entry->gross - (float) $entry->net,
+                'net' => (float) $entry->net,
+                'deduction_breakdown' => $deductionBreakdown,
+            ];
+
+            $summary[$key]['payee_count']++;
+            $summary[$key]['days_worked'] += (float) $entry->days_worked;
+            $summary[$key]['gross'] += (float) $entry->gross;
+            $summary[$key]['paye'] += $paye;
+            $summary[$key]['deductions'] += (float) $entry->gross - (float) $entry->net;
+            $summary[$key]['net'] += (float) $entry->net;
+        }
+
+        $summary = array_values($summary);
+        usort($summary, static fn (array $a, array $b): int => [
+            $a['department_name'] === null ? 1 : 0,
+            $a['department_name'] ?? '',
+        ] <=> [
+            $b['department_name'] === null ? 1 : 0,
+            $b['department_name'] ?? '',
         ]);
 
         return $summary;
@@ -934,6 +1518,7 @@ class PayrollRunController extends Controller
         $deductions = is_array($entry->deductions) ? $entry->deductions : [];
         $components = [];
         foreach ([
+            'paye' => 'PAYE income tax',
             'absence' => 'Absenteeism',
             'lecture_absence' => 'Training lectures',
             'uniform_deposit' => 'Uniform deposit (refundable)',
@@ -997,6 +1582,10 @@ class PayrollRunController extends Controller
         // Include active employees without profiles so configured group salaries apply.
         $groupDefinitions = PayrollGroups::definitions();
         $profiles = $this->profilesForPayroll();
+        $departmentByUserId = User::query()
+            ->whereIn('id', $profiles->where('payee_type', 'user')->pluck('payee_id')->unique())
+            ->pluck('department', 'id');
+        $payeCalculator = new MalawiPayeCalculator;
         foreach ($profiles as $profile) {
             $payeeType = $profile->payee_type; // 'guard' | 'user'
             $payeeId = $profile->payee_id;
@@ -1057,13 +1646,15 @@ class PayrollRunController extends Controller
             $overtimeAmount = $overtimeHours * $hourlyRate * $otMultiplier;
             $absenceDeduction = $absentDays * $absenceDeductionPerDay;
 
-            $gross = $monthly + $allowancesSum + $overtimeAmount;
-            $deductions = $advance + $absenceDeduction;
+            $gross = round($monthly + $allowancesSum + $overtimeAmount, 2);
+            $paye = $payeCalculator->calculateMonthly($gross);
+            $deductions = $advance + $absenceDeduction + $paye;
             $net = $gross - $deductions;
 
             $entry = $payroll->entries()->create([
                 'payee_type' => $payeeType,
                 'payee_id' => $payeeId,
+                'department' => $payeeType === 'user' ? $departmentByUserId->get($payeeId) : null,
                 'base_amount' => $monthly,
                 'allowances' => [
                     'task_allowances' => $allowancesRaw,
@@ -1076,6 +1667,8 @@ class PayrollRunController extends Controller
                     'lecture_absence' => 0,
                     'uniform_deposit' => 0,
                     'manual_deductions' => [],
+                    'paye' => $paye,
+                    'paye_taxable_income' => round($gross, 2),
                 ],
 
                 'gross' => round($gross, 2),
@@ -1085,7 +1678,11 @@ class PayrollRunController extends Controller
 
             $grossTotal += (float) $entry->gross;
             $netTotal += (float) $entry->net;
-            $deductionsTotal += (float) (($entry->deductions['advance'] ?? 0) + ($entry->deductions['absence'] ?? 0));
+            $deductionsTotal += (float) (
+                ($entry->deductions['advance'] ?? 0)
+                + ($entry->deductions['absence'] ?? 0)
+                + ($entry->deductions['paye'] ?? 0)
+            );
         }
 
         $payroll->update([
@@ -1099,92 +1696,109 @@ class PayrollRunController extends Controller
 
     public function updateEntry(PayrollEntry $entry, Request $request)
     {
-        $run = $entry->run;
-        abort_if($run->status !== 'draft' && ! $this->isSuperAdmin(), 403);
+        return DB::transaction(function () use ($entry, $request) {
+            $run = PayrollRun::query()->lockForUpdate()->findOrFail($entry->payroll_run_id);
+            $entry = PayrollEntry::query()->lockForUpdate()->findOrFail($entry->id);
+            if ($run->approval_status !== null) {
+                abort_unless(
+                    $this->isFinanceOfficer()
+                        && $run->status === 'draft'
+                        && in_array($run->approval_status, ['draft', 'returned_to_finance'], true),
+                    403,
+                    'Only Finance can edit entries before sign-off or after a return.',
+                );
+            } else {
+                abort_if($run->status !== 'draft' && ! $this->isSuperAdmin(), 403);
+            }
 
-        $data = $request->validate([
-            'overtime_amount' => 'nullable|numeric|min:0',
-            'days_worked' => 'nullable|integer|min:0',
-            'holiday_days' => 'nullable|integer|min:0',
-            'overtime_days' => 'nullable|integer|min:0',
-            'absent_days' => 'nullable|integer|min:0',
-            'advance_amount' => 'nullable|numeric|min:0',
-            'lecture_deduction' => 'nullable|numeric|min:0',
-            'uniform_deduction' => 'nullable|numeric|min:0',
-            'manual_additions' => 'nullable|array',
-            'manual_additions.*.label' => 'nullable|string|max:255',
-            'manual_additions.*.amount' => 'nullable|numeric|min:0',
-            'manual_deductions' => 'nullable|array',
-            'manual_deductions.*.label' => 'nullable|string|max:255',
-            'manual_deductions.*.amount' => 'nullable|numeric|min:0',
-            'notes' => 'nullable|string',
-        ]);
+            $data = $request->validate([
+                'overtime_amount' => 'nullable|numeric|min:0',
+                'days_worked' => 'nullable|numeric|min:0|max:31',
+                'holiday_days' => 'nullable|integer|min:0',
+                'overtime_days' => 'nullable|integer|min:0',
+                'absent_days' => 'nullable|integer|min:0',
+                'advance_amount' => 'nullable|numeric|min:0',
+                'lecture_deduction' => 'nullable|numeric|min:0',
+                'uniform_deduction' => 'nullable|numeric|min:0',
+                'manual_additions' => 'nullable|array',
+                'manual_additions.*.label' => 'nullable|string|max:255',
+                'manual_additions.*.amount' => 'nullable|numeric|min:0',
+                'manual_deductions' => 'nullable|array',
+                'manual_deductions.*.label' => 'nullable|string|max:255',
+                'manual_deductions.*.amount' => 'nullable|numeric|min:0',
+                'notes' => 'nullable|string',
+            ]);
 
-        if ($run->payroll_group !== 'all') {
-            return $this->updateWorkbookEntry($entry, $run, $data);
-        }
+            if ($run->payroll_group !== 'all') {
+                return $this->updateWorkbookEntry($entry, $run, $data);
+            }
 
-        $allowances = $entry->allowances ?? [];
-        if (! is_array($allowances)) {
-            $allowances = [];
-        }
-        $taskAllowances = $allowances['task_allowances'] ?? [];
+            $allowances = $entry->allowances ?? [];
+            if (! is_array($allowances)) {
+                $allowances = [];
+            }
+            $taskAllowances = $allowances['task_allowances'] ?? [];
 
-        $overtimeAmount = isset($data['overtime_amount'])
-            ? (float) $data['overtime_amount']
-            : (float) ($allowances['overtime'] ?? 0);
+            $overtimeAmount = isset($data['overtime_amount'])
+                ? (float) $data['overtime_amount']
+                : (float) ($allowances['overtime'] ?? 0);
 
-        $manualAdditions = $this->normalizeManualLines($data['manual_additions'] ?? []);
+            $manualAdditions = $this->normalizeManualLines($data['manual_additions'] ?? []);
 
-        $allowances['overtime'] = round($overtimeAmount, 2);
-        $allowances['manual_additions'] = $manualAdditions;
-        if (! isset($allowances['task_allowances'])) {
-            $allowances['task_allowances'] = $taskAllowances;
-        }
+            $allowances['overtime'] = round($overtimeAmount, 2);
+            $allowances['manual_additions'] = $manualAdditions;
+            if (! isset($allowances['task_allowances'])) {
+                $allowances['task_allowances'] = $taskAllowances;
+            }
 
-        $allowancesSum = $this->sumTaskAllowances($taskAllowances);
-        $allowancesSum += $overtimeAmount;
-        $allowancesSum += array_sum(array_column($manualAdditions, 'amount'));
+            $allowancesSum = $this->sumTaskAllowances($taskAllowances);
+            $allowancesSum += $overtimeAmount;
+            $allowancesSum += array_sum(array_column($manualAdditions, 'amount'));
 
-        $base = (float) $entry->base_amount;
-        $deductions = $entry->deductions ?? [];
-        if (! is_array($deductions)) {
-            $deductions = [];
-        }
-        $advance = isset($data['advance_amount'])
-            ? (float) $data['advance_amount']
-            : (float) ($deductions['advance'] ?? 0);
-        $absence = (float) ($deductions['absence'] ?? 0);
-        $lectureAbsence = round(isset($data['lecture_deduction'])
-            ? (float) $data['lecture_deduction']
-            : (float) ($deductions['lecture_absence'] ?? 0), 2);
-        $uniformDeposit = round(isset($data['uniform_deduction'])
-            ? (float) $data['uniform_deduction']
-            : (float) ($deductions['uniform_deposit'] ?? 0), 2);
+            $base = (float) $entry->base_amount;
+            $deductions = $entry->deductions ?? [];
+            if (! is_array($deductions)) {
+                $deductions = [];
+            }
+            $advance = isset($data['advance_amount'])
+                ? (float) $data['advance_amount']
+                : (float) ($deductions['advance'] ?? 0);
+            $absence = (float) ($deductions['absence'] ?? 0);
+            $lectureAbsence = round(isset($data['lecture_deduction'])
+                ? (float) $data['lecture_deduction']
+                : (float) ($deductions['lecture_absence'] ?? 0), 2);
+            $uniformDeposit = round(isset($data['uniform_deduction'])
+                ? (float) $data['uniform_deduction']
+                : (float) ($deductions['uniform_deposit'] ?? 0), 2);
 
-        $manualDeductions = $this->normalizeManualLines($data['manual_deductions'] ?? []);
-        $deductions['advance'] = round($advance, 2);
-        $deductions['lecture_absence'] = round($lectureAbsence, 2);
-        $deductions['uniform_deposit'] = round($uniformDeposit, 2);
-        $deductions['manual_deductions'] = $manualDeductions;
+            $manualDeductions = $this->normalizeManualLines($data['manual_deductions'] ?? []);
+            $deductions['advance'] = round($advance, 2);
+            $deductions['lecture_absence'] = round($lectureAbsence, 2);
+            $deductions['uniform_deposit'] = round($uniformDeposit, 2);
+            $deductions['manual_deductions'] = $manualDeductions;
 
-        $manualDeductionsSum = array_sum(array_column($manualDeductions, 'amount'));
-        $deductionsTotal = $advance + $absence + $lectureAbsence + $uniformDeposit + $manualDeductionsSum;
+            $manualDeductionsSum = array_sum(array_column($manualDeductions, 'amount'));
+            $gross = $base + $allowancesSum;
+            if (array_key_exists('paye', $deductions)) {
+                $deductions['paye_taxable_income'] = round($gross, 2);
+                $deductions['paye'] = (new MalawiPayeCalculator)->calculateMonthly($gross);
+            }
+            $paye = (float) ($deductions['paye'] ?? 0);
+            $deductionsTotal = $advance + $absence + $lectureAbsence + $uniformDeposit + $manualDeductionsSum + $paye;
+            $net = $gross - $deductionsTotal;
 
-        $gross = $base + $allowancesSum;
-        $net = $gross - $deductionsTotal;
+            $entry->update([
+                'allowances' => $allowances,
+                'deductions' => $deductions,
+                'gross' => round($gross, 2),
+                'net' => round($net, 2),
+                'notes' => $data['notes'] ?? $entry->notes,
+            ]);
 
-        $entry->update([
-            'allowances' => $allowances,
-            'deductions' => $deductions,
-            'gross' => round($gross, 2),
-            'net' => round($net, 2),
-            'notes' => $data['notes'] ?? $entry->notes,
-        ]);
+            $this->refreshRunTotals($run);
 
-        $this->refreshRunTotals($run);
-
-        return back()->withSuccess('Entry updated.');
+            return back()->withSuccess('Entry updated.');
+        });
     }
 
     private function updateWorkbookEntry(PayrollEntry $entry, PayrollRun $run, array $data)
@@ -1231,7 +1845,12 @@ class PayrollRunController extends Controller
         $deductions['lecture_absence'] = round($lectureAbsence, 2);
         $deductions['uniform_deposit'] = round($uniformDeposit, 2);
         $deductions['manual_deductions'] = $manualDeductions;
-        $net = $gross - $advance - $absence - $lectureAbsence - $uniformDeposit
+        if (array_key_exists('paye', $deductions)) {
+            $deductions['paye_taxable_income'] = round($gross, 2);
+            $deductions['paye'] = (new MalawiPayeCalculator)->calculateMonthly($gross);
+        }
+        $paye = (float) ($deductions['paye'] ?? 0);
+        $net = $gross - $advance - $absence - $lectureAbsence - $uniformDeposit - $paye
             - array_sum(array_column($manualDeductions, 'amount'));
 
         $updates = [
@@ -1255,6 +1874,7 @@ class PayrollRunController extends Controller
                 $gross - $net,
                 $gross,
                 $net,
+                $paye,
             );
         }
 
@@ -1276,6 +1896,7 @@ class PayrollRunController extends Controller
             $deductionsTotal += (float) ($deductions['absence'] ?? 0);
             $deductionsTotal += (float) ($deductions['lecture_absence'] ?? 0);
             $deductionsTotal += (float) ($deductions['uniform_deposit'] ?? 0);
+            $deductionsTotal += (float) ($deductions['paye'] ?? 0);
             $manualDeductions = $deductions['manual_deductions'] ?? [];
             if (is_array($manualDeductions)) {
                 $deductionsTotal += (float) array_sum(array_column($manualDeductions, 'amount'));
@@ -1353,6 +1974,104 @@ class PayrollRunController extends Controller
             'accounting',
             'finance_manager',
         ]) ?? false;
+    }
+
+    private function isFinanceOfficer(): bool
+    {
+        return Auth::user()?->hasRole('finance_officer') ?? false;
+    }
+
+    private function isHrApprover(): bool
+    {
+        return Auth::user()?->hasAnyRole(['hr', 'hr_manager', 'human_resources']) ?? false;
+    }
+
+    private function isFinalAdmin(): bool
+    {
+        $user = Auth::user();
+
+        return ($user?->hasRole('admin') ?? false)
+            && ! ($user?->hasRole('super_admin') ?? false);
+    }
+
+    private function canRecordPayrollPayment(): bool
+    {
+        return $this->isHrApprover()
+            || (Auth::user()?->hasAnyRole([
+                'finance_officer',
+                'accountant',
+                'finance',
+                'accounting',
+                'finance_manager',
+            ]) ?? false);
+    }
+
+    private function canViewPayrollDocuments(): bool
+    {
+        return $this->isHrApprover()
+            || $this->isFinalAdmin()
+            || (Auth::user()?->hasAnyRole([
+                'finance_officer',
+                'accountant',
+                'finance',
+                'accounting',
+                'finance_manager',
+            ]) ?? false);
+    }
+
+    private function canDownloadRunPayslips(PayrollRun $payroll): bool
+    {
+        return $payroll->approval_status === 'approved'
+            && $payroll->status === 'processed'
+            && $this->canViewPayrollDocuments();
+    }
+
+    private function recordPayrollApproval(
+        PayrollRun $run,
+        string $stage,
+        string $action,
+        Request $request,
+        ?string $note = null,
+    ): void {
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        $actorRoles = $actor->getRoleNames()->all();
+        $stageRole = match ($stage) {
+            'finance' => 'finance_officer',
+            'hr' => collect($actorRoles)->first(fn (string $role): bool => in_array(
+                $role,
+                ['hr', 'hr_manager', 'human_resources'],
+                true,
+            )),
+            'admin' => 'admin',
+            'payment' => collect($actorRoles)->first(fn (string $role): bool => in_array(
+                $role,
+                [
+                    'hr',
+                    'hr_manager',
+                    'human_resources',
+                    'finance_officer',
+                    'accountant',
+                    'finance',
+                    'accounting',
+                    'finance_manager',
+                ],
+                true,
+            )),
+            default => null,
+        };
+
+        PayrollApproval::create([
+            'payroll_run_id' => $run->id,
+            'stage' => $stage,
+            'action' => $action,
+            'actor_id' => $actor->id,
+            'actor_name' => $actor->name,
+            'actor_role' => $stageRole ?? 'unknown',
+            'note' => $note,
+            'ip_address' => $request->ip(),
+        ]);
     }
 
     /**

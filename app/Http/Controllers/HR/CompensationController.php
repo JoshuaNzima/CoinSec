@@ -14,10 +14,12 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\DB;
 use App\Notifications\GenericDbNotification;
 use App\Models\User;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
 
 class CompensationController extends Controller
 {
@@ -37,6 +39,12 @@ class CompensationController extends Controller
             ->orderBy('title')
             ->paginate($perPage)
             ->withQueryString();
+
+        $availableBands = HrSalaryBand::query()
+            ->where('active', true)
+            ->where('currency', 'MWK')
+            ->orderBy('title')
+            ->get(['id', 'code', 'title', 'min_amount', 'mid_amount', 'max_amount']);
 
         $changes = HrCompChange::with(['guardRelation:id,name,employee_id','band:id,code,title'])
             ->orderByRaw("CASE WHEN status='pending' THEN 0 WHEN status='approved' THEN 1 ELSE 2 END")
@@ -69,6 +77,7 @@ class CompensationController extends Controller
 
         return Inertia::render('HR/Compensation', [
             'bands' => $bands,
+            'availableBands' => $availableBands,
             'changes' => $changes,
             'guards' => $guards,
             'filters' => [ 'q' => $q, 'active' => $active, 'perPage' => $perPage ],
@@ -167,26 +176,45 @@ class CompensationController extends Controller
 
     public function storeBand(Request $request): \Illuminate\Http\RedirectResponse {
         $data = $request->validate([
-            'code' => ['required','string','max:50','unique:hr_salary_bands,code'],
             'title' => ['required','string','max:255'],
             'min_amount' => ['required','numeric','min:0'],
-            'mid_amount' => ['required','numeric','min:0'],
-            'max_amount' => ['required','numeric','min:0'],
-            'currency' => ['required','string','max:8'],
+            'mid_amount' => ['required','numeric','gte:min_amount'],
+            'max_amount' => ['required','numeric','gte:mid_amount'],
+            'currency' => ['required', Rule::in(['MWK'])],
             'active' => ['boolean'],
         ]);
-        HrSalaryBand::create($data);
+
+        DB::transaction(function () use ($data): void {
+            $band = HrSalaryBand::create([
+                ...$data,
+                'code' => 'PENDING-'.Str::uuid(),
+            ]);
+            $sequence = $band->id;
+            do {
+                $code = 'BAND-'.str_pad((string) $sequence, 6, '0', STR_PAD_LEFT);
+                $sequence++;
+            } while (HrSalaryBand::query()->where('code', $code)->where('id', '!=', $band->id)->exists());
+
+            $band->code = $code;
+            $band->save();
+        });
+
         return back()->with('success', 'Salary band created');
     }
 
     public function updateBand(Request $request, HrSalaryBand $band): \Illuminate\Http\RedirectResponse {
+        if ($band->currency !== 'MWK') {
+            throw ValidationException::withMessages([
+                'currency' => 'This legacy band is not in MWK. Create a new MWK band using verified converted values instead of relabelling it.',
+            ]);
+        }
+
         $data = $request->validate([
-            'code' => ['required','string','max:50','unique:hr_salary_bands,code,'.$band->id],
             'title' => ['required','string','max:255'],
             'min_amount' => ['required','numeric','min:0'],
-            'mid_amount' => ['required','numeric','min:0'],
-            'max_amount' => ['required','numeric','min:0'],
-            'currency' => ['required','string','max:8'],
+            'mid_amount' => ['required','numeric','gte:min_amount'],
+            'max_amount' => ['required','numeric','gte:mid_amount'],
+            'currency' => ['required', Rule::in(['MWK'])],
             'active' => ['boolean'],
         ]);
         $band->update($data);
@@ -201,9 +229,13 @@ class CompensationController extends Controller
     public function requestChange(Request $request): \Illuminate\Http\RedirectResponse {
         $data = $request->validate([
             'guard_id' => ['required','exists:guards,id'],
-            'hr_salary_band_id' => ['nullable','exists:hr_salary_bands,id'],
+            'hr_salary_band_id' => [
+                'nullable',
+                'required_if:change_type,band_change',
+                Rule::exists('hr_salary_bands', 'id')->where('active', true)->where('currency', 'MWK'),
+            ],
             'amount' => ['nullable','numeric'],
-            'currency' => ['required','string','max:8'],
+            'currency' => ['required', Rule::in(['MWK'])],
             'change_type' => ['required','in:adjustment,band_change'],
             'effective_date' => ['required','date'],
             'reason' => ['nullable','string'],
@@ -231,6 +263,8 @@ class CompensationController extends Controller
     }
 
     public function approve(Request $request, HrCompChange $change): \Illuminate\Http\RedirectResponse {
+        abort_unless($change->status === 'pending', 409, 'Only pending compensation changes can be approved.');
+
         $change->status = 'approved';
         $change->approved_by = optional($request->user())->id;
         $change->save();

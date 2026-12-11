@@ -31,27 +31,32 @@ export interface GuardModeFeatures {
   scanner: boolean;
 }
 
+const VIEW_ONLY_FEATURES: GuardModeFeatures = {
+  searchFilter: true,
+  guardType: true,
+  sort: true,
+  viewDetails: true,
+  quickPresent: false,
+  quickAbsent: false,
+  checkIn: false,
+  checkOut: false,
+  bulkCheckInOut: false,
+  bulkCover: false,
+  assignSite: false,
+  assignSupervisor: false,
+  suspendDismiss: false,
+  addGuard: false,
+  editGuard: false,
+  importExport: false,
+  compliance: false,
+  scanner: false,
+};
+
 export const MODE_FEATURES: Record<GuardsMode, GuardModeFeatures> = {
-  'view-only': {
-    searchFilter: true,
-    guardType: true,
-    sort: true,
-    viewDetails: true,
-    quickPresent: false,
-    quickAbsent: false,
-    checkIn: false,
-    checkOut: false,
-    bulkCheckInOut: false,
-    bulkCover: false,
-    assignSite: false,
-    assignSupervisor: false,
-    suspendDismiss: false,
-    addGuard: false,
-    editGuard: false,
-    importExport: false,
-    compliance: false,
-    scanner: false,
-  },
+  'view-only': VIEW_ONLY_FEATURES,
+  operations: VIEW_ONLY_FEATURES,
+  hr: VIEW_ONLY_FEATURES,
+  zone: { ...VIEW_ONLY_FEATURES, assignSite: true },
   'attendance-basic': {
     searchFilter: true,
     guardType: true,
@@ -150,10 +155,10 @@ export interface GuardFilterVisibility {
 
 export function guardFilterVisibility(mode: GuardsMode = 'view-only'): GuardFilterVisibility {
   return {
-    zone: mode === 'control-room' || mode === 'admin',
+    zone: mode === 'control-room' || mode === 'admin' || mode === 'zone',
     client: mode === 'control-room',
     supervisor: mode === 'control-room' || mode === 'admin',
-    grade: mode === 'view-only',
+    grade: mode === 'view-only' || mode === 'operations' || mode === 'hr',
     onDuty: mode === 'attendance-full' || mode === 'admin',
   };
 }
@@ -165,6 +170,12 @@ export function guardModeCopy(mode: GuardsMode = 'view-only'): { title: string; 
       return { title: 'Guards Directory', description: 'Guard profiles, compliance and performance metrics.' };
     case 'control-room':
       return { title: 'Guards Management', description: 'Control Room guard operations and attendance.' };
+    case 'operations':
+      return { title: 'Guards', description: 'Review guards and their details within the Operations directory.' };
+    case 'zone':
+      return { title: 'Guards', description: 'Review and deploy guards assigned to your zone.' };
+    case 'hr':
+      return { title: 'Guards Directory', description: 'Review guard profiles from the HR employee directory.' };
     case 'attendance-full':
       return { title: 'My Guards', description: 'Check your team in and out, and follow today\u2019s attendance.' };
     case 'attendance-basic':

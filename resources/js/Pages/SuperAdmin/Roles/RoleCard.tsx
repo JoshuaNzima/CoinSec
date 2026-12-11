@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, Trash2, UserPlus, X } from 'lucide-react';
+import { useForm } from '@inertiajs/react';
+import { ChevronDown, ChevronUp, Pencil, Save, Trash2, UserPlus, X } from 'lucide-react';
+import { safeRoute } from '@/utils/route';
 
 interface User {
   id: number;
@@ -21,7 +23,7 @@ interface Role {
 
 interface RoleCardProps {
   role: Role;
-  permissions: { data: Permission[] };
+  permissions: Permission[];
   users: User[];
   toggling: Record<number, boolean>;
   assigning: Record<number, boolean>;
@@ -48,11 +50,30 @@ const RoleCard = React.memo(function RoleCard({
 }: RoleCardProps) {
   const [expanded, setExpanded] = useState(true);
   const [showAllPerms, setShowAllPerms] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const nameForm = useForm({ name: role.name });
   const PERM_SHOW_LIMIT = 6;
 
   // Use global permissions list for toggling; reflect active state from role.permissions
-  const allPermissions = permissions?.data ?? [];
+  const allPermissions = permissions ?? [];
   const displayedPermissions = showAllPerms ? allPermissions : allPermissions.slice(0, PERM_SHOW_LIMIT);
+  const isCoreRole = ['admin', 'super_admin'].includes(role.name);
+
+  const saveRoleName = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!nameForm.data.name.trim()) {
+      nameForm.setError('name', 'Please enter a role name');
+      return;
+    }
+
+    nameForm.put(safeRoute('superadmin.roles.update', { role: role.id }), {
+      preserveScroll: true,
+      onSuccess: () => {
+        nameForm.setData('name', nameForm.data.name.trim());
+        setEditingName(false);
+      },
+    });
+  };
 
   return (
     <article
@@ -93,6 +114,59 @@ const RoleCard = React.memo(function RoleCard({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {editingName ? (
+              <form onSubmit={saveRoleName} className="flex items-center gap-2">
+                <div>
+                  <input
+                    autoFocus
+                    aria-label={`New name for ${role.name}`}
+                    value={nameForm.data.name}
+                    onChange={(event) => nameForm.setData('name', event.target.value)}
+                    maxLength={100}
+                    className="w-48 rounded-md border border-gray-300 px-3 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                  />
+                  {nameForm.errors.name && (
+                    <p className="mt-1 text-xs text-red-600">{nameForm.errors.name}</p>
+                  )}
+                </div>
+                <button
+                  type="submit"
+                  disabled={nameForm.processing}
+                  aria-label={`Save name for ${role.name}`}
+                  className="inline-flex items-center rounded-md bg-coin-600 px-2.5 py-1.5 text-sm font-medium text-white hover:bg-coin-700 disabled:opacity-60"
+                >
+                  <Save className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    nameForm.reset();
+                    nameForm.clearErrors();
+                    setEditingName(false);
+                  }}
+                  disabled={nameForm.processing}
+                  aria-label={`Cancel renaming ${role.name}`}
+                  className="inline-flex items-center rounded-md border border-gray-300 px-2.5 py-1.5 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-60 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </form>
+            ) : (
+              !isCoreRole && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    nameForm.setData('name', role.name);
+                    nameForm.clearErrors();
+                    setEditingName(true);
+                  }}
+                  aria-label={`Rename role ${role.name}`}
+                  className="inline-flex items-center rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                >
+                  <Pencil className="mr-1 h-4 w-4" /> Rename
+                </button>
+              )
+            )}
             <button
               aria-label={`Delete role ${role.name}`}
               onClick={() =>
