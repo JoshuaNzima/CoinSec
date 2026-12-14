@@ -8,12 +8,16 @@ interface Props {
 export default function SectionHeading({ label, title, description, align = 'center' }: Props) {
   return (
     <div className={`max-w-3xl ${align === 'center' ? 'mx-auto text-center' : 'text-left'}`}>
-      <span className="inline-block text-xs font-semibold tracking-widest uppercase text-coin-accent bg-coin-accent/10 px-4 py-1.5 rounded-full mb-4">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-coin-700 dark:text-coin-300">
         {label}
-      </span>
-      <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-coin-text">{title}</h2>
+      </p>
+      <h2 className="mt-3 text-3xl font-semibold tracking-tight text-gray-950 dark:text-gray-100 sm:text-4xl lg:text-5xl">
+        {title}
+      </h2>
       {description && (
-        <p className="mt-4 text-base md:text-lg text-coin-muted leading-relaxed max-w-2xl">{description}</p>
+        <p className={`mt-4 max-w-2xl text-base leading-7 text-gray-600 dark:text-gray-300 sm:text-lg ${align === 'center' ? 'mx-auto' : ''}`}>
+          {description}
+        </p>
       )}
     </div>
   );

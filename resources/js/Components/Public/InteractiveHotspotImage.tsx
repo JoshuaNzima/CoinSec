@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import Modal from '@/Components/Modal';
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 
 type Hotspot = {
   id: string;
@@ -75,12 +75,16 @@ export default function InteractiveHotspotImage({
   const [active, setActive] = useState<Hotspot | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
+  const closeActive = () => {
+    setActive(null);
+    onSelect?.(null);
+  };
 
   return (
     <div className="relative w-full">
       <div
         ref={containerRef}
-        className="relative w-full rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 bg-gray-100 dark:bg-gray-950"
+        className="relative w-full overflow-hidden border border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-gray-950"
         onMouseMove={(e) => {
           const rect = containerRef.current?.getBoundingClientRect();
           if (!rect) return;
@@ -126,27 +130,6 @@ export default function InteractiveHotspotImage({
         )}
         <div className="absolute inset-0">
           {hotspots.map((h) => {
-            const base = h.color || 'red';
-            const colorRing =
-              base === 'indigo'
-                ? 'ring-indigo-400'
-                : base === 'emerald'
-                  ? 'ring-emerald-400'
-                  : base === 'amber'
-                    ? 'ring-amber-400'
-                    : base === 'purple'
-                      ? 'ring-purple-400'
-                      : 'ring-red-400';
-            const bgDot =
-              base === 'indigo'
-                ? 'bg-indigo-500'
-                : base === 'emerald'
-                  ? 'bg-emerald-500'
-                  : base === 'amber'
-                    ? 'bg-amber-500'
-                    : base === 'purple'
-                      ? 'bg-purple-500'
-                      : 'bg-red-500';
             return (
               <div
                 key={h.id}
@@ -162,17 +145,17 @@ export default function InteractiveHotspotImage({
                   }}
                   whileHover={{ scale: 1.08 }}
                   whileTap={{ scale: 0.95 }}
-                  className={`relative w-[clamp(28px,3.2vw,36px)] h-[clamp(28px,3.2vw,36px)] rounded-full ${colorRing} ring-2 flex items-center justify-center focus:outline-none focus:ring-4 focus:ring-white/40`}
+                  className="relative flex h-[clamp(28px,3.2vw,36px)] w-[clamp(28px,3.2vw,36px)] items-center justify-center border-2 border-white bg-coin-700 shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70 dark:bg-coin-600"
                 >
-                  <span className={`w-[clamp(8px,1vw,10px)] h-[clamp(8px,1vw,10px)] rounded-full ${bgDot} shadow`} />
+                  <span className="h-[clamp(8px,1vw,10px)] w-[clamp(8px,1vw,10px)] bg-white" />
                   <motion.span
-                    className={`absolute inset-0 rounded-full ${colorRing}`}
+                    className="absolute inset-0 border-2 border-coin-100"
                     initial={{ opacity: 0.4, scale: 1 }}
                     animate={{ opacity: 0, scale: 2 }}
                     transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut' }}
                   />
                   <motion.span
-                    className={`absolute inset-0 rounded-full ${colorRing}`}
+                    className="absolute inset-0 border-2 border-coin-100"
                     initial={{ opacity: 0.35, scale: 1 }}
                     animate={{ opacity: 0, scale: 2.6 }}
                     transition={{ duration: 2.2, repeat: Infinity, ease: 'easeOut', delay: 0.4 }}
@@ -186,7 +169,7 @@ export default function InteractiveHotspotImage({
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 6 }}
                       transition={{ duration: 0.2 }}
-                      className="mt-2 px-2 py-1 rounded bg-black/70 text-white text-xs backdrop-blur-sm"
+                      className="mt-2 border-l-2 border-coin-600 bg-white px-2 py-1 text-xs font-medium text-gray-900 shadow-sm dark:bg-gray-950 dark:text-gray-100"
                       style={{
                         transform: 'translate(-50%, 0)',
                         left: '50%',
@@ -206,31 +189,15 @@ export default function InteractiveHotspotImage({
 
       <AnimatePresence>
         {active && showModal && (
-          <Modal
-            show={true}
-            onClose={() => {
-              setActive(null);
-              onSelect?.(null);
-            }}
-            maxWidth="xl"
-          >
-            <div className="p-6 bg-white dark:bg-gray-900">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-sm uppercase tracking-wider text-gray-500 dark:text-gray-400">Service</div>
-                  <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{active.label}</h3>
-                </div>
-                <button
-                  onClick={() => {
-                    setActive(null);
-                    onSelect?.(null);
-                  }}
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                >
-                  ✕
-                </button>
-              </div>
-              <div className="mt-4 text-gray-700 dark:text-gray-300 leading-relaxed">
+          <Dialog open={!!active && showModal} onOpenChange={(open) => !open && closeActive()}>
+            <DialogContent size="xl">
+              <DialogHeader>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-coin-700 dark:text-coin-300">
+                  Service
+                </p>
+                <DialogTitle className="mt-1 text-2xl">{active.label}</DialogTitle>
+              </DialogHeader>
+              <DialogBody className="leading-relaxed text-gray-700 dark:text-gray-300">
                 {active.id === 'cctv' && (
                   <p>
                     Advanced CCTV solutions with 24/7 live monitoring, cloud recording, and intelligent analytics for
@@ -255,25 +222,26 @@ export default function InteractiveHotspotImage({
                     Intrusion and panic alarm systems with immediate notifications and escalation to response teams.
                   </p>
                 )}
-              </div>
-              <div className="mt-6 flex flex-wrap gap-3 justify-end">
+              </DialogBody>
+              <DialogFooter>
                 <button
-                  onClick={() => setActive(null)}
-                  className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  type="button"
+                  onClick={closeActive}
+                  className="border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
                 >
                   Close
                 </button>
                 {active.slug && (
                   <a
                     href={route('public.services.show', active.slug)}
-                    className="px-5 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700"
+                    className="bg-coin-700 px-5 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
                   >
                     View Service
                   </a>
                 )}
-              </div>
-            </div>
-          </Modal>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         )}
       </AnimatePresence>
     </div>

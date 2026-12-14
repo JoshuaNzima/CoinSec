@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import IconMapper from '@/Components/IconMapper';
-import Modal from '@/Components/Modal';
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
+import PageHero from '@/Components/ui/page-hero';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
 
 interface Job {
@@ -40,128 +40,135 @@ export default function Careers({ jobs = [] as Job[] }: { jobs: Job[] }) {
   return (
     <PublicLayout title="Careers — Coin Security">
       <Head title="Careers" />
-      <PageContainer>
-        <PageHeader title={'Careers'} />
-        <section className="relative overflow-hidden bg-white pt-28 pb-16">
-          <div className="absolute inset-0 bg-grid opacity-20" />
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            <div className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-coin-accent/20 to-transparent animate-scan-line" />
-          </div>
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="inline-block text-xs font-semibold tracking-widest uppercase text-coin-accent bg-coin-accent/10 px-4 py-1.5 rounded-full mb-4">
-              Careers
-            </div>
-            <h1 className="text-4xl md:text-5xl font-bold text-coin-text">Join Our Team</h1>
-            <p className="mt-4 text-coin-muted max-w-2xl">Grow your career with a mission-driven security company.</p>
-          </div>
-        </section>
-        <section className="py-12 bg-coin-surface">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <PageContainer spacing="flush">
+        <PageHero
+          eyebrow="Careers"
+          title="Make a difference in the communities we protect."
+          description="Build your career with a team committed to professionalism, service and safety across Malawi."
+          actions={
+            <a
+              href="mailto:info@coinsecuritymw.com"
+              className="inline-flex items-center gap-2 bg-white px-5 py-3 text-sm font-semibold text-coin-900 transition-colors hover:bg-coin-100 dark:text-coin-900"
+            >
+              Ask about working with us
+            </a>
+          }
+        />
+        <section className="bg-gray-50 py-12 dark:bg-gray-900 sm:py-16">
+          <div className="mx-auto max-w-5xl px-5 sm:px-8">
             {jobs.length === 0 && (
-              <div className="text-center py-12 text-coin-muted">No open positions at this time. Check back later.</div>
+              <div className="border-y border-gray-200 py-12 text-center text-gray-600 dark:border-gray-800 dark:text-gray-300">
+                <h2 className="text-xl font-semibold text-gray-950 dark:text-gray-100">No open positions right now</h2>
+                <p className="mt-2">Check back soon for new opportunities.</p>
+              </div>
             )}
-            <div className="grid grid-cols-1 gap-4">
+            <div className="divide-y divide-gray-200 border-y border-gray-200 dark:divide-gray-800 dark:border-gray-800">
               {jobs.map((job) => (
-                <div
+                <article
                   key={job.id}
-                  className="rounded-2xl border border-coin-border bg-white p-6 flex items-start justify-between shadow-sm hover:shadow-card-hover transition-all"
+                  className="flex flex-col justify-between gap-5 bg-gray-50 py-6 dark:bg-gray-900 sm:flex-row sm:items-center"
                 >
                   <div>
-                    <div className="text-lg font-semibold text-coin-text">{job.title}</div>
-                    <div className="text-sm text-coin-muted">
+                    <h2 className="text-lg font-semibold text-gray-950 dark:text-gray-100">{job.title}</h2>
+                    <div className="mt-1 text-sm text-gray-600 dark:text-gray-300">
                       {job.location} • {job.type}
                     </div>
                   </div>
                   <button
                     onClick={() => setSelected(job)}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-coin-accent text-white rounded-lg font-medium hover:bg-coin-accent-light transition-colors"
+                    className="inline-flex items-center gap-2 self-start bg-coin-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500 sm:self-auto"
                   >
-                    <IconMapper name="FileText" className="w-4 h-4" /> Apply
+                    <IconMapper name="FileText" className="h-4 w-4" /> Apply
                   </button>
-                </div>
+                </article>
               ))}
             </div>
           </div>
         </section>
-        <Modal show={!!selected} onClose={() => setSelected(null)} maxWidth="xl">
-          <div className="p-6 bg-white text-coin-text">
-            <div className="flex items-center justify-between">
-              <div className="text-lg font-semibold">Apply — {selected?.title}</div>
-              <button onClick={() => setSelected(null)} className="text-coin-muted hover:text-coin-text">
-                <IconMapper name="X" className="w-5 h-5" />
-              </button>
-            </div>
-            <form onSubmit={submit} className="mt-4 space-y-4">
-              <input
-                type="text"
-                name="website"
-                value={data.website}
-                onChange={(e) => setData('website', e.target.value)}
-                className="hidden"
-              />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm text-coin-muted">Full Name *</label>
-                  <input
-                    value={data.candidate_name}
-                    onChange={(e) => setData('candidate_name', e.target.value)}
-                    required
-                    className="w-full mt-1 rounded-lg border border-coin-border bg-white text-coin-text px-3 py-2 focus:outline-none focus:border-coin-accent/50"
-                  />
-                  {errors.candidate_name && <div className="text-sm text-red-400">{errors.candidate_name}</div>}
+        <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
+          <DialogContent size="xl">
+            <DialogHeader>
+              <DialogTitle>Apply — {selected?.title}</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={submit} className="flex flex-col">
+              <DialogBody className="space-y-4">
+                <input
+                  type="text"
+                  name="website"
+                  value={data.website}
+                  onChange={(e) => setData('website', e.target.value)}
+                  className="hidden"
+                />
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Full Name *
+                    </label>
+                    <input
+                      value={data.candidate_name}
+                      onChange={(e) => setData('candidate_name', e.target.value)}
+                      required
+                      className="w-full border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
+                    />
+                    {errors.candidate_name && (
+                      <div className="mt-1 text-sm text-red-700 dark:text-red-300">{errors.candidate_name}</div>
+                    )}
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Email *</label>
+                    <input
+                      type="email"
+                      value={data.email}
+                      onChange={(e) => setData('email', e.target.value)}
+                      required
+                      className="w-full border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
+                    />
+                    {errors.email && <div className="mt-1 text-sm text-red-700 dark:text-red-300">{errors.email}</div>}
+                  </div>
                 </div>
                 <div>
-                  <label className="text-sm text-coin-muted">Email *</label>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Phone</label>
                   <input
-                    type="email"
-                    value={data.email}
-                    onChange={(e) => setData('email', e.target.value)}
-                    required
-                    className="w-full mt-1 rounded-lg border border-coin-border bg-white text-coin-text px-3 py-2 focus:outline-none focus:border-coin-accent/50"
+                    value={data.phone}
+                    onChange={(e) => setData('phone', e.target.value)}
+                    className="w-full border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
                   />
-                  {errors.email && <div className="text-sm text-red-400">{errors.email}</div>}
+                  {errors.phone && <div className="mt-1 text-sm text-red-700 dark:text-red-300">{errors.phone}</div>}
                 </div>
-              </div>
-              <div>
-                <label className="text-sm text-coin-muted">Phone</label>
-                <input
-                  value={data.phone}
-                  onChange={(e) => setData('phone', e.target.value)}
-                  className="w-full mt-1 rounded-lg border border-coin-border bg-white text-coin-text px-3 py-2 focus:outline-none focus:border-coin-accent/50"
-                />
-                {errors.phone && <div className="text-sm text-red-400">{errors.phone}</div>}
-              </div>
-              <div>
-                <label className="text-sm text-coin-muted">Resume (PDF/DOC/DOCX, max 5MB)</label>
-                <input
-                  type="file"
-                  accept=".pdf,.doc,.docx"
-                  onChange={(e) => setData('resume', e.currentTarget.files?.[0] ?? null)}
-                  className="w-full mt-1 block text-sm text-coin-text file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-coin-accent/10 file:text-coin-accent hover:file:bg-coin-accent/20"
-                />
-                {errors.resume && <div className="text-sm text-red-400">{errors.resume}</div>}
-              </div>
-              <div>
-                <label className="text-sm text-coin-muted">Notes</label>
-                <textarea
-                  value={data.notes}
-                  onChange={(e) => setData('notes', e.target.value)}
-                  className="w-full mt-1 rounded-lg border border-coin-border bg-white text-coin-text px-3 py-2 min-h-[120px] focus:outline-none focus:border-coin-accent/50"
-                />
-                {errors.notes && <div className="text-sm text-red-400">{errors.notes}</div>}
-              </div>
-              <div className="flex justify-end">
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Resume (PDF/DOC/DOCX, max 5MB)
+                  </label>
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    onChange={(e) => setData('resume', e.currentTarget.files?.[0] ?? null)}
+                    className="block w-full text-sm text-gray-600 file:mr-4 file:border-0 file:bg-coin-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-coin-800 hover:file:bg-coin-200 dark:text-gray-300 dark:file:bg-coin-900 dark:file:text-coin-100 dark:hover:file:bg-coin-800"
+                  />
+                  {errors.resume && <div className="mt-1 text-sm text-red-700 dark:text-red-300">{errors.resume}</div>}
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Notes</label>
+                  <textarea
+                    value={data.notes}
+                    onChange={(e) => setData('notes', e.target.value)}
+                    className="min-h-[120px] w-full resize-y border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
+                  />
+                  {errors.notes && <div className="mt-1 text-sm text-red-700 dark:text-red-300">{errors.notes}</div>}
+                </div>
+              </DialogBody>
+              <DialogFooter>
                 <button
                   type="submit"
                   disabled={processing}
-                  className="inline-flex items-center gap-2 px-5 py-3 bg-coin-accent text-white rounded-lg font-medium hover:bg-coin-accent-light disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-2 bg-coin-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-coin-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-coin-600 dark:hover:bg-coin-500"
                 >
-                  <IconMapper name="Send" className="w-5 h-5" /> Submit
+                  <IconMapper name="Send" className="h-5 w-5" /> Submit
                 </button>
-              </div>
+              </DialogFooter>
             </form>
-          </div>
-        </Modal>
+          </DialogContent>
+        </Dialog>
       </PageContainer>
     </PublicLayout>
   );

@@ -28,20 +28,20 @@ export default function CookieConsentBanner({ onAcceptAll, onRejectNonEssential,
       role="region"
       aria-label="Cookie consent"
     >
-      <div className="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-coin-border bg-coin-card shadow-card-hover">
+      <div className="mx-auto max-w-5xl overflow-hidden border border-gray-200 bg-white shadow-lg dark:border-gray-800 dark:bg-gray-950">
         <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
           <div className="flex items-start gap-3 sm:flex-1">
-            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-coin-100 text-coin-700">
+            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center bg-coin-100 text-coin-700 dark:bg-coin-900 dark:text-coin-100">
               <IconMapper name="Cookie" size={20} />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-coin-text">We use cookies</p>
-              <p className="mt-1 text-sm leading-relaxed text-coin-muted">
+              <p className="text-sm font-semibold text-gray-950 dark:text-gray-100">We use cookies</p>
+              <p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
                 We use strictly necessary cookies to run this site and keep sign-in secure. With your permission we
                 would also like to use analytics and marketing cookies. See our{' '}
                 <Link
                   href={safeRoute('public.terms')}
-                  className="font-medium text-coin-accent underline decoration-coin-accent/40 underline-offset-2 hover:text-coin-accent-light"
+                  className="font-medium text-coin-700 underline decoration-coin-600/40 underline-offset-2 hover:text-coin-600 dark:text-coin-300 dark:hover:text-coin-100"
                 >
                   Terms of Use
                 </Link>{' '}
@@ -54,7 +54,7 @@ export default function CookieConsentBanner({ onAcceptAll, onRejectNonEssential,
             <button
               type="button"
               onClick={onOpenSettings}
-              className="touch-target-min inline-flex items-center justify-center gap-1.5 rounded-lg border border-coin-border px-4 py-2.5 text-sm font-medium text-coin-text transition-colors hover:bg-coin-card-hover"
+              className="touch-target-min inline-flex items-center justify-center gap-1.5 border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
             >
               <IconMapper name="Settings2" size={16} />
               Customize
@@ -62,14 +62,14 @@ export default function CookieConsentBanner({ onAcceptAll, onRejectNonEssential,
             <button
               type="button"
               onClick={onRejectNonEssential}
-              className="touch-target-min inline-flex items-center justify-center rounded-lg border border-coin-border px-4 py-2.5 text-sm font-medium text-coin-text transition-colors hover:bg-coin-card-hover"
+              className="touch-target-min inline-flex items-center justify-center border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
             >
               Reject optional
             </button>
             <button
               type="button"
               onClick={onAcceptAll}
-              className="touch-target-min inline-flex items-center justify-center gap-1.5 rounded-lg bg-coin-700 px-4 py-2.5 text-sm font-semibold text-white shadow-cta transition-colors hover:bg-coin-600"
+              className="touch-target-min inline-flex items-center justify-center gap-1.5 bg-coin-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
             >
               <IconMapper name="Check" size={16} />
               Accept all

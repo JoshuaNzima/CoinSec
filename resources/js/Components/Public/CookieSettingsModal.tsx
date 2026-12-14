@@ -52,13 +52,13 @@ export default function CookieSettingsModal({ open, onOpenChange, value, onSave 
       <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <IconMapper name="Cookie" size={20} className="text-coin-500" />
+            <IconMapper name="Cookie" size={20} className="text-coin-600 dark:text-coin-400" />
             Cookie settings
           </DialogTitle>
         </DialogHeader>
 
         <DialogBody className="max-h-[60vh] space-y-3 overflow-y-auto">
-          <p className="text-sm leading-relaxed text-coin-muted">
+          <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">
             Choose which cookies we may set. Strictly necessary cookies are required for the site to work and cannot be
             switched off.
           </p>
@@ -67,15 +67,20 @@ export default function CookieSettingsModal({ open, onOpenChange, value, onSave 
             const isOn = category.id === 'essential' ? true : category.id === 'analytics' ? analytics : marketing;
 
             return (
-              <div key={category.id} className="rounded-xl border border-coin-border bg-coin-card p-4">
+              <div
+                key={category.id}
+                className="border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-coin-text">{category.title}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-coin-muted">{category.description}</p>
+                    <p className="text-sm font-semibold text-gray-950 dark:text-gray-100">{category.title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+                      {category.description}
+                    </p>
                   </div>
 
                   {category.required ? (
-                    <span className="shrink-0 rounded-full bg-coin-100 px-3 py-1 text-xs font-medium text-coin-700">
+                    <span className="shrink-0 bg-coin-100 px-3 py-1 text-xs font-medium text-coin-900 dark:bg-coin-900 dark:text-coin-100">
                       Always on
                     </span>
                   ) : (
@@ -86,11 +91,11 @@ export default function CookieSettingsModal({ open, onOpenChange, value, onSave 
                       aria-label={`${category.title} cookies`}
                       onClick={() => toggleState(category.id as 'analytics' | 'marketing', !isOn)}
                       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-                        isOn ? 'bg-coin-600' : 'bg-slate-300'
+                        isOn ? 'bg-coin-600 dark:bg-coin-500' : 'bg-slate-300 dark:bg-slate-600'
                       }`}
                     >
                       <span
-                        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                        className={`inline-block h-5 w-5 transform bg-white shadow transition-transform ${
                           isOn ? 'translate-x-5' : 'translate-x-0.5'
                         }`}
                       />
@@ -106,14 +111,14 @@ export default function CookieSettingsModal({ open, onOpenChange, value, onSave 
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="touch-target-min inline-flex items-center justify-center rounded-lg border border-coin-border px-4 py-2.5 text-sm font-medium text-coin-text transition-colors hover:bg-coin-card-hover"
+            className="touch-target-min inline-flex items-center justify-center border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="touch-target-min inline-flex items-center justify-center rounded-lg bg-coin-700 px-4 py-2.5 text-sm font-semibold text-white shadow-cta transition-colors hover:bg-coin-600"
+            className="touch-target-min inline-flex items-center justify-center bg-coin-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
           >
             Save preferences
           </button>

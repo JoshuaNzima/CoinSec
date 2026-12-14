@@ -21,10 +21,14 @@ const ISSUE_TYPES: IssueSubtype[] = [
   { value: 'incident', label: 'Incident / Emergency', context: 'category' },
 ];
 
-const TABS: { key: IntakeType; label: string; color: string }[] = [
-  { key: 'issue', label: 'Report an Issue', color: 'bg-coin-accent border-coin-accent' },
-  { key: 'quote', label: 'General Inquiry / Quote', color: 'bg-emerald-600 border-emerald-600' },
+const TABS: { key: IntakeType; label: string }[] = [
+  { key: 'issue', label: 'Report an Issue' },
+  { key: 'quote', label: 'General Inquiry / Quote' },
 ];
+
+const fieldClass =
+  'w-full border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-600/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500';
+const labelClass = 'mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300';
 
 const FAQ_DATA = [
   {
@@ -114,14 +118,6 @@ export default function ContactFormSection() {
     [isQuoteMode, intake, quote],
   );
 
-  const getBtnColor = (key: IntakeType) => {
-    const map: Record<IntakeType, string> = {
-      issue: 'bg-coin-accent border-coin-accent',
-      quote: 'bg-emerald-600 border-emerald-600',
-    };
-    return map[key];
-  };
-
   const activeProcessing = isQuoteMode ? quote.processing : intake.processing;
   const activeSuccess = flash?.success;
 
@@ -129,30 +125,16 @@ export default function ContactFormSection() {
   const activeContext = ISSUE_TYPES.find((it) => it.value === issueSubtype)?.context ?? 'urgency';
 
   return (
-    <section id="intake" className="relative py-28 md:py-36 bg-coin-dark overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-radial opacity-50" />
-      <div className="absolute inset-0 bg-grid opacity-30" />
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-coin-accent/15 to-transparent animate-scan-line" />
-      </div>
-      <div className="absolute top-0 left-0 w-24 h-24 border-l-2 border-t-2 border-coin-accent/8 rounded-tl-3xl" />
-      <div className="absolute top-0 right-0 w-24 h-24 border-r-2 border-t-2 border-coin-accent/8 rounded-tr-3xl" />
-      <div className="absolute bottom-0 left-0 w-24 h-24 border-l-2 border-b-2 border-coin-accent/8 rounded-bl-3xl" />
-      <div className="absolute bottom-0 right-0 w-24 h-24 border-r-2 border-b-2 border-coin-accent/8 rounded-br-3xl" />
-      <div className="absolute top-1/4 right-1/4 w-72 h-72 rounded-full bg-coin-accent/4 blur-3xl animate-pulse-glow" />
-      <div
-        className="absolute bottom-1/3 left-1/4 w-96 h-96 rounded-full bg-coin-accent/3 blur-3xl animate-pulse-glow"
-        style={{ animationDelay: '2s' }}
-      />
-
-      <div className="relative z-10 mx-auto max-w-5xl px-6 lg:px-8">
+    <section id="intake" className="bg-gray-50 py-16 dark:bg-gray-900 sm:py-24">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <AnimatePresence>
           {activeSuccess && (
             <motion.div
               initial={{ opacity: 0, y: -20, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -20 }}
-              className="mb-6 rounded-xl border border-green-500/20 bg-green-500/10 text-green-400 px-5 py-4 flex items-center gap-3 backdrop-blur-sm"
+              role="status"
+              className="mb-6 flex items-center gap-3 border-l-4 border-emerald-600 bg-emerald-50 px-5 py-4 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
             >
               <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
@@ -172,25 +154,28 @@ export default function ContactFormSection() {
             label="Contact Us"
             title="Let's Talk About Your Security Needs"
             description="Whether you need a quote, consultation, or immediate assistance — our team is ready 24/7."
+            align="left"
           />
         </AnimatedSection>
 
         {/* ── Emergency banner ── */}
         <AnimatedSection delay={0.1}>
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-red-500/20 bg-red-500/5 p-5 backdrop-blur-sm">
+          <div className="mt-8 flex flex-col items-start justify-between gap-4 border-l-4 border-coin-600 bg-white p-5 dark:bg-gray-950 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center shrink-0 animate-pulse-alert">
-                <AlertTriangle className="w-5 h-5 text-red-400" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-coin-100 text-coin-700 dark:bg-coin-900 dark:text-coin-100">
+                <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-coin-text">Emergency? We're here 24/7</div>
-                <div className="text-xs text-coin-muted">Call our dispatch center for immediate assistance</div>
+                <div className="text-sm font-semibold text-gray-950 dark:text-gray-100">Emergency? We're here 24/7</div>
+                <div className="text-xs text-gray-600 dark:text-gray-300">
+                  Call our dispatch center for immediate assistance
+                </div>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <a
                 href="tel:+265999611711"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-red-600 hover:bg-red-500 text-white text-sm font-semibold rounded-lg transition-all shrink-0"
+                className="inline-flex shrink-0 items-center gap-2 bg-coin-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
               >
                 <Phone className="w-4 h-4" /> +265 99 961 1711
               </a>
@@ -198,7 +183,7 @@ export default function ContactFormSection() {
                 href="https://wa.me/265999611711?text=Hi%20Coin%20Security%2C%20I%20need%20assistance."
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-all shrink-0"
+                className="inline-flex shrink-0 items-center gap-2 border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
@@ -210,9 +195,9 @@ export default function ContactFormSection() {
         </AnimatedSection>
 
         {/* ── Intake type selector ── */}
-        <div className="mt-10 mb-8">
-          <div className="text-sm text-coin-muted mb-4 text-center">Tell us what you need help with:</div>
-          <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
+        <div className="mb-6 mt-10">
+          <div className="mb-4 text-sm text-gray-600 dark:text-gray-300">Tell us what you need help with:</div>
+          <div className="grid max-w-md grid-cols-2 border border-gray-200 dark:border-gray-700">
             {TABS.map((tab) => (
               <motion.button
                 key={tab.key}
@@ -220,10 +205,10 @@ export default function ContactFormSection() {
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={() => setActiveIntake(tab.key)}
-                className={`w-full px-3 py-3 rounded-xl border text-sm font-medium transition-all duration-300 ${
+                className={`w-full px-3 py-3 text-sm font-semibold transition-colors ${
                   activeIntake === tab.key
-                    ? `${tab.color} text-white shadow-lg`
-                    : 'bg-coin-card text-coin-text border-coin-border hover:border-coin-accent/30'
+                    ? 'bg-coin-700 text-white dark:bg-coin-600'
+                    : 'bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-900'
                 }`}
               >
                 {tab.label}
@@ -232,9 +217,12 @@ export default function ContactFormSection() {
           </div>
         </div>
 
-        <div className="mt-8 grid lg:grid-cols-5 gap-12 lg:gap-16">
+        <div className="mt-8 grid gap-8 lg:grid-cols-5 lg:gap-10">
           <AnimatedSection direction="left" className="lg:col-span-3">
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form
+              onSubmit={handleSubmit}
+              className="space-y-5 border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950 sm:p-8"
+            >
               {/* Honeypot */}
               <input
                 type="text"
@@ -252,12 +240,8 @@ export default function ContactFormSection() {
               {/* Issue subtype selector (only when in issue mode) */}
               {!isQuoteMode && (
                 <div>
-                  <label className="block text-sm font-medium text-coin-muted mb-1.5">Issue Type *</label>
-                  <select
-                    value={issueSubtype}
-                    onChange={(e) => setIssueSubtype(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm focus:outline-none focus:border-coin-accent/50 transition-all"
-                  >
+                  <label className={labelClass}>Issue Type *</label>
+                  <select value={issueSubtype} onChange={(e) => setIssueSubtype(e.target.value)} className={fieldClass}>
                     {ISSUE_TYPES.map((it) => (
                       <option key={it.value} value={it.value}>
                         {it.label}
@@ -270,7 +254,7 @@ export default function ContactFormSection() {
               {/* Name + Email */}
               <div className="grid sm:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-sm font-medium text-coin-muted mb-1.5">Full Name *</label>
+                  <label className={labelClass}>Full Name *</label>
                   <input
                     type="text"
                     required
@@ -279,15 +263,15 @@ export default function ContactFormSection() {
                       if (isQuoteMode) quote.setData('name', e.target.value);
                       else intake.setData('name', e.target.value);
                     }}
-                    className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm placeholder:text-coin-muted/50 focus:outline-none focus:border-coin-accent/50 focus:ring-1 focus:ring-coin-accent/20 transition-all"
+                    className={fieldClass}
                     placeholder="Your name"
                   />
                   {isQuoteMode && quote.errors.name && (
-                    <div className="text-sm text-red-400 mt-1">{quote.errors.name}</div>
+                    <div className="mt-1 text-sm text-red-700 dark:text-red-300">{quote.errors.name}</div>
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-coin-muted mb-1.5">Email Address *</label>
+                  <label className={labelClass}>Email Address *</label>
                   <input
                     type="email"
                     required
@@ -296,11 +280,11 @@ export default function ContactFormSection() {
                       if (isQuoteMode) quote.setData('email', e.target.value);
                       else intake.setData('email', e.target.value);
                     }}
-                    className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm placeholder:text-coin-muted/50 focus:outline-none focus:border-coin-accent/50 focus:ring-1 focus:ring-coin-accent/20 transition-all"
+                    className={fieldClass}
                     placeholder="you@example.com"
                   />
                   {isQuoteMode && quote.errors.email && (
-                    <div className="text-sm text-red-400 mt-1">{quote.errors.email}</div>
+                    <div className="mt-1 text-sm text-red-700 dark:text-red-300">{quote.errors.email}</div>
                   )}
                 </div>
               </div>
@@ -308,7 +292,7 @@ export default function ContactFormSection() {
               {/* Phone + Company (quote) / Phone only (issue) */}
               <div className="grid sm:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-sm font-medium text-coin-muted mb-1.5">Phone Number</label>
+                  <label className={labelClass}>Phone Number</label>
                   <input
                     type="tel"
                     value={isQuoteMode ? quote.data.phone : intake.data.phone}
@@ -316,18 +300,18 @@ export default function ContactFormSection() {
                       if (isQuoteMode) quote.setData('phone', e.target.value);
                       else intake.setData('phone', e.target.value);
                     }}
-                    className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm placeholder:text-coin-muted/50 focus:outline-none focus:border-coin-accent/50 focus:ring-1 focus:ring-coin-accent/20 transition-all"
+                    className={fieldClass}
                     placeholder="+265 99 123 4567"
                   />
                 </div>
                 {isQuoteMode && (
                   <div>
-                    <label className="block text-sm font-medium text-coin-muted mb-1.5">Company Name</label>
+                    <label className={labelClass}>Company Name</label>
                     <input
                       type="text"
                       value={quote.data.company}
                       onChange={(e) => quote.setData('company', e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm placeholder:text-coin-muted/50 focus:outline-none focus:border-coin-accent/50 focus:ring-1 focus:ring-coin-accent/20 transition-all"
+                      className={fieldClass}
                       placeholder="Your company"
                     />
                   </div>
@@ -344,11 +328,11 @@ export default function ContactFormSection() {
                     className="space-y-5 overflow-hidden"
                   >
                     <div>
-                      <label className="block text-sm font-medium text-coin-muted mb-1.5">Service Interested In</label>
+                      <label className={labelClass}>Service Interested In</label>
                       <select
                         value={quote.data.service_interest}
                         onChange={(e) => quote.setData('service_interest', e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm focus:outline-none focus:border-coin-accent/50 transition-all"
+                        className={fieldClass}
                       >
                         <option value="general">General Inquiry</option>
                         <option value="security_guards">Security Guards (Man Guarding)</option>
@@ -361,11 +345,11 @@ export default function ContactFormSection() {
                     </div>
                     <div className="grid sm:grid-cols-2 gap-5">
                       <div>
-                        <label className="block text-sm font-medium text-coin-muted mb-1.5">Budget Range</label>
+                        <label className={labelClass}>Budget Range</label>
                         <select
                           value={quote.data.budget}
                           onChange={(e) => quote.setData('budget', e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm focus:outline-none focus:border-coin-accent/50 transition-all"
+                          className={fieldClass}
                         >
                           <option value="">Prefer to discuss</option>
                           <option value="under_5k">Under $5,000</option>
@@ -376,11 +360,11 @@ export default function ContactFormSection() {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-coin-muted mb-1.5">Timeline</label>
+                        <label className={labelClass}>Timeline</label>
                         <select
                           value={quote.data.timeline}
                           onChange={(e) => quote.setData('timeline', e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm focus:outline-none focus:border-coin-accent/50 transition-all"
+                          className={fieldClass}
                         >
                           <option value="">Select timeline</option>
                           <option value="asap">ASAP / Emergency</option>
@@ -400,29 +384,29 @@ export default function ContactFormSection() {
                 <details
                   open={extraOpen}
                   onToggle={(e) => setExtraOpen((e.target as HTMLDetailsElement).open)}
-                  className="rounded-xl border border-coin-border bg-coin-card/40 group"
+                  className="group border border-gray-200 dark:border-gray-800"
                 >
-                  <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium text-coin-muted flex items-center justify-between transition-colors hover:text-coin-text">
+                  <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-gray-700 transition-colors hover:text-coin-700 dark:text-gray-300 dark:hover:text-coin-300">
                     <span>Additional Details (optional)</span>
                     <ChevronDown className="w-4 h-4 group-open:rotate-180 transition-transform" />
                   </summary>
                   <div className="px-4 pb-4 space-y-4">
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-coin-muted mb-1.5">Client Name</label>
+                        <label className={labelClass}>Client Name</label>
                         <input
                           value={intake.data.client_name}
                           onChange={(e) => intake.setData('client_name', e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm focus:outline-none focus:border-coin-accent/50"
+                          className={fieldClass}
                           placeholder="Client name"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-coin-muted mb-1.5">Site</label>
+                        <label className={labelClass}>Site</label>
                         <input
                           value={intake.data.client_site}
                           onChange={(e) => intake.setData('client_site', e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm focus:outline-none focus:border-coin-accent/50"
+                          className={fieldClass}
                           placeholder="Site name"
                         />
                       </div>
@@ -434,9 +418,7 @@ export default function ContactFormSection() {
               {/* Subject / Title */}
               <div className="grid sm:grid-cols-3 gap-4">
                 <div className={isQuoteMode ? 'sm:col-span-3' : 'sm:col-span-2'}>
-                  <label className="block text-sm font-medium text-coin-muted mb-1.5">
-                    {isQuoteMode ? 'Subject *' : 'What happened? *'}
-                  </label>
+                  <label className={labelClass}>{isQuoteMode ? 'Subject *' : 'What happened? *'}</label>
                   <input
                     value={isQuoteMode ? quote.data.subject : intake.data.title}
                     onChange={(e) => {
@@ -444,11 +426,11 @@ export default function ContactFormSection() {
                       else intake.setData('title', e.target.value);
                     }}
                     placeholder={isQuoteMode ? 'e.g. Security quote for retail store' : 'Briefly describe the issue'}
-                    className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm placeholder:text-coin-muted/50 focus:outline-none focus:border-coin-accent/50 focus:ring-1 focus:ring-coin-accent/20 transition-all"
+                    className={fieldClass}
                     required
                   />
                   {isQuoteMode && quote.errors.subject && (
-                    <div className="text-sm text-red-400 mt-1">{quote.errors.subject}</div>
+                    <div className="mt-1 text-sm text-red-700 dark:text-red-300">{quote.errors.subject}</div>
                   )}
                 </div>
                 {/* Contextual dropdown for issue mode */}
@@ -456,11 +438,11 @@ export default function ContactFormSection() {
                   <div>
                     {activeContext === 'urgency' && (
                       <div>
-                        <label className="block text-sm font-medium text-coin-muted mb-1.5">Urgency</label>
+                        <label className={labelClass}>Urgency</label>
                         <select
                           value={intake.data.priority}
                           onChange={(e) => intake.setData('priority', e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm focus:outline-none focus:border-coin-accent/50 transition-all"
+                          className={fieldClass}
                         >
                           <option value="low">Low</option>
                           <option value="medium">Medium</option>
@@ -471,11 +453,11 @@ export default function ContactFormSection() {
                     )}
                     {activeContext === 'down_type' && (
                       <div>
-                        <label className="block text-sm font-medium text-coin-muted mb-1.5">Issue Type</label>
+                        <label className={labelClass}>Issue Type</label>
                         <select
                           value={intake.data.down_type}
                           onChange={(e) => intake.setData('down_type', e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm focus:outline-none focus:border-coin-accent/50 transition-all"
+                          className={fieldClass}
                         >
                           <option value="guard_absent">Guard Absent</option>
                           <option value="site_unmanned">Site Unmanned</option>
@@ -485,11 +467,11 @@ export default function ContactFormSection() {
                     )}
                     {activeContext === 'category' && (
                       <div>
-                        <label className="block text-sm font-medium text-coin-muted mb-1.5">Category</label>
+                        <label className={labelClass}>Category</label>
                         <select
                           value={intake.data.category}
                           onChange={(e) => intake.setData('category', e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm focus:outline-none focus:border-coin-accent/50 transition-all"
+                          className={fieldClass}
                         >
                           <option value="incident">Incident</option>
                           <option value="emergency">Emergency</option>
@@ -503,9 +485,7 @@ export default function ContactFormSection() {
 
               {/* Description / Message */}
               <div>
-                <label className="block text-sm font-medium text-coin-muted mb-1.5">
-                  {isQuoteMode ? 'Message *' : 'Tell us more *'}
-                </label>
+                <label className={labelClass}>{isQuoteMode ? 'Message *' : 'Tell us more *'}</label>
                 <textarea
                   value={isQuoteMode ? quote.data.message : intake.data.description}
                   onChange={(e) => {
@@ -515,11 +495,11 @@ export default function ContactFormSection() {
                   placeholder={
                     isQuoteMode ? 'Describe your security needs...' : 'Add details to help us respond quickly'
                   }
-                  className="w-full px-4 py-3 rounded-xl bg-coin-card border border-coin-border text-coin-text text-sm placeholder:text-coin-muted/50 focus:outline-none focus:border-coin-accent/50 focus:ring-1 focus:ring-coin-accent/20 min-h-[120px] resize-none transition-all"
+                  className={`${fieldClass} min-h-[120px] resize-y`}
                   required
                 />
                 {isQuoteMode && quote.errors.message && (
-                  <div className="text-sm text-red-400 mt-1">{quote.errors.message}</div>
+                  <div className="mt-1 text-sm text-red-700 dark:text-red-300">{quote.errors.message}</div>
                 )}
               </div>
 
@@ -528,9 +508,9 @@ export default function ContactFormSection() {
                 <details
                   open={attachOpen}
                   onToggle={(e) => setAttachOpen((e.target as HTMLDetailsElement).open)}
-                  className="rounded-xl border border-coin-border bg-coin-card/40 group"
+                  className="group border border-gray-200 dark:border-gray-800"
                 >
-                  <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium text-coin-muted flex items-center justify-between transition-colors hover:text-coin-text">
+                  <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-gray-700 transition-colors hover:text-coin-700 dark:text-gray-300 dark:hover:text-coin-300">
                     <span>Attachments (optional)</span>
                     <ChevronDown className="w-4 h-4 group-open:rotate-180 transition-transform" />
                   </summary>
@@ -539,10 +519,12 @@ export default function ContactFormSection() {
                       type="file"
                       multiple
                       onChange={(e) => intake.setData('attachments', Array.from(e.target.files || []))}
-                      className="block w-full text-sm text-coin-muted file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-coin-accent/10 file:text-coin-accent hover:file:bg-coin-accent/20"
+                      className="block w-full text-sm text-gray-600 file:mr-4 file:border-0 file:bg-coin-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-coin-800 hover:file:bg-coin-200 dark:text-gray-300 dark:file:bg-coin-900 dark:file:text-coin-100 dark:hover:file:bg-coin-800"
                     />
                     {intake.progress && (
-                      <div className="text-sm text-coin-muted">Uploading {intake.progress.percentage}%</div>
+                      <div className="text-sm text-gray-600 dark:text-gray-300">
+                        Uploading {intake.progress.percentage}%
+                      </div>
                     )}
                   </div>
                 </details>
@@ -554,9 +536,7 @@ export default function ContactFormSection() {
                 whileTap={{ scale: 0.99 }}
                 type="submit"
                 disabled={activeProcessing}
-                className={`w-full px-8 py-3.5 text-sm font-semibold text-white rounded-xl transition-all duration-300 shadow-lg shadow-coin-glow disabled:opacity-60 flex items-center justify-center gap-2 ${
-                  isQuoteMode ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-coin-accent hover:bg-coin-accent-light'
-                }`}
+                className="flex w-full items-center justify-center gap-2 bg-coin-700 px-8 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-coin-600 dark:hover:bg-coin-500"
               >
                 {activeProcessing ? (
                   <>
@@ -574,8 +554,8 @@ export default function ContactFormSection() {
           {/* ── Right: Contact Info ── */}
           <AnimatedSection direction="right" delay={0.2} className="lg:col-span-2">
             <div className="space-y-8">
-              <div className="p-8 rounded-2xl border border-coin-border bg-coin-card/60 backdrop-blur-sm group hover:border-coin-accent/20 transition-all duration-500">
-                <h3 className="text-lg font-bold text-coin-text mb-6">Contact Information</h3>
+              <div className="border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-950 sm:p-8">
+                <h3 className="mb-6 text-lg font-semibold text-gray-950 dark:text-gray-100">Contact information</h3>
                 <div className="space-y-5">
                   {[
                     { icon: 'MapPin', label: 'Head Office', value: 'Area 47/4, Viphya street, Lilongwe, Malawi' },
@@ -583,33 +563,36 @@ export default function ContactFormSection() {
                     { icon: 'Mail', label: 'Email', value: 'info@coinsecurity.mw' },
                     { icon: 'Clock', label: 'Hours', value: '24/7 — We never close' },
                   ].map((item) => (
-                    <div key={item.label} className="flex items-start gap-4 group">
-                      <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-coin-accent/10 text-coin-accent shrink-0 group-hover:bg-coin-accent/20 transition-all duration-300">
-                        <IconMapper name={item.icon} className="w-5 h-5" />
+                    <div
+                      key={item.label}
+                      className="flex items-start gap-4 border-t border-gray-200 pt-4 first:border-0 first:pt-0 dark:border-gray-800"
+                    >
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-coin-100 text-coin-700 dark:bg-coin-900 dark:text-coin-100">
+                        <IconMapper name={item.icon} className="h-5 w-5" />
                       </div>
                       <div>
-                        <div className="text-xs text-coin-muted">{item.label}</div>
-                        <div className="text-sm font-medium text-coin-text">{item.value}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">{item.label}</div>
+                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.value}</div>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="p-8 rounded-2xl border border-red-500/20 bg-gradient-to-br from-red-500/5 to-red-500/10 backdrop-blur-sm">
+              <div className="border-l-4 border-coin-600 bg-white p-6 dark:bg-gray-950 sm:p-8">
                 <div className="flex items-start gap-4">
-                  <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-500/10 text-red-400 shrink-0 animate-pulse-alert">
-                    <AlertTriangle className="w-6 h-6" />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-coin-100 text-coin-700 dark:bg-coin-900 dark:text-coin-100">
+                    <AlertTriangle className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-coin-text mb-1">Emergency Response</h3>
-                    <p className="text-xs text-coin-muted mb-3">
+                    <h3 className="mb-1 text-sm font-semibold text-gray-950 dark:text-gray-100">Emergency response</h3>
+                    <p className="mb-3 text-xs leading-5 text-gray-600 dark:text-gray-300">
                       Active security emergency? Call our dispatch center immediately.
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <a
                         href="tel:+265999611711"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-500 rounded-lg transition-all"
+                        className="inline-flex items-center gap-2 bg-coin-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
                       >
                         <Phone className="w-4 h-4" /> +265 99 961 1711
                       </a>
@@ -617,7 +600,7 @@ export default function ContactFormSection() {
                         href="https://wa.me/265999611711?text=Hi%20Coin%20Security%2C%20I%20have%20an%20emergency."
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-all text-sm"
+                        className="inline-flex items-center gap-2 border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
                       >
                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                           <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
@@ -629,14 +612,11 @@ export default function ContactFormSection() {
                 </div>
               </div>
 
-              <div className="p-6 rounded-2xl border border-coin-border bg-coin-card/40 backdrop-blur-sm">
-                <h4 className="text-sm font-semibold text-coin-text mb-3">Operating Regions</h4>
-                <div className="flex flex-wrap gap-2">
+              <div className="border-y border-gray-200 py-5 dark:border-gray-800">
+                <h4 className="mb-3 text-sm font-semibold text-gray-950 dark:text-gray-100">Operating regions</h4>
+                <div className="flex flex-wrap gap-x-4 gap-y-2">
                   {['Blantyre', 'Lilongwe', 'Mzuzu', 'Zomba', 'Mangochi', 'Salima'].map((region) => (
-                    <span
-                      key={region}
-                      className="px-3 py-1 text-xs font-medium text-coin-accent bg-coin-accent/10 rounded-full"
-                    >
+                    <span key={region} className="text-sm text-gray-600 dark:text-gray-300">
                       {region}
                     </span>
                   ))}
@@ -648,15 +628,16 @@ export default function ContactFormSection() {
 
         {/* ── FAQ ── */}
         <AnimatedSection delay={0.3}>
-          <div className="mt-24">
-            <div className="text-center mb-12">
-              <span className="inline-block text-xs font-semibold tracking-widest uppercase text-coin-accent bg-coin-accent/10 px-4 py-1.5 rounded-full mb-4">
-                FAQ
-              </span>
-              <h2 className="text-3xl font-bold text-coin-text mb-2">Frequently Asked Questions</h2>
-              <p className="text-coin-muted">Common questions about our security services</p>
+          <div className="mt-16 border-t border-gray-200 pt-12 dark:border-gray-800 sm:mt-20 sm:pt-16">
+            <div className="mb-9">
+              <SectionHeading
+                label="FAQ"
+                title="Frequently asked questions"
+                description="Common questions about our security services."
+                align="left"
+              />
             </div>
-            <div className="max-w-3xl mx-auto space-y-3">
+            <div className="mx-auto max-w-4xl divide-y divide-gray-200 border-y border-gray-200 dark:divide-gray-800 dark:border-gray-800">
               {FAQ_DATA.map((faq, i) => (
                 <motion.div
                   key={i}
@@ -668,12 +649,14 @@ export default function ContactFormSection() {
                   <button
                     type="button"
                     onClick={() => setFaqOpen(faqOpen === i ? null : i)}
-                    className="w-full text-left rounded-xl border border-coin-border bg-coin-card/60 p-5 transition-all hover:border-coin-accent/20 hover:shadow-lg"
+                    className="w-full bg-white px-4 py-5 text-left transition-colors hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-coin-600 dark:bg-gray-950 dark:hover:bg-gray-900 sm:px-6"
+                    aria-expanded={faqOpen === i}
+                    aria-controls={`faq-answer-${i}`}
                   >
                     <div className="flex items-center justify-between gap-4">
-                      <h3 className="font-semibold text-coin-text">{faq.q}</h3>
+                      <h3 className="font-semibold text-gray-950 dark:text-gray-100">{faq.q}</h3>
                       <ChevronDown
-                        className={`w-4 h-4 text-coin-muted shrink-0 transition-transform duration-300 ${faqOpen === i ? 'rotate-180' : ''}`}
+                        className={`h-4 w-4 shrink-0 text-gray-500 transition-transform duration-300 dark:text-gray-400 ${faqOpen === i ? 'rotate-180' : ''}`}
                       />
                     </div>
                     <AnimatePresence>
@@ -682,7 +665,8 @@ export default function ContactFormSection() {
                           initial={{ opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={{ opacity: 0, height: 0 }}
-                          className="mt-3 text-coin-muted text-sm overflow-hidden"
+                          id={`faq-answer-${i}`}
+                          className="mt-3 overflow-hidden text-sm leading-6 text-gray-600 dark:text-gray-300"
                         >
                           {faq.a}
                         </motion.p>

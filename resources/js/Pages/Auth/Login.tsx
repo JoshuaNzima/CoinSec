@@ -1,10 +1,7 @@
-import { Head, Link, usePage, router } from '@inertiajs/react';
-import { FormEventHandler, useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Eye, EyeOff, Lock, User, ArrowRight, Fingerprint, Sparkles, Sun, Moon, Shield } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { type FormEvent, useState } from 'react';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, ShieldCheck, UserRound } from 'lucide-react';
 import type { PageProps } from '@/types';
-import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
 import { assetUrl } from '@/utils/assetUrl';
 
@@ -17,43 +14,9 @@ export default function Login({ status, canResetPassword }: { status?: string; c
   const [remember, setRemember] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [focusedField, setFocusedField] = useState<'login' | 'password' | null>(null);
-  const [darkMode, setDarkMode] = useState(false);
-  const [particles, setParticles] = useState<Array<{ id: number; x: number; y: number; delay: number; size: number }>>(
-    [],
-  );
 
-  // Generate particles on mount
-  useEffect(() => {
-    const newParticles = Array.from({ length: 20 }, (_, i) => ({
-      id: i,
-      x: Math.random() * 100,
-      y: Math.random() * 100,
-      delay: Math.random() * 3,
-      size: Math.random() * 4 + 2,
-    }));
-    setParticles(newParticles);
-  }, []);
-
-  // Check system preference on mount
-  useEffect(() => {
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const savedMode = localStorage.getItem('coinsec-theme');
-    if (savedMode) {
-      setDarkMode(savedMode === 'dark');
-    } else {
-      setDarkMode(prefersDark);
-    }
-  }, []);
-
-  const toggleDarkMode = () => {
-    const newMode = !darkMode;
-    setDarkMode(newMode);
-    localStorage.setItem('coinsec-theme', newMode ? 'dark' : 'light');
-  };
-
-  const submit: FormEventHandler = (e) => {
-    e.preventDefault();
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setProcessing(true);
     router.post(
       safeRoute('login'),
@@ -66,395 +29,198 @@ export default function Login({ status, canResetPassword }: { status?: string; c
   };
 
   return (
-    <div
-      className={`min-h-screen w-full flex items-center justify-center relative overflow-hidden transition-colors duration-300 ${
-        darkMode ? 'bg-[#0a0a0f]' : 'bg-gradient-to-br from-gray-50 to-gray-100'
-      }`}
-    >
-      <Head title="CoinSec — Sign In" />
-      <PageContainer>
-        <PageHeader title={'Login'} />
+    <div className="min-h-screen bg-white text-gray-950 dark:bg-gray-950 dark:text-gray-100">
+      <Head title="Login — Coin Security" />
 
-        {/* Background decoration */}
-        <div className={`absolute inset-0 transition-opacity duration-300 ${darkMode ? 'opacity-100' : 'opacity-30'}`}>
-          <div
-            className={`absolute inset-0 ${darkMode ? 'bg-gradient-to-br from-red-950/20 via-transparent to-black' : 'bg-gradient-to-br from-red-100/50 via-white to-gray-100'}`}
-          />
-        </div>
-
-        {/* Grid pattern */}
-        <div
-          className="absolute inset-0 opacity-[0.03]"
-          style={{
-            backgroundImage: `linear-gradient(${darkMode ? 'rgba(220, 38, 38' : 'rgba(0, 0, 0'}, 0.5) 1px, transparent 1px), linear-gradient(90deg, ${darkMode ? 'rgba(220, 38, 38' : 'rgba(0, 0, 0'}, 0.5) 1px, transparent 1px)`,
-            backgroundSize: '50px 50px',
-          }}
-        />
-
-        {/* Dark mode toggle */}
-        <motion.button
-          onClick={toggleDarkMode}
-          className={`absolute top-6 right-6 p-3 rounded-full transition-all z-50 ${
-            darkMode ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-white text-gray-700 hover:bg-gray-100 shadow-lg'
-          }`}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-        </motion.button>
-
-        {/* Main content */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="relative z-10 w-full max-w-md px-4"
-        >
-          <div
-            className={`rounded-3xl shadow-2xl overflow-hidden transition-colors duration-300 ${
-              darkMode ? 'bg-gray-900/80 border border-white/10' : 'bg-white border border-gray-200'
-            }`}
+      <header className="border-b border-gray-200 dark:border-gray-800">
+        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
+          <Link href={safeRoute('public.home')} className="flex items-center gap-3">
+            <img src={assetUrl('images/Coin-logo.png')} alt="" className="h-10 w-10 object-contain" />
+            <span className="text-base font-semibold tracking-tight">
+              Coin <span className="text-coin-700 dark:text-coin-300">Security</span>
+            </span>
+          </Link>
+          <Link
+            href={safeRoute('public.home')}
+            className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 transition-colors hover:text-coin-700 dark:text-gray-300 dark:hover:text-coin-300"
           >
-            {/* Top accent line */}
-            <div className="h-1 bg-gradient-to-r from-red-600 via-red-500 to-orange-500" />
+            <ArrowLeft className="h-4 w-4" />
+            Back to website
+          </Link>
+        </div>
+      </header>
 
-            <div className="p-8 md:p-10">
-              {/* Logo with animated glow and particles */}
-              <motion.div
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="flex flex-col items-center mb-8 relative"
+      <main className="mx-auto grid min-h-[calc(100vh-5rem)] max-w-7xl lg:grid-cols-2">
+        <section className="relative hidden min-h-[38rem] overflow-hidden bg-coin-900 lg:block">
+          <img
+            src={assetUrl('images/compound.png')}
+            alt="Coin Security officer and rapid response vehicle at a secured property"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-coin-900/70" />
+          <div className="relative flex h-full flex-col justify-between p-10 text-white xl:p-14">
+            <div className="flex items-center gap-3 text-sm font-medium text-coin-100">
+              <ShieldCheck className="h-5 w-5" />
+              Secure operations, wherever you work
+            </div>
+            <div className="max-w-xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-coin-100">Coin Security portal</p>
+              <p className="mt-4 text-4xl font-semibold leading-tight tracking-tight text-white xl:text-5xl">
+                Keeping your operations moving.
+              </p>
+              <p className="mt-5 max-w-lg text-base leading-7 text-white/80">
+                Sign in to manage your security services, stay connected with your team and keep your operations moving.
+              </p>
+            </div>
+            <p className="text-sm text-white/70">Protecting Malawi, one client at a time.</p>
+          </div>
+        </section>
+
+        <section className="flex items-center justify-center px-5 py-12 sm:px-10 lg:px-12">
+          <div className="w-full max-w-md">
+            <div className="mb-8">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-coin-700 dark:text-coin-300">
+                Welcome back
+              </p>
+              <h1 className="mt-3 text-3xl font-semibold tracking-tight">Good to have you back.</h1>
+              <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                Enter your email or phone number and password to continue.
+              </p>
+            </div>
+
+            {status && (
+              <div
+                role="status"
+                className="mb-6 border-l-4 border-emerald-600 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
               >
-                {/* Particle effects */}
-                <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                  {particles.map((particle) => (
-                    <motion.div
-                      key={particle.id}
-                      className={`absolute rounded-full ${darkMode ? 'bg-red-500/30' : 'bg-red-500/20'}`}
-                      style={{
-                        left: `${particle.x}%`,
-                        top: `${particle.y}%`,
-                        width: particle.size,
-                        height: particle.size,
-                      }}
-                      animate={{
-                        scale: [1, 1.5, 1],
-                        opacity: [0.3, 0.8, 0.3],
-                        y: [0, -20, 0],
-                      }}
-                      transition={{
-                        duration: 3,
-                        delay: particle.delay,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                      }}
-                    />
-                  ))}
+                {status}
+              </div>
+            )}
+
+            <form onSubmit={submit} className="space-y-5">
+              <div>
+                <label htmlFor="login" className="mb-2 block text-sm font-medium text-gray-800 dark:text-gray-200">
+                  Email or phone
+                </label>
+                <div className="relative">
+                  <UserRound
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                  />
+                  <input
+                    id="login"
+                    name="login"
+                    type="text"
+                    value={login}
+                    onChange={(event) => setLogin(event.target.value)}
+                    placeholder="Enter your email or phone"
+                    autoComplete="username"
+                    aria-invalid={Boolean(errors.login)}
+                    aria-describedby={errors.login ? 'login-error' : undefined}
+                    required
+                    className="block w-full border border-gray-300 bg-white py-3 pl-10 pr-4 text-sm text-gray-950 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-600/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                  />
                 </div>
-
-                {/* Glowing logo container */}
-                <motion.div
-                  className="relative w-28 h-28 mb-4"
-                  animate={{
-                    boxShadow: [
-                      '0 0 20px rgba(220, 38, 38, 0.3)',
-                      '0 0 40px rgba(220, 38, 38, 0.5)',
-                      '0 0 20px rgba(220, 38, 38, 0.3)',
-                    ],
-                  }}
-                  transition={{
-                    duration: 2,
-                    repeat: Infinity,
-                    ease: 'easeInOut',
-                  }}
-                >
-                  {/* Outer glow ring */}
-                  <motion.div
-                    className="absolute inset-0 rounded-full"
-                    animate={{
-                      scale: [1, 1.1, 1],
-                      opacity: [0.5, 0.8, 0.5],
-                    }}
-                    transition={{
-                      duration: 2,
-                      repeat: Infinity,
-                      ease: 'easeInOut',
-                    }}
-                    style={{
-                      background: 'radial-gradient(circle, rgba(220, 38, 38, 0.2) 0%, transparent 70%)',
-                    }}
-                  />
-
-                  {/* Inner pulse ring */}
-                  <motion.div
-                    className="absolute inset-2 rounded-full border-2 border-red-500/30"
-                    animate={{
-                      scale: [1, 1.2, 1],
-                      opacity: [0.5, 0, 0.5],
-                    }}
-                    transition={{
-                      duration: 2,
-                      repeat: Infinity,
-                      ease: 'easeOut',
-                    }}
-                  />
-
-                  {/* Logo image */}
-                  <motion.div
-                    className="relative z-10 w-full h-full flex items-center justify-center"
-                    whileHover={{ scale: 1.05 }}
-                    transition={{ type: 'spring', stiffness: 300 }}
-                  >
-                    <img
-                      src={assetUrl('images/Coin-logo.png')}
-                      alt="CoinSec Logo"
-                      className="w-full h-full object-contain drop-shadow-[0_0_15px_rgba(220,38,38,0.4)]"
-                    />
-                  </motion.div>
-
-                  {/* Shield icon overlay */}
-                  <motion.div
-                    className="absolute -bottom-1 -right-1 bg-gradient-to-br from-red-600 to-red-700 rounded-full p-1.5 shadow-lg"
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 0.5, type: 'spring', stiffness: 300 }}
-                  >
-                    <Shield className="w-3 h-3 text-white" />
-                  </motion.div>
-                </motion.div>
-
-                {/* Title with gradient */}
-                <motion.h1
-                  className="text-2xl font-bold tracking-tight"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.4 }}
-                >
-                  <span
-                    className={`bg-gradient-to-r from-red-600 via-red-500 to-orange-500 bg-clip-text text-transparent`}
-                  >
-                    CoinSec
-                  </span>
-                </motion.h1>
-                <motion.p
-                  className={`mt-1 text-sm transition-colors ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.5 }}
-                >
-                  Security Operations Platform
-                </motion.p>
-              </motion.div>
-
-              {/* Status message */}
-              <AnimatePresence>
-                {status && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="mb-6 p-4 rounded-xl bg-green-500/10 border border-green-500/20 text-green-500 text-sm text-center"
-                  >
-                    {status}
-                  </motion.div>
+                {errors.login && (
+                  <p id="login-error" className="mt-2 text-sm text-red-700 dark:text-red-300">
+                    {errors.login}
+                  </p>
                 )}
-              </AnimatePresence>
+              </div>
 
-              {/* Login form */}
-              <form onSubmit={submit} className="space-y-5">
-                {/* Login field */}
-                <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }}>
-                  <label
-                    className={`block text-xs font-medium uppercase tracking-wider mb-2 transition-colors ${
-                      darkMode ? 'text-gray-400' : 'text-gray-500'
-                    }`}
-                  >
-                    Email or Phone
-                  </label>
-                  <div
-                    className={`relative group rounded-xl overflow-hidden transition-all duration-300 ${
-                      focusedField === 'login' ? 'ring-2 ring-red-500/50' : ''
-                    }`}
-                  >
-                    <div
-                      className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${
-                        darkMode ? 'text-gray-500' : 'text-gray-400'
-                      }`}
-                    >
-                      <User className="w-5 h-5" />
-                    </div>
-                    <input
-                      type="text"
-                      value={login}
-                      onChange={(e) => setLogin(e.target.value)}
-                      onFocus={() => setFocusedField('login')}
-                      onBlur={() => setFocusedField(null)}
-                      placeholder="Enter your email or phone"
-                      className={`w-full border rounded-xl py-4 pl-12 pr-4 transition-all focus:outline-none ${
-                        darkMode
-                          ? 'bg-black/30 border-white/10 text-white placeholder-gray-500 focus:border-red-500/50'
-                          : 'bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:border-red-500 focus:ring-1 focus:ring-red-500'
-                      }`}
-                      autoComplete="username"
-                      autoFocus
-                    />
-                  </div>
-                  {errors.login && (
-                    <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-2 text-xs text-red-500">
-                      {errors.login}
-                    </motion.p>
-                  )}
-                </motion.div>
-
-                {/* Password field */}
-                <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 }}>
-                  <label
-                    className={`block text-xs font-medium uppercase tracking-wider mb-2 transition-colors ${
-                      darkMode ? 'text-gray-400' : 'text-gray-500'
-                    }`}
-                  >
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-4">
+                  <label htmlFor="password" className="block text-sm font-medium text-gray-800 dark:text-gray-200">
                     Password
                   </label>
-                  <div
-                    className={`relative group rounded-xl overflow-hidden transition-all duration-300 ${
-                      focusedField === 'password' ? 'ring-2 ring-red-500/50' : ''
-                    }`}
-                  >
-                    <div
-                      className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${
-                        darkMode ? 'text-gray-500' : 'text-gray-400'
-                      }`}
-                    >
-                      <Lock className="w-5 h-5" />
-                    </div>
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      onFocus={() => setFocusedField('password')}
-                      onBlur={() => setFocusedField(null)}
-                      placeholder="Enter your password"
-                      className={`w-full border rounded-xl py-4 pl-12 pr-12 transition-all focus:outline-none ${
-                        darkMode
-                          ? 'bg-black/30 border-white/10 text-white placeholder-gray-500 focus:border-red-500/50'
-                          : 'bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:border-red-500 focus:ring-1 focus:ring-red-500'
-                      }`}
-                      autoComplete="current-password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className={`absolute right-4 top-1/2 -translate-y-1/2 transition-colors ${
-                        darkMode ? 'text-gray-500 hover:text-gray-300' : 'text-gray-400 hover:text-gray-600'
-                      }`}
-                    >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                  {errors.password && (
-                    <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-2 text-xs text-red-500">
-                      {errors.password}
-                    </motion.p>
-                  )}
-                </motion.div>
-
-                {/* Remember me and forgot password */}
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.5 }}
-                  className="flex items-center justify-between"
-                >
-                  <label className="flex items-center gap-2 cursor-pointer group">
-                    <div className="relative">
-                      <input
-                        type="checkbox"
-                        checked={remember}
-                        onChange={(e) => setRemember(e.target.checked)}
-                        className="peer sr-only"
-                      />
-                      <div
-                        className={`w-5 h-5 rounded border transition-all ${
-                          darkMode
-                            ? 'border-white/20 bg-black/30 peer-checked:bg-red-600 peer-checked:border-red-600'
-                            : 'border-gray-300 bg-white peer-checked:bg-red-600 peer-checked:border-red-600'
-                        }`}
-                      />
-                      <svg
-                        className="absolute inset-0 w-5 h-5 text-white opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none"
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    </div>
-                    <span
-                      className={`text-sm transition-colors ${darkMode ? 'text-gray-400 group-hover:text-gray-300' : 'text-gray-500 group-hover:text-gray-700'}`}
-                    >
-                      Remember me
-                    </span>
-                  </label>
-
                   {canResetPassword && (
                     <Link
                       href={safeRoute('password.request')}
-                      className="text-sm text-red-500 hover:text-red-600 transition-colors"
+                      className="text-sm font-medium text-coin-700 underline-offset-4 hover:underline dark:text-coin-300"
                     >
                       Forgot password?
                     </Link>
                   )}
-                </motion.div>
-
-                {/* Submit button */}
-                <motion.button
-                  type="submit"
-                  disabled={processing}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.6 }}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="relative w-full group overflow-hidden"
-                >
-                  <div className="absolute inset-0 bg-gradient-to-r from-red-600 to-red-500 rounded-xl" />
-                  <div className="absolute inset-0 bg-gradient-to-r from-red-500 to-orange-500 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl" />
-                  <div className="relative flex items-center justify-center gap-2 py-4 text-white font-semibold">
-                    {processing ? (
-                      <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                      >
-                        <Sparkles className="w-5 h-5" />
-                      </motion.div>
+                </div>
+                <div className="relative">
+                  <LockKeyhole
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                  />
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="Enter your password"
+                    autoComplete="current-password"
+                    aria-invalid={Boolean(errors.password)}
+                    aria-describedby={errors.password ? 'password-error' : undefined}
+                    required
+                    className="block w-full border border-gray-300 bg-white py-3 pl-10 pr-12 text-sm text-gray-950 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-600/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-coin-600 dark:text-gray-400 dark:hover:text-gray-100"
+                  >
+                    {showPassword ? (
+                      <EyeOff aria-hidden="true" className="h-4 w-4" />
                     ) : (
-                      <>
-                        <Fingerprint className="w-5 h-5" />
-                        <span>Sign In</span>
-                        <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                      </>
+                      <Eye aria-hidden="true" className="h-4 w-4" />
                     )}
-                  </div>
-                </motion.button>
-              </form>
+                  </button>
+                </div>
+                {errors.password && (
+                  <p id="password-error" className="mt-2 text-sm text-red-700 dark:text-red-300">
+                    {errors.password}
+                  </p>
+                )}
+              </div>
 
-              {/* Footer */}
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.7 }}
-                className={`mt-8 text-center text-xs transition-colors ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}
+              <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-gray-600 dark:text-gray-300">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(event) => setRemember(event.target.checked)}
+                  className="h-4 w-4 border-gray-300 text-coin-700 focus:ring-coin-600 dark:border-gray-700 dark:bg-gray-900"
+                />
+                Remember me
+              </label>
+
+              <button
+                type="submit"
+                disabled={processing}
+                className="inline-flex w-full items-center justify-center gap-2 bg-coin-700 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coin-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-coin-600 dark:hover:bg-coin-500"
               >
-                Protected by CoinSec Security Protocol
-              </motion.p>
-            </div>
+                {processing ? (
+                  <>
+                    <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    Login <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </>
+                )}
+              </button>
+            </form>
+
+            <p className="mt-8 border-t border-gray-200 pt-5 text-xs leading-5 text-gray-500 dark:border-gray-800 dark:text-gray-400">
+              Need help accessing your account?{' '}
+              <a
+                href="mailto:info@coinsecuritymw.com"
+                className="font-medium text-coin-700 underline-offset-4 hover:underline dark:text-coin-300"
+              >
+                Contact Coin Security
+              </a>
+            </p>
           </div>
-        </motion.div>
-      </PageContainer>
+        </section>
+      </main>
     </div>
   );
 }

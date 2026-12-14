@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
-import { motion } from 'framer-motion';
 import PublicLayout from '@/Layouts/PublicLayout';
 import IconMapper from '@/Components/IconMapper';
 import AnimatedSection from '@/Components/Public/AnimatedSection';
-import SecurityHeroBackground from '@/Components/Public/SecurityHeroBackground';
 import QuoteModal from '@/Components/Public/QuoteModal';
+import PageHero from '@/Components/ui/page-hero';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
 
 interface Service {
@@ -24,69 +22,49 @@ export default function ServicePage({ service }: { service: Service }) {
   return (
     <PublicLayout title={`${service?.title ?? 'Service'} — Coin Security`}>
       <Head title={service?.title ?? 'Service'} />
-      <PageContainer>
-        <PageHeader title={'Service'} />
-        <SecurityHeroBackground showImage showCanvas showBadges className="pt-28 pb-16">
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: [0.25, 0.1, 0.25, 1] }}
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-xl bg-coin-accent flex items-center justify-center shadow-lg shadow-coin-glow">
-                  <IconMapper name={service.icon} className="w-8 h-8 text-white" />
-                </div>
-                <h1 className="text-4xl md:text-5xl font-bold text-coin-text">{service.title}</h1>
-              </div>
-              <p className="mt-4 text-coin-muted max-w-3xl text-lg">{service.intro}</p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <motion.button
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.97 }}
-                  type="button"
-                  onClick={() => setShowQuote(true)}
-                  className="inline-flex items-center gap-2 px-5 py-3 bg-coin-accent rounded-lg font-medium text-white shadow hover:bg-coin-accent-light transition-colors"
-                >
-                  <IconMapper name="Phone" className="w-5 h-5" /> Request Quote
-                </motion.button>
-                <Link
-                  href={safeRoute('public.services')}
-                  className="inline-flex items-center gap-2 px-5 py-3 bg-coin-card/80 backdrop-blur-sm border border-coin-border rounded-lg font-medium text-coin-text hover:border-coin-accent/40 transition-colors"
-                >
-                  <IconMapper name="ArrowLeft" className="w-5 h-5" /> Back to Services
-                </Link>
-              </div>
-            </motion.div>
-          </div>
-        </SecurityHeroBackground>
-        <section className="py-20 bg-coin-surface">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <PageContainer spacing="flush">
+        <PageHero
+          eyebrow="Coin Security service"
+          title={service?.title ?? 'Security service'}
+          description={service?.intro}
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() => setShowQuote(true)}
+                className="inline-flex items-center gap-2 bg-white px-5 py-3 text-sm font-semibold text-coin-900 transition-colors hover:bg-coin-100 dark:text-coin-900"
+              >
+                <IconMapper name="Phone" className="h-4 w-4" /> Request a quote
+              </button>
+              <Link
+                href={safeRoute('public.services')}
+                className="inline-flex items-center gap-2 border border-white/40 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+              >
+                <IconMapper name="ArrowLeft" className="h-4 w-4" /> All services
+              </Link>
+            </>
+          }
+        />
+        <section className="bg-white py-14 dark:bg-gray-950 sm:py-20">
+          <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <AnimatedSection>
-              <div className="text-center mb-12">
-                <div className="inline-block text-xs font-semibold tracking-widest uppercase text-coin-accent bg-coin-accent/10 px-4 py-1.5 rounded-full mb-4">
-                  Service Features
-                </div>
-                <h2 className="text-3xl font-bold text-coin-text">What's Included</h2>
+              <div className="mb-9 max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-coin-700 dark:text-coin-300">
+                  The service
+                </p>
+                <h2 className="mt-3 text-3xl font-semibold tracking-tight text-gray-950 dark:text-gray-100">
+                  What this includes
+                </h2>
               </div>
             </AnimatedSection>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid gap-px border-y border-gray-200 bg-gray-200 dark:border-gray-700 dark:bg-gray-700 md:grid-cols-2">
               {service.features.map((f, i) => (
                 <AnimatedSection key={i} delay={i * 0.06}>
-                  <div className="group rounded-2xl border border-coin-border p-6 bg-coin-card/60 transition-all duration-300 hover:border-coin-accent/30 hover:shadow-lg hover:shadow-coin-glow hover:-translate-y-1">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-coin-accent/10 text-coin-accent flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <IconMapper name="Check" className="w-5 h-5" />
-                      </div>
-                      <div className="font-medium text-coin-text">{f}</div>
-                    </div>
-                    {/* Animated progress bar */}
-                    <div className="mt-3 h-0.5 bg-coin-card rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-coin-accent/40 rounded-full transition-all duration-1000"
-                        style={{ width: `${((i + 1) / service.features.length) * 100}%` }}
-                      />
-                    </div>
+                  <div className="flex min-h-24 items-center gap-5 bg-white px-5 py-6 dark:bg-gray-950 sm:px-7">
+                    <span className="text-sm font-semibold tabular-nums text-coin-700 dark:text-coin-300">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <div className="font-medium text-gray-900 dark:text-gray-100">{f}</div>
                   </div>
                 </AnimatedSection>
               ))}

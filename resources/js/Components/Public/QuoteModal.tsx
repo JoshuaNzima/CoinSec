@@ -1,7 +1,6 @@
 import React from 'react';
 import { useForm } from '@inertiajs/react';
-import Modal from '@/Components/Modal';
-import IconMapper from '@/Components/IconMapper';
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { Send } from 'lucide-react';
 
 interface Props {
@@ -31,15 +30,12 @@ export default function QuoteModal({ show, onClose, subjectPrefix }: Props) {
   };
 
   return (
-    <Modal show={show} onClose={onClose} maxWidth="xl">
-      <div className="p-6 bg-coin-dark text-coin-text">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold">Request a Quote</h3>
-          <button type="button" onClick={onClose} className="text-coin-muted hover:text-coin-text">
-            <IconMapper name="X" className="w-5 h-5" />
-          </button>
-        </div>
-        <form onSubmit={submit} className="space-y-4">
+    <Dialog open={show} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent size="xl">
+        <DialogHeader>
+          <DialogTitle>Request a quote</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={submit} className="flex flex-col">
           {/* Honeypot */}
           <input
             type="text"
@@ -51,61 +47,62 @@ export default function QuoteModal({ show, onClose, subjectPrefix }: Props) {
             autoComplete="off"
           />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="text-sm text-coin-muted">Full Name *</label>
-              <input
-                value={data.name}
-                onChange={(e) => setData('name', e.target.value)}
-                required
-                className="w-full mt-1 rounded-lg border border-coin-border bg-coin-card text-coin-text px-3 py-2 focus:outline-none focus:border-coin-accent/50"
-              />
-              {errors.name && <div className="text-sm text-red-400">{errors.name}</div>}
+          <DialogBody className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Full Name *</label>
+                <input
+                  value={data.name}
+                  onChange={(e) => setData('name', e.target.value)}
+                  required
+                  className="w-full border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
+                />
+                {errors.name && <div className="mt-1 text-sm text-red-700 dark:text-red-300">{errors.name}</div>}
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Email *</label>
+                <input
+                  type="email"
+                  value={data.email}
+                  onChange={(e) => setData('email', e.target.value)}
+                  required
+                  className="w-full border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
+                />
+                {errors.email && <div className="mt-1 text-sm text-red-700 dark:text-red-300">{errors.email}</div>}
+              </div>
             </div>
+
             <div>
-              <label className="text-sm text-coin-muted">Email *</label>
+              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Subject *</label>
               <input
-                type="email"
-                value={data.email}
-                onChange={(e) => setData('email', e.target.value)}
+                value={data.subject}
+                onChange={(e) => setData('subject', e.target.value)}
                 required
-                className="w-full mt-1 rounded-lg border border-coin-border bg-coin-card text-coin-text px-3 py-2 focus:outline-none focus:border-coin-accent/50"
+                className="w-full border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
               />
-              {errors.email && <div className="text-sm text-red-400">{errors.email}</div>}
             </div>
-          </div>
 
-          <div>
-            <label className="text-sm text-coin-muted">Subject *</label>
-            <input
-              value={data.subject}
-              onChange={(e) => setData('subject', e.target.value)}
-              required
-              className="w-full mt-1 rounded-lg border border-coin-border bg-coin-card text-coin-text px-3 py-2 focus:outline-none focus:border-coin-accent/50"
-            />
-          </div>
-
-          <div>
-            <label className="text-sm text-coin-muted">Message *</label>
-            <textarea
-              value={data.message}
-              onChange={(e) => setData('message', e.target.value)}
-              required
-              className="w-full mt-1 rounded-lg border border-coin-border bg-coin-card text-coin-text px-3 py-2 min-h-[120px] focus:outline-none focus:border-coin-accent/50"
-            />
-          </div>
-
-          <div className="flex justify-end">
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Message *</label>
+              <textarea
+                value={data.message}
+                onChange={(e) => setData('message', e.target.value)}
+                required
+                className="min-h-[120px] w-full resize-y border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
+              />
+            </div>
+          </DialogBody>
+          <DialogFooter>
             <button
               type="submit"
               disabled={processing}
-              className="inline-flex items-center gap-2 px-5 py-3 bg-coin-accent text-white rounded-lg font-medium hover:bg-coin-accent-light disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 bg-coin-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-coin-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-coin-600 dark:hover:bg-coin-500"
             >
-              <Send className="w-4 h-4" /> Send
+              <Send className="h-4 w-4" /> Send
             </button>
-          </div>
+          </DialogFooter>
         </form>
-      </div>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   );
 }

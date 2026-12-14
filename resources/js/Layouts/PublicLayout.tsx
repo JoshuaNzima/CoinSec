@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AIAssistant from '@/Components/AI/AIAssistant';
@@ -19,18 +19,12 @@ const navLinks = [
   { label: 'Home', href: resolveRoute('public.home') },
   { label: 'Services', href: resolveRoute('public.services') },
   { label: 'About', href: resolveRoute('public.about') },
+  { label: 'Careers', href: resolveRoute('public.careers') },
   { label: 'Contact Us', href: `${resolveRoute('public.home')}#intake` },
 ];
 
 export default function PublicLayout({ title = 'Coin Security', children }: Props) {
-  const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   const phoneNumber = '+265 99 961 1711';
   const phoneHref = 'tel:+265999611711';
@@ -60,13 +54,13 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
     ],
     Support: [
       { label: 'FAQ', href: '#' },
-      { label: 'Client Login', href: resolveRoute('login') },
+      { label: 'Login', href: resolveRoute('login') },
       { label: 'Emergency: +265 99 961 1711', href: phoneHref },
     ],
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-white text-coin-text">
+    <div className="min-h-screen overflow-x-hidden bg-white text-coin-text dark:bg-gray-950 dark:text-gray-100">
       <Head title={title}>
         <meta
           name="description"
@@ -75,13 +69,9 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
       </Head>
 
       {/* ═══ HEADER ═══ */}
-      <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-          scrolled ? 'bg-white/90 backdrop-blur-xl border-b border-coin-border shadow-sm' : 'bg-transparent'
-        }`}
-      >
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="flex h-18 items-center justify-between py-4">
+      <header className="sticky top-0 z-50 border-b border-coin-border bg-white dark:border-gray-800 dark:bg-gray-950">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="flex min-h-20 items-center justify-between gap-6 py-3">
             {/* Logo */}
             <Link href={resolveRoute('public.home')} className="flex items-center gap-3 group">
               <img
@@ -89,7 +79,7 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
                 alt="Coin Security"
                 className="h-10 w-10 object-contain rounded-full"
               />
-              <span className="text-lg font-bold tracking-tight text-coin-text">
+              <span className="text-lg font-bold tracking-tight text-gray-950 dark:text-gray-100">
                 Coin <span className="text-coin-accent">Security</span>
               </span>
             </Link>
@@ -100,15 +90,14 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="relative px-4 py-2 text-sm font-medium text-coin-muted hover:text-coin-text transition-colors duration-300 group"
+                  className="px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:text-coin-700 dark:text-gray-300 dark:hover:text-white"
                 >
                   {link.label}
-                  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-coin-accent rounded-full transition-all duration-300 group-hover:w-4" />
                 </Link>
               ))}
               <Link
                 href={resolveRoute('login')}
-                className="ml-4 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-coin-accent hover:bg-coin-accent-light rounded-lg transition-all duration-300 shadow-cta"
+                className="ml-2 inline-flex items-center gap-2 bg-coin-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path
@@ -118,24 +107,24 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
                     d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"
                   />
                 </svg>
-                Client Login
+                Login
               </Link>
             </nav>
 
             {/* Mobile Hamburger */}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="md:hidden relative w-8 h-8 flex flex-col items-center justify-center gap-1.5 group"
+              className="relative flex h-10 w-10 flex-col items-center justify-center gap-1.5 border border-coin-border md:hidden dark:border-gray-700"
               aria-label="Toggle menu"
             >
               <span
-                className={`block h-[2.5px] w-6 bg-coin-text rounded-full transition-all duration-300 ${mobileOpen ? 'rotate-45 translate-y-[7px]' : ''}`}
+                className={`block h-[2px] w-5 bg-gray-900 transition-all duration-300 dark:bg-gray-100 ${mobileOpen ? 'translate-y-[7px] rotate-45' : ''}`}
               />
               <span
-                className={`block h-[2.5px] w-6 bg-coin-text rounded-full transition-all duration-300 ${mobileOpen ? 'opacity-0 scale-0' : ''}`}
+                className={`block h-[2px] w-5 bg-gray-900 transition-all duration-300 dark:bg-gray-100 ${mobileOpen ? 'scale-0 opacity-0' : ''}`}
               />
               <span
-                className={`block h-[2.5px] w-6 bg-coin-text rounded-full transition-all duration-300 ${mobileOpen ? '-rotate-45 -translate-y-[7px]' : ''}`}
+                className={`block h-[2px] w-5 bg-gray-900 transition-all duration-300 dark:bg-gray-100 ${mobileOpen ? '-translate-y-[7px] -rotate-45' : ''}`}
               />
             </button>
           </div>
@@ -149,7 +138,7 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.3, ease: 'easeInOut' }}
-              className="md:hidden overflow-hidden border-t border-coin-border bg-white/95 backdrop-blur-xl"
+              className="overflow-hidden border-t border-coin-border bg-white md:hidden dark:border-gray-800 dark:bg-gray-950"
             >
               <nav className="flex flex-col px-6 py-6 gap-2">
                 {navLinks.map((link) => (
@@ -157,7 +146,7 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileOpen(false)}
-                    className="px-4 py-3 text-sm font-medium text-coin-muted hover:text-coin-text hover:bg-coin-card rounded-lg transition-all duration-300"
+                    className="px-4 py-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-coin-700 dark:text-gray-300 dark:hover:bg-gray-900 dark:hover:text-white"
                   >
                     {link.label}
                   </Link>
@@ -165,9 +154,9 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
                 <Link
                   href={resolveRoute('login')}
                   onClick={() => setMobileOpen(false)}
-                  className="mt-2 px-5 py-3 text-sm font-semibold text-white bg-coin-accent hover:bg-coin-accent-light rounded-lg text-center transition-all duration-300"
+                  className="mt-2 bg-coin-700 px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
                 >
-                  Client Login
+                  Login
                 </Link>
               </nav>
             </motion.div>
@@ -179,7 +168,7 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
       <main className="flex-1">{children}</main>
 
       {/* ═══ FOOTER ═══ */}
-      <footer className="relative border-t border-coin-border bg-white">
+      <footer className="relative border-t border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900">
         <div className="mx-auto max-w-7xl px-6 lg:px-8 py-16 md:py-20">
           <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8">
             {/* Brand */}
@@ -190,16 +179,16 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
                   alt="Coin Security"
                   className="h-9 w-9 object-contain rounded-full"
                 />
-                <span className="text-base font-bold tracking-tight text-coin-text">
+                <span className="text-base font-bold tracking-tight text-gray-950 dark:text-gray-100">
                   Coin <span className="text-coin-accent">Security</span>
                 </span>
               </Link>
-              <p className="text-sm text-coin-muted leading-relaxed max-w-sm">
+              <p className="max-w-sm text-sm leading-relaxed text-gray-600 dark:text-gray-300">
                 Malawi's trusted security partner. Protecting businesses, events, and communities with professional
                 security services since 2012.
               </p>
 
-              <div className="mt-6 space-y-3 text-sm text-coin-muted">
+              <div className="mt-6 space-y-3 text-sm text-gray-600 dark:text-gray-300">
                 <div className="flex items-start gap-2">
                   <svg
                     className="w-4 h-4 mt-0.5 text-coin-accent shrink-0"
@@ -231,7 +220,10 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
                   >
                     <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.08 4.18 2 2 0 0 1 4.06 2h3a2 2 0 0 1 2 1.72c.12.86.3 1.7.57 2.5a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.58-1.09a2 2 0 0 1 2.11-.45c.8.27 1.64.45 2.5.57A2 2 0 0 1 22 16.92z" />
                   </svg>
-                  <a className="text-coin-text hover:text-coin-accent transition-colors" href={phoneHref}>
+                  <a
+                    className="text-gray-900 transition-colors hover:text-coin-700 dark:text-gray-100 dark:hover:text-coin-300"
+                    href={phoneHref}
+                  >
                     {phoneNumber}
                   </a>
                 </div>
@@ -251,7 +243,7 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
                 <div>
                   <a
                     href="mailto:info@coinsecuritymw.com"
-                    className="text-sm text-coin-text hover:text-coin-accent transition-colors"
+                    className="text-sm text-gray-900 transition-colors hover:text-coin-700 dark:text-gray-100 dark:hover:text-coin-300"
                   >
                     info@coinsecuritymw.com
                   </a>
@@ -262,13 +254,13 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
             {/* Link columns */}
             {Object.entries(footerLinks).map(([category, links]) => (
               <div key={category}>
-                <h4 className="text-sm font-semibold text-coin-text mb-4">{category}</h4>
+                <h4 className="mb-4 text-sm font-semibold text-gray-950 dark:text-gray-100">{category}</h4>
                 <ul className="space-y-3">
                   {links.map((link) => (
                     <li key={link.label}>
                       <Link
                         href={link.href}
-                        className="text-sm text-coin-muted hover:text-coin-accent transition-colors duration-300"
+                        className="text-sm text-gray-600 transition-colors hover:text-coin-700 dark:text-gray-300 dark:hover:text-coin-300"
                       >
                         {link.label}
                       </Link>
@@ -280,19 +272,19 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
           </div>
 
           {/* Bottom bar */}
-          <div className="mt-12 pt-8 border-t border-coin-border flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-xs text-coin-muted">
+          <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-gray-200 pt-8 sm:flex-row dark:border-gray-800">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               &copy; {new Date().getFullYear()} Coin Security. All rights reserved.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
               <button
                 type="button"
                 onClick={openCookieSettings}
-                className="text-xs text-coin-muted transition-colors hover:text-coin-accent"
+                className="text-xs text-gray-500 transition-colors hover:text-coin-700 dark:text-gray-400 dark:hover:text-coin-300"
               >
                 Cookie settings
               </button>
-              <p className="text-xs text-coin-muted">Protecting Malawi, one client at a time.</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Protecting Malawi, one client at a time.</p>
             </div>
           </div>
         </div>

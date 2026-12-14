@@ -4,95 +4,17 @@ import PublicLayout from '@/Layouts/PublicLayout';
 import IconMapper from '@/Components/IconMapper';
 import AnimatedSection from '@/Components/Public/AnimatedSection';
 import SectionHeading from '@/Components/Public/SectionHeading';
-import ParallaxSectionBg from '@/Components/Public/ParallaxSectionBg';
 import QuoteModal from '@/Components/Public/QuoteModal';
-import { motion, useScroll, useSpring } from 'framer-motion';
-import SecurityCanvasBackground from '@/Components/Public/SecurityCanvasBackground';
-import FloatingSecurityBadges from '@/Components/Public/FloatingSecurityBadges';
+import { motion } from 'framer-motion';
 import ContactFormSection from '@/Components/Public/ContactFormSection';
 import AnimatedCounter from '@/Components/ui/AnimatedCounter';
-import TiltCard from '@/Components/Public/TiltCard';
-import { Shield, Zap, Users, ChevronRight, CheckCircle, Building2, Activity, Quote } from 'lucide-react';
+import PageHero from '@/Components/ui/page-hero';
+import { Shield, Zap, Users, ChevronRight, CheckCircle, Quote } from 'lucide-react';
 import type { PageProps } from '@/types';
 import { assetUrl } from '@/utils/assetUrl';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
-
-/* ─── Typewriter slogans + descriptions ─── */
-const SLOGANS = [
-  {
-    word: 'Detect',
-    description: 'Advanced threat detection and intelligent surveillance systems — we catch what others miss.',
-  },
-  { word: 'Prevent', description: 'Proactive prevention strategies to stop security breaches before they happen.' },
-  { word: 'Respond', description: 'Lightning-fast response when every second counts — on-site in minutes.' },
-  { word: 'Protect', description: 'Comprehensive protection you can trust, 24 hours a day, 365 days a year.' },
-];
-
-/* ─── Typewriter typing effect component ─── */
-function TypewriterText({ text, active }: { text: string; active: boolean }) {
-  const [displayed, setDisplayed] = useState('');
-  const [showCursor, setShowCursor] = useState(true);
-  const idxRef = useRef(0);
-  const rafRef = useRef<number>(0);
-
-  useEffect(() => {
-    if (!active) {
-      setDisplayed('');
-      idxRef.current = 0;
-      cancelAnimationFrame(rafRef.current);
-      return;
-    }
-
-    idxRef.current = 0;
-    setDisplayed('');
-
-    const tick = () => {
-      if (idxRef.current < text.length) {
-        setDisplayed(text.slice(0, idxRef.current + 1));
-        idxRef.current++;
-        // Variable speed: faster for short words, slower for long
-        const delay = text.length > 80 ? 25 : 35;
-        rafRef.current = window.setTimeout(tick, delay);
-      } else {
-        setDisplayed(text);
-      }
-    };
-    rafRef.current = window.setTimeout(tick, 300); // initial pause before typing starts
-
-    return () => {
-      clearTimeout(rafRef.current);
-    };
-  }, [active, text]);
-
-  // Blinking cursor
-  useEffect(() => {
-    if (!active) {
-      setShowCursor(false);
-      return;
-    }
-    const ci = setInterval(() => setShowCursor((c) => !c), 530);
-    return () => clearInterval(ci);
-  }, [active]);
-
-  return (
-    <span>
-      {displayed}
-      {active && showCursor && (
-        <span className="inline-block w-[2px] h-[1em] bg-coin-accent ml-0.5 align-middle animate-pulse" />
-      )}
-    </span>
-  );
-}
 
 /* ─── Stats ─── */
-const stats = [
-  { value: 500, suffix: '+', label: 'Clients Protected' },
-  { value: 12, suffix: '+', label: 'Years Experience' },
-  { value: 1200, suffix: '+', label: 'Security Personnel' },
-  { value: 98, suffix: '%', label: 'Client Retention' },
-];
-
 /* ─── Services ─── */
 const services = [
   {
@@ -289,38 +211,6 @@ function MagneticButton({
   );
 }
 
-/* ─── Mouse-tracked hero decorations ─── */
-function MouseParallaxDecorations() {
-  const [mouse, setMouse] = useState({ x: 0, y: 0 });
-  useEffect(() => {
-    const onMove = (e: MouseEvent) => {
-      setMouse({
-        x: (e.clientX / window.innerWidth - 0.5) * 20,
-        y: (e.clientY / window.innerHeight - 0.5) * 20,
-      });
-    };
-    window.addEventListener('mousemove', onMove, { passive: true });
-    return () => window.removeEventListener('mousemove', onMove);
-  }, []);
-
-  return (
-    <>
-      <div
-        className="absolute top-20 left-[8%] w-16 h-16 border border-coin-accent/20 rounded-lg rotate-12 animate-float-slow hidden md:block pointer-events-none"
-        style={{ transform: `translate(${mouse.x * -1}px, ${mouse.y * -1}px)` }}
-      />
-      <div
-        className="absolute bottom-40 right-[6%] w-12 h-12 border border-coin-accent/20 rounded-full animate-float-medium hidden md:block pointer-events-none"
-        style={{ transform: `translate(${mouse.x * 0.6}px, ${mouse.y * 0.6}px)` }}
-      />
-      <div
-        className="absolute top-1/3 right-[12%] w-8 h-8 border border-coin-accent/15 rounded-lg -rotate-6 animate-float-slow hidden lg:block pointer-events-none"
-        style={{ transform: `translate(${mouse.x * 0.3}px, ${mouse.y * 0.3}px)`, animationDelay: '5s' }}
-      />
-    </>
-  );
-}
-
 interface HomeMetrics {
   guards_total?: number;
   sites_total?: number;
@@ -335,20 +225,21 @@ interface HomePageProps extends PageProps {
 
 export default function Home() {
   const [showQuote, setShowQuote] = useState(false);
-  const [phraseIdx, setPhraseIdx] = useState(0);
   const { metrics } = usePage<HomePageProps>().props;
 
   useEffect(() => {
-    const modelContext = (navigator as Navigator & {
-      modelContext?: {
-        registerTool: (tool: {
-          name: string;
-          description: string;
-          inputSchema: Record<string, unknown>;
-          execute: (input: Record<string, unknown>) => Promise<unknown>;
-        }) => unknown;
-      };
-    }).modelContext;
+    const modelContext = (
+      navigator as Navigator & {
+        modelContext?: {
+          registerTool: (tool: {
+            name: string;
+            description: string;
+            inputSchema: Record<string, unknown>;
+            execute: (input: Record<string, unknown>) => Promise<unknown>;
+          }) => unknown;
+        };
+      }
+    ).modelContext;
 
     if (!modelContext) return;
 
@@ -384,28 +275,6 @@ export default function Home() {
     },
     { number: metrics?.clients_total ?? '—', label: 'Clients', icon: 'Building2' },
   ];
-
-  /* ─── Staggered typewriter state ─── */
-  const [showDesc, setShowDesc] = useState(false);
-
-  /* ─── Typewriter cycling ─── */
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setPhraseIdx((p) => (p + 1) % SLOGANS.length);
-    }, 6500);
-    return () => clearInterval(interval);
-  }, []);
-
-  /* ─── Stagger: slogan first, description after delay ─── */
-  useEffect(() => {
-    setShowDesc(false);
-    const t = setTimeout(() => setShowDesc(true), 500);
-    return () => clearTimeout(t);
-  }, [phraseIdx]);
-
-  /* ─── Scroll Progress ─── */
-  const { scrollYProgress } = useScroll();
-  const scaleY = useSpring(scrollYProgress, { stiffness: 200, damping: 30 });
 
   /* ─── Draggable testimonial carousel ─── */
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -460,179 +329,70 @@ export default function Home() {
   return (
     <PublicLayout title="Coin Security — Malawi's Trusted Security Partner">
       <Head title="Home" />
-      <PageContainer>
-        <PageHeader title={'Home'} />
-
-        {/* ── Scroll Progress Bar ── */}
-        <motion.div
-          className="fixed top-0 left-0 right-0 h-0.5 bg-coin-accent origin-left z-[60]"
-          style={{ scaleY, opacity: scrollYProgress }}
+      <PageContainer spacing="flush">
+        <PageHero
+          eyebrow="Coin Security | Malawi"
+          title="Security that earns trust, every day."
+          description="Professional people, proven processes and thoughtful technology protecting businesses and communities across Malawi."
+          actions={
+            <>
+              <a
+                href="#intake"
+                className="inline-flex items-center gap-2 bg-white px-5 py-3 text-sm font-semibold text-coin-900 transition-colors hover:bg-coin-100"
+              >
+                Talk to our team <ChevronRight className="h-4 w-4" />
+              </a>
+              <a
+                href="#services"
+                className="inline-flex items-center gap-2 border border-white/40 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+              >
+                Explore services <ChevronRight className="h-4 w-4" />
+              </a>
+            </>
+          }
         />
 
-        {/* ─── HERO ─── */}
-        <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-white">
-          {/* Full immersive backdrop */}
-          <div className="absolute inset-0 bg-gradient-to-b from-white via-white to-coin-surface" />
-          <div className="absolute inset-0 bg-grid opacity-30" />
-          <div className="absolute inset-0 bg-gradient-radial opacity-50" />
+        <section className="bg-white py-12 dark:bg-gray-950 sm:py-16">
+          <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-2 lg:items-center lg:gap-16">
+            <figure className="relative">
+              <img
+                src={assetUrl('images/compound.png')}
+                alt="Coin Security officer and rapid response vehicle at a secured property"
+                className="aspect-[4/3] w-full object-cover"
+              />
+              <figcaption className="border-l-4 border-coin-600 bg-gray-50 px-4 py-3 text-sm text-gray-600 dark:bg-gray-900 dark:text-gray-300">
+                Local teams. National reach. One standard of care.
+              </figcaption>
+            </figure>
 
-          {/* Background image — subtle */}
-          <div className="absolute inset-0">
-            <img
-              src={assetUrl('images/compound.png')}
-              alt=""
-              className="w-full h-full object-cover opacity-[0.05]"
-              aria-hidden="true"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-white/60 via-transparent to-white/60" />
-          </div>
-
-          {/* Animated scan line */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            <div className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-coin-accent/30 to-transparent animate-scan-line" />
-          </div>
-
-          {/* Corner accents */}
-          <div className="absolute top-0 left-0 w-32 h-32 border-l-2 border-t-2 border-coin-accent/20 rounded-tl-3xl" />
-          <div className="absolute top-0 right-0 w-32 h-32 border-r-2 border-t-2 border-coin-accent/20 rounded-tr-3xl" />
-          <div className="absolute bottom-0 left-0 w-32 h-32 border-l-2 border-b-2 border-coin-accent/20 rounded-bl-3xl" />
-          <div className="absolute bottom-0 right-0 w-32 h-32 border-r-2 border-b-2 border-coin-accent/20 rounded-br-3xl" />
-
-          {/* Glow orbs */}
-          <div className="absolute top-1/4 left-1/4 w-72 h-72 rounded-full bg-coin-accent/8 blur-3xl animate-pulse-glow" />
-          <div
-            className="absolute bottom-1/3 right-1/4 w-96 h-96 rounded-full bg-coin-accent/6 blur-3xl animate-pulse-glow"
-            style={{ animationDelay: '2s' }}
-          />
-
-          {/* Floating geometric accents with mouse parallax */}
-          <MouseParallaxDecorations />
-
-          {/* Security-themed canvas with particles */}
-          <SecurityCanvasBackground density={60} color="#e04b3f" />
-
-          {/* Floating security icon badges */}
-          <FloatingSecurityBadges count={10} />
-
-          <div className="relative z-10 mx-auto max-w-5xl px-6 text-center">
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: [0.25, 0.1, 0.25, 1] }}
-            >
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-coin-accent/20 bg-coin-accent/5 backdrop-blur-sm text-xs font-medium text-coin-accent mb-8">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-coin-accent opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-coin-accent" />
-                </span>
-                Trusted Security Partner in Malawi
-              </div>
-
-              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] text-coin-text">
-                <span className="inline-flex items-center gap-x-3 sm:gap-x-4 flex-wrap justify-center">
-                  <span className="leading-none">We</span>
-                  <span className="relative inline-flex items-center h-14 sm:h-16 md:h-20 lg:h-24 w-36 sm:w-44 md:w-52 lg:w-64">
-                    {SLOGANS.map((s, i) => (
-                      <span
-                        key={s.word}
-                        className="absolute inset-0 flex items-center justify-center transition-all duration-700"
-                        style={{
-                          opacity: i === phraseIdx ? 1 : 0,
-                          filter: i === phraseIdx ? 'blur(0px)' : 'blur(6px)',
-                          transform: i === phraseIdx ? 'translateY(0) scale(1)' : 'translateY(0) scale(0.95)',
-                        }}
-                      >
-                        <span className="relative z-10 text-coin-accent leading-none">{s.word}</span>
-                        <span className="absolute -bottom-1 left-0 right-0 h-3 bg-coin-accent/15 rounded-full blur-sm" />
-                      </span>
-                    ))}
-                  </span>
-                </span>
-              </h1>
-
-              <div className="relative min-h-[80px] mt-4 max-w-3xl mx-auto">
-                {SLOGANS.map((s, i) => {
-                  const isActive = i === phraseIdx;
-                  return (
-                    <p
-                      key={s.word}
-                      className="absolute left-0 right-0 text-base sm:text-lg md:text-xl text-coin-muted leading-relaxed text-balance transition-all duration-700"
-                      style={{
-                        opacity: isActive && showDesc ? 1 : 0,
-                        filter: isActive && showDesc ? 'blur(0px)' : 'blur(4px)',
-                        transform: isActive && showDesc ? 'translateY(0)' : 'translateY(8px)',
-                      }}
-                    >
-                      <TypewriterText text={s.description} active={isActive && showDesc} />
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-coin-700 dark:text-coin-300">
+                Protection with purpose
+              </p>
+              <h2 className="mt-4 max-w-xl text-3xl font-semibold tracking-tight text-gray-950 dark:text-gray-100 sm:text-4xl">
+                A safer environment starts with the right partner.
+              </h2>
+              <p className="mt-5 max-w-xl text-base leading-7 text-gray-600 dark:text-gray-300">
+                From on-site guarding to live monitoring and rapid response, we build practical security plans around
+                your people, property and day-to-day operations.
+              </p>
+              <div className="mt-8 grid grid-cols-2 gap-5 border-t border-gray-200 pt-6 dark:border-gray-800">
+                {metricStats.map((metric) => (
+                  <div key={metric.label}>
+                    <p className="text-2xl font-semibold tracking-tight text-gray-950 dark:text-gray-100">
+                      {metric.number}
                     </p>
-                  );
-                })}
-              </div>
-
-              <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-                <MagneticButton
-                  href="#intake"
-                  className="group relative inline-flex items-center gap-2 px-8 py-3.5 text-sm font-semibold text-white bg-coin-accent hover:bg-coin-accent-light rounded-xl transition-all duration-300 shadow-cta overflow-hidden"
-                >
-                  <span className="relative z-10">Get Your Free Consultation</span>
-                  <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform relative z-10" />
-                </MagneticButton>
-                <MagneticButton
-                  href="#services"
-                  className="inline-flex items-center gap-2 px-8 py-3.5 text-sm font-medium text-coin-text border border-coin-border hover:border-coin-accent/40 rounded-xl transition-all duration-300 bg-white/80 backdrop-blur-sm shadow-sm"
-                >
-                  Our Services <ChevronRight className="w-4 h-4" />
-                </MagneticButton>
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
-              className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-8 border-t border-coin-border pt-10"
-            >
-              {stats.map((s, i) => (
-                <motion.div
-                  key={s.label}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.8 + i * 0.1 }}
-                  className="text-center"
-                >
-                  <div className="text-2xl md:text-3xl font-bold text-coin-accent">
-                    <AnimatedCounter value={s.value} suffix={s.suffix} duration={2000} />
+                    <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{metric.label}</p>
                   </div>
-                  <div className="mt-1 text-xs md:text-sm text-coin-muted">{s.label}</div>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.5 }}
-            className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
-          >
-            <span className="text-xs text-coin-muted">Scroll to explore</span>
-            <div className="w-5 h-8 border border-coin-border rounded-full flex justify-center pt-1.5">
-              <div className="w-1 h-2 bg-coin-accent/60 rounded-full animate-bounce" />
+                ))}
+              </div>
             </div>
-          </motion.div>
+          </div>
         </section>
 
         {/* ─── SERVICES ─── */}
-        <section id="services" className="relative py-28 md:py-36 bg-coin-surface overflow-hidden">
-          <ParallaxSectionBg opacity={0.02} />
-          <div className="absolute inset-0 bg-grid opacity-20" />
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            <div
-              className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-coin-accent/15 to-transparent animate-scan-line"
-              style={{ animationDelay: '1s' }}
-            />
-          </div>
-          <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-8">
+        <section id="services" className="bg-gray-50 py-16 dark:bg-gray-900 sm:py-24">
+          <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <AnimatedSection>
               <SectionHeading
                 label="Our Services"
@@ -640,28 +400,26 @@ export default function Home() {
                 description="Full spectrum security services tailored to protect your business, assets, and people across Malawi."
               />
             </AnimatedSection>
-            <div className="mt-16 grid md:grid-cols-2 gap-6 lg:gap-8">
+            <div className="mt-10 grid gap-px border border-gray-200 bg-gray-200 dark:border-gray-700 dark:bg-gray-700 md:grid-cols-2">
               {services.map((svc, i) => (
                 <AnimatedSection key={svc.title} delay={i * 0.1}>
-                  <TiltCard>
-                    <div className="group h-full rounded-2xl border border-coin-border bg-white p-8 transition-all duration-500 hover:border-coin-accent/30 hover:shadow-card-hover hover-lift">
-                      <div className="flex items-center gap-4 mb-5">
-                        <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-coin-accent/10 text-coin-accent">
-                          <IconMapper name={svc.icon} className="w-6 h-6" />
-                        </div>
-                        <h3 className="text-lg font-bold text-coin-text">{svc.title}</h3>
+                  <article className="h-full bg-white p-7 dark:bg-gray-950 sm:p-9">
+                    <div className="flex items-center gap-4">
+                      <div className="flex h-11 w-11 items-center justify-center bg-coin-100 text-coin-700 dark:bg-coin-800 dark:text-coin-100">
+                        <IconMapper name={svc.icon} className="h-5 w-5" />
                       </div>
-                      <p className="text-sm text-coin-muted leading-relaxed mb-6">{svc.description}</p>
-                      <ul className="space-y-2.5">
-                        {svc.features.map((f) => (
-                          <li key={f} className="flex items-start gap-3 text-sm text-coin-text/80">
-                            <CheckCircle className="w-4 h-4 text-coin-accent mt-0.5 shrink-0" />
-                            {f}
-                          </li>
-                        ))}
-                      </ul>
+                      <h3 className="text-lg font-semibold text-gray-950 dark:text-gray-100">{svc.title}</h3>
                     </div>
-                  </TiltCard>
+                    <p className="mb-6 mt-5 text-sm leading-6 text-gray-600 dark:text-gray-300">{svc.description}</p>
+                    <ul className="space-y-3">
+                      {svc.features.map((f) => (
+                        <li key={f} className="flex items-start gap-3 text-sm text-gray-700 dark:text-gray-300">
+                          <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-coin-600 dark:text-coin-300" />
+                          {f}
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
                 </AnimatedSection>
               ))}
             </div>
@@ -669,16 +427,8 @@ export default function Home() {
         </section>
 
         {/* ─── ABOUT ─── */}
-        <section id="about" className="relative py-28 md:py-36 bg-white overflow-hidden">
-          <ParallaxSectionBg opacity={0.02} />
-          <div className="absolute inset-0 bg-gradient-radial opacity-30" />
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            <div
-              className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-coin-accent/15 to-transparent animate-scan-line"
-              style={{ animationDelay: '0.5s' }}
-            />
-          </div>
-          <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-8">
+        <section id="about" className="bg-white py-16 dark:bg-gray-950 sm:py-24">
+          <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <AnimatedSection>
               <SectionHeading
                 label="About Us"
@@ -686,25 +436,25 @@ export default function Home() {
                 description="Over a decade protecting businesses, events, and communities across Malawi."
               />
             </AnimatedSection>
-            <div className="mt-16 grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
+            <div className="mt-10 grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
               <AnimatedSection direction="left">
                 <div className="space-y-5">
-                  <p className="text-base md:text-lg text-coin-muted leading-relaxed">
-                    Founded in <span className="text-coin-text font-semibold">Lilongwe, Malawi</span> in 2012, Coin
+                  <p className="text-base leading-7 text-gray-600 dark:text-gray-300 md:text-lg">
+                    Founded in <span className="font-semibold text-gray-950 dark:text-gray-100">Lilongwe, Malawi</span> in 2012, Coin
                     Security started with a simple mission: provide world-class security services that local businesses
                     could trust. What began as a small team of 20 guards has grown into one of Malawi's leading security
                     providers.
                   </p>
-                  <p className="text-base md:text-lg text-coin-muted leading-relaxed">
-                    Today, we deploy over <span className="text-coin-text font-semibold">1,200 trained personnel</span>{' '}
+                  <p className="text-base leading-7 text-gray-600 dark:text-gray-300 md:text-lg">
+                    Today, we deploy over <span className="font-semibold text-gray-950 dark:text-gray-100">1,200 trained personnel</span>{' '}
                     across the country, protecting everything from corporate headquarters and retail chains to major
                     public events and private residences.
                   </p>
-                  <div className="pt-6 grid sm:grid-cols-2 gap-4">
+                  <div className="grid gap-px border border-gray-200 bg-gray-200 pt-0 dark:border-gray-700 dark:bg-gray-700 sm:grid-cols-2">
                     {values.map((v) => (
-                      <div key={v.title} className="p-4 rounded-xl border border-coin-border bg-white shadow-sm">
-                        <h4 className="font-semibold text-coin-text text-sm mb-1">{v.title}</h4>
-                        <p className="text-xs text-coin-muted leading-relaxed">{v.description}</p>
+                      <div key={v.title} className="bg-white p-5 dark:bg-gray-950">
+                        <h4 className="mb-1 text-sm font-semibold text-gray-950 dark:text-gray-100">{v.title}</h4>
+                        <p className="text-xs leading-relaxed text-gray-600 dark:text-gray-300">{v.description}</p>
                       </div>
                     ))}
                   </div>
@@ -712,27 +462,29 @@ export default function Home() {
               </AnimatedSection>
               <AnimatedSection direction="right" delay={0.2}>
                 <div className="space-y-8">
-                  <div className="grid grid-cols-2 gap-4 p-6 rounded-2xl border border-coin-border bg-white shadow-sm">
+                  <div className="grid grid-cols-2 gap-4 border-y border-gray-200 py-6 dark:border-gray-800">
                     {metricStats.map((ms) => (
                       <div key={ms.label} className="text-center">
-                        <div className="text-3xl md:text-4xl font-bold text-coin-accent">{ms.number}</div>
-                        <div className="mt-1.5 text-sm text-coin-muted">{ms.label}</div>
+                        <div className="text-3xl font-semibold text-coin-700 dark:text-coin-300 md:text-4xl">
+                          {ms.number}
+                        </div>
+                        <div className="mt-1.5 text-sm text-gray-600 dark:text-gray-400">{ms.label}</div>
                       </div>
                     ))}
                   </div>
                   <div className="space-y-0">
-                    <h4 className="text-sm font-semibold text-coin-text mb-4">Our Journey</h4>
+                    <h4 className="mb-4 text-sm font-semibold text-gray-950 dark:text-gray-100">Our Journey</h4>
                     {timeline.map((item, i) => (
                       <div key={item.year} className="flex gap-4 pb-5 last:pb-0 relative">
                         {i < timeline.length - 1 && (
-                          <div className="absolute left-[7px] top-5 bottom-0 w-px bg-coin-accent/20" />
+                          <div className="absolute bottom-0 left-[7px] top-5 w-px bg-coin-200 dark:bg-coin-800" />
                         )}
-                        <div className="relative z-10 mt-1 w-[15px] h-[15px] rounded-full border-2 border-coin-accent bg-white shrink-0 flex items-center justify-center">
-                          <div className="w-[5px] h-[5px] rounded-full bg-coin-accent" />
+                        <div className="relative z-10 mt-1 flex h-[15px] w-[15px] shrink-0 items-center justify-center border-2 border-coin-600 bg-white dark:bg-gray-950">
+                          <div className="h-[5px] w-[5px] bg-coin-600" />
                         </div>
                         <div>
-                          <span className="text-xs font-bold text-coin-accent">{item.year}</span>
-                          <p className="text-sm text-coin-muted">{item.event}</p>
+                          <span className="text-xs font-bold text-coin-700 dark:text-coin-300">{item.year}</span>
+                          <p className="text-sm text-gray-600 dark:text-gray-300">{item.event}</p>
                         </div>
                       </div>
                     ))}
@@ -744,16 +496,8 @@ export default function Home() {
         </section>
 
         {/* ─── FEATURES ─── */}
-        <section className="relative py-28 md:py-36 bg-coin-surface overflow-hidden">
-          <ParallaxSectionBg opacity={0.02} />
-          <div className="absolute inset-0 bg-grid opacity-20" />
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            <div
-              className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-coin-accent/15 to-transparent animate-scan-line"
-              style={{ animationDelay: '1.5s' }}
-            />
-          </div>
-          <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-8">
+        <section className="bg-gray-50 py-16 dark:bg-gray-900 sm:py-24">
+          <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <AnimatedSection>
               <SectionHeading
                 label="Why Choose Us"
@@ -761,28 +505,16 @@ export default function Home() {
                 description="Every aspect of our operation is designed to deliver consistent, professional security."
               />
             </AnimatedSection>
-            <div className="mt-16 grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+            <div className="mt-10 grid gap-px border border-gray-200 bg-gray-200 dark:border-gray-700 dark:bg-gray-700 md:grid-cols-2 lg:grid-cols-3">
               {features.map((f, i) => (
                 <AnimatedSection key={f.title} delay={i * 0.08}>
-                  <TiltCard>
-                    <div className="group rounded-2xl border border-coin-border bg-white p-8 transition-all duration-500 hover:border-coin-accent/30 hover:shadow-card-hover hover-lift">
-                      <div className="w-14 h-14 bg-coin-accent rounded-xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-                        <IconMapper name={f.icon} className="w-6 h-6 text-white" />
-                      </div>
-                      <h3 className="text-lg font-bold text-coin-text mb-3">{f.title}</h3>
-                      <p className="text-sm text-coin-muted leading-relaxed">{f.description}</p>
-                      {/* Scroll progress bar */}
-                      <div className="mt-4 h-1 bg-coin-border rounded-full overflow-hidden">
-                        <motion.div
-                          className="h-full bg-coin-accent rounded-full"
-                          initial={{ width: '0%' }}
-                          whileInView={{ width: '100%' }}
-                          viewport={{ once: true }}
-                          transition={{ duration: 1, delay: 0.3 }}
-                        />
-                      </div>
+                  <article className="h-full bg-white p-7 dark:bg-gray-950 sm:p-8">
+                    <div className="mb-5 flex h-11 w-11 items-center justify-center bg-coin-700 text-white dark:bg-coin-600">
+                      <IconMapper name={f.icon} className="h-5 w-5" />
                     </div>
-                  </TiltCard>
+                    <h3 className="mb-3 text-lg font-semibold text-gray-950 dark:text-gray-100">{f.title}</h3>
+                    <p className="text-sm leading-6 text-gray-600 dark:text-gray-300">{f.description}</p>
+                  </article>
                 </AnimatedSection>
               ))}
             </div>
@@ -790,19 +522,8 @@ export default function Home() {
         </section>
 
         {/* ─── TESTIMONIALS ─── */}
-        <section id="testimonials" className="relative py-28 md:py-36 bg-white overflow-hidden">
-          <ParallaxSectionBg opacity={0.02} />
-          <div className="absolute inset-0 bg-grid opacity-15" />
-          {/* Animated radar glow */}
-          <div
-            className="absolute top-1/3 right-[15%] w-64 h-64 rounded-full bg-coin-accent/6 blur-3xl animate-pulse-glow"
-            style={{ animationDelay: '3s' }}
-          />
-          <div
-            className="absolute bottom-1/4 left-[10%] w-48 h-48 rounded-full bg-coin-accent/4 blur-3xl animate-pulse-glow"
-            style={{ animationDelay: '1.5s' }}
-          />
-          <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-8">
+        <section id="testimonials" className="bg-white py-16 dark:bg-gray-950 sm:py-24">
+          <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <AnimatedSection>
               <SectionHeading
                 label="Testimonials"
@@ -811,76 +532,64 @@ export default function Home() {
               />
             </AnimatedSection>
           </div>
-          <div
-            className="relative z-10 mt-16"
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-          >
+          <div className="mt-10" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
             <div
               ref={scrollRef}
               onMouseDown={handleMouseDown}
               onMouseUp={handleMouseUp}
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseUp}
-              className="flex gap-6 overflow-x-hidden px-6 lg:px-8 select-none"
+              className="flex select-none gap-px overflow-x-hidden border-y border-gray-200 dark:border-gray-800"
               style={{ scrollBehavior: 'auto' }}
             >
               {[...testimonials, ...testimonials].map((t, i) => (
                 <div
                   key={`${t.name}-${i}`}
-                  className="min-w-[350px] md:min-w-[420px] max-w-[420px] shrink-0 p-7 rounded-2xl border border-coin-border bg-white hover:border-coin-accent/20 transition-all duration-300 shadow-card hover:shadow-card-hover"
+                  className="min-w-[350px] max-w-[420px] shrink-0 border-r border-gray-200 bg-white p-7 transition-colors hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900 md:min-w-[420px]"
                 >
-                  <Quote className="w-8 h-8 text-coin-accent/30 mb-4" />
-                  <p className="text-sm md:text-base text-coin-muted leading-relaxed mb-6">&ldquo;{t.quote}&rdquo;</p>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-coin-accent/15 flex items-center justify-center text-coin-accent font-bold text-sm shrink-0">
+                  <Quote className="mb-4 h-7 w-7 text-coin-300 dark:text-coin-700" />
+                  <p className="mb-6 text-sm leading-6 text-gray-600 dark:text-gray-300 md:text-base">&ldquo;{t.quote}&rdquo;</p>
+                  <div className="flex items-center gap-3 border-t border-gray-200 pt-4 dark:border-gray-800">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-coin-100 text-sm font-bold text-coin-800 dark:bg-coin-900 dark:text-coin-100">
                       {t.name.charAt(0)}
                     </div>
                     <div>
-                      <div className="text-sm font-semibold text-coin-text">{t.name}</div>
-                      <div className="text-xs text-coin-muted">{t.role}</div>
+                      <div className="text-sm font-semibold text-gray-950 dark:text-gray-100">{t.name}</div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">{t.role}</div>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
           </div>
-          <div className="absolute top-0 bottom-0 left-0 w-16 bg-gradient-to-r from-white to-transparent pointer-events-none z-20" />
-          <div className="absolute top-0 bottom-0 right-0 w-16 bg-gradient-to-l from-white to-transparent pointer-events-none z-20" />
         </section>
 
         {/* ─── CONTACT / INTAKE FORM ─── */}
         <ContactFormSection />
 
         {/* ─── CTA ─── */}
-        <section className="relative py-24 overflow-hidden bg-coin-surface">
-          <ParallaxSectionBg opacity={0.02} />
-          <div className="absolute inset-0 bg-grid opacity-20" />
-          <div className="absolute inset-0 bg-gradient-radial opacity-40" />
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            <div className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-coin-accent/15 to-transparent animate-scan-line" />
-          </div>
-          <div className="relative z-10 mx-auto max-w-5xl px-6 lg:px-8 text-center">
+        <section className="bg-coin-900 py-16 text-center dark:bg-coin-900 sm:py-24">
+          <div className="mx-auto max-w-5xl px-5 sm:px-8">
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.8 }}
             >
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-coin-accent/10 border border-coin-accent/20 mb-8">
-                <Zap className="w-4 h-4 text-coin-accent" />
-                <span className="text-sm text-coin-accent font-medium">Ready When You Are</span>
+              <div className="mb-7 inline-flex items-center gap-2 border border-white/30 px-3 py-2">
+                <Zap className="h-4 w-4 text-coin-100" />
+                <span className="text-sm font-medium text-coin-100">Ready when you are</span>
               </div>
-              <h2 className="text-4xl md:text-6xl font-black text-coin-text mb-6 tracking-tight">
-                Secure Your <span className="block text-coin-accent">Operations Today</span>
+              <h2 className="mb-6 text-4xl font-semibold tracking-tight text-white dark:text-white md:text-6xl">
+                Secure your operations today.
               </h2>
-              <p className="text-xl text-coin-muted mb-10 max-w-2xl mx-auto">
+              <p className="mx-auto mb-10 max-w-2xl text-lg text-coin-100 dark:text-coin-100">
                 Join hundreds of businesses that trust Coin Security for their critical security infrastructure.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <div className="flex flex-col justify-center gap-4 sm:flex-row">
                 <MagneticButton
                   href="#intake"
-                  className="group relative inline-flex items-center justify-center gap-3 px-8 py-5 bg-coin-accent text-white font-bold rounded-2xl shadow-cta hover:bg-coin-accent-light transition-all"
+                  className="group relative inline-flex items-center justify-center gap-3 bg-white px-7 py-4 font-semibold text-coin-900 transition-colors hover:bg-coin-100 dark:text-coin-900"
                 >
                   <Shield className="w-6 h-6" />
                   <span className="text-lg">Start Protection</span>
@@ -888,7 +597,7 @@ export default function Home() {
                 </MagneticButton>
                 <MagneticButton
                   onClick={() => setShowQuote(true)}
-                  className="inline-flex items-center justify-center gap-3 px-8 py-5 bg-white text-coin-text font-semibold rounded-2xl border border-coin-border hover:border-coin-accent/40 transition-all shadow-sm"
+                  className="inline-flex items-center justify-center gap-3 border border-white/40 px-7 py-4 font-semibold text-white transition-colors hover:bg-white/10"
                 >
                   <Users className="w-5 h-5" />
                   <span className="text-lg">Talk to Sales</span>
