@@ -13,6 +13,7 @@ interface Intake {
   name: string;
   email: string;
   phone?: string | null;
+  location?: string | null;
   client_name?: string | null;
   client_site?: string | null;
   title?: string | null;
@@ -32,6 +33,7 @@ interface Props {
 
 export default function Show({ intake }: Props) {
   const convertForm = useForm<{ target_type: 'ticket' | 'down' | 'incident' }>({ target_type: intake.type });
+  const location = intake.location || [intake.client_name, intake.client_site].filter(Boolean).join(', ');
 
   const onConvert = (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,16 +97,10 @@ export default function Show({ intake }: Props) {
                       <dd className="font-medium text-red-900 dark:text-gray-100">{intake.phone}</dd>
                     </div>
                   )}
-                  {intake.client_name && (
+                  {location && (
                     <div>
-                      <dt className="text-red-800/80 dark:text-gray-400">Client</dt>
-                      <dd className="font-medium text-red-900 dark:text-gray-100">{intake.client_name}</dd>
-                    </div>
-                  )}
-                  {intake.client_site && (
-                    <div>
-                      <dt className="text-red-800/80 dark:text-gray-400">Site</dt>
-                      <dd className="font-medium text-red-900 dark:text-gray-100">{intake.client_site}</dd>
+                      <dt className="text-red-800/80 dark:text-gray-400">Location</dt>
+                      <dd className="font-medium text-red-900 dark:text-gray-100">{location}</dd>
                     </div>
                   )}
                   {intake.category && (

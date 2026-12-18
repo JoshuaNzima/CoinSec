@@ -14,21 +14,10 @@ export default function Create({ guards = [], sites = [] }: Props) {
   return (
     <AuthenticatedLayout>
       <Head title="Create Shift" />
-      <PageContainer>
-        <PageHeader title={'Create'} />
-
-        <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-          <div className="px-4 py-6 sm:px-0">
-            <div className="mb-6">
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Create New Shift</h1>
-            </div>
-
-            <div className="bg-white dark:bg-gray-900/60 border border-gray-200 dark:border-gray-800 shadow-sm shadow-black/5 dark:shadow-none rounded-lg">
-              <div className="p-4 sm:p-6">
-                <ShiftForm guards={guards} sites={sites} />
-              </div>
-            </div>
-          </div>
+      <PageContainer className="mx-auto max-w-3xl">
+        <PageHeader title="Create Shift" />
+        <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm shadow-black/5 dark:border-gray-800 dark:bg-gray-900/60 dark:shadow-none sm:p-6">
+          <ShiftForm guards={guards} sites={sites} />
         </div>
       </PageContainer>
     </AuthenticatedLayout>

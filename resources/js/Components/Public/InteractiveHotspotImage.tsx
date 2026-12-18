@@ -84,7 +84,7 @@ export default function InteractiveHotspotImage({
     <div className="relative w-full">
       <div
         ref={containerRef}
-        className="relative w-full overflow-hidden border border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-gray-950"
+        className="relative w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-gray-950"
         onMouseMove={(e) => {
           const rect = containerRef.current?.getBoundingClientRect();
           if (!rect) return;
@@ -145,17 +145,17 @@ export default function InteractiveHotspotImage({
                   }}
                   whileHover={{ scale: 1.08 }}
                   whileTap={{ scale: 0.95 }}
-                  className="relative flex h-[clamp(28px,3.2vw,36px)] w-[clamp(28px,3.2vw,36px)] items-center justify-center border-2 border-white bg-coin-700 shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70 dark:bg-coin-600"
+                  className="relative flex h-[clamp(28px,3.2vw,36px)] w-[clamp(28px,3.2vw,36px)] items-center justify-center rounded-full border-2 border-white bg-coin-700 shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70 dark:bg-coin-600"
                 >
-                  <span className="h-[clamp(8px,1vw,10px)] w-[clamp(8px,1vw,10px)] bg-white" />
+                  <span className="h-[clamp(8px,1vw,10px)] w-[clamp(8px,1vw,10px)] rounded-full bg-white" />
                   <motion.span
-                    className="absolute inset-0 border-2 border-coin-100"
+                    className="absolute inset-0 rounded-full border-2 border-coin-100"
                     initial={{ opacity: 0.4, scale: 1 }}
                     animate={{ opacity: 0, scale: 2 }}
                     transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut' }}
                   />
                   <motion.span
-                    className="absolute inset-0 border-2 border-coin-100"
+                    className="absolute inset-0 rounded-full border-2 border-coin-100"
                     initial={{ opacity: 0.35, scale: 1 }}
                     animate={{ opacity: 0, scale: 2.6 }}
                     transition={{ duration: 2.2, repeat: Infinity, ease: 'easeOut', delay: 0.4 }}
@@ -169,7 +169,7 @@ export default function InteractiveHotspotImage({
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 6 }}
                       transition={{ duration: 0.2 }}
-                      className="mt-2 border-l-2 border-coin-600 bg-white px-2 py-1 text-xs font-medium text-gray-900 shadow-sm dark:bg-gray-950 dark:text-gray-100"
+                      className="mt-2 rounded-md border-l-2 border-coin-600 bg-white px-2 py-1 text-xs font-medium text-gray-900 shadow-sm dark:bg-gray-950 dark:text-gray-100"
                       style={{
                         transform: 'translate(-50%, 0)',
                         left: '50%',
@@ -227,14 +227,14 @@ export default function InteractiveHotspotImage({
                 <button
                   type="button"
                   onClick={closeActive}
-                  className="border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
+                  className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
                 >
                   Close
                 </button>
                 {active.slug && (
                   <a
                     href={route('public.services.show', active.slug)}
-                    className="bg-coin-700 px-5 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
+                    className="rounded-md bg-coin-700 px-5 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
                   >
                     View Service
                   </a>

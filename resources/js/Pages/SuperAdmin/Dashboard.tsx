@@ -6,7 +6,8 @@ import IconMapper from '@/Components/IconMapper';
 import useCounters from '@/Hooks/useCounters';
 import ScannerModal from '@/Components/Scanner/ScannerModal';
 import { PageContainer } from '@/Components/ui/page-container';
-import SuperAdminPageHeader from '@/Pages/SuperAdmin/SuperAdminPageHeader';
+import { PageHero } from '@/Components/ui/page-hero';
+import { Button } from '@/Components/ui/button';
 import ActivityTab from './Dashboard/ActivityTab';
 import OverviewTab from './Dashboard/OverviewTab';
 import SystemTab from './Dashboard/SystemTab';
@@ -201,7 +202,7 @@ const Dashboard: React.FC<SuperAdminDashboardProps> = ({
       {
         title: 'User Management',
         description: 'Manage system users & roles',
-        route: 'superadmin.users',
+        route: 'admin.users.index',
         icon: <IconMapper name="Users" size={20} />,
         color: 'bg-blue-600',
       },
@@ -255,87 +256,58 @@ const Dashboard: React.FC<SuperAdminDashboardProps> = ({
     <AuthenticatedLayout header="Super Admin Dashboard" user={auth.user}>
       <Head title="Super Admin Dashboard" />
       <PageContainer>
-        <ScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} />
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          <SuperAdminPageHeader
-            title="System Overview"
-            description="Central oversight for operational health, activity and administration."
-            iconName="Gauge"
-            eyebrow="SUPER ADMIN"
-          />
-          {/* Hero Header */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-700 via-red-600 to-rose-600 text-white shadow-2xl">
-            <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20" />
-
-            <div className="relative p-6 sm:p-8">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-                <div className="flex items-center gap-4">
-                  <div className="p-4 bg-white/10 rounded-xl backdrop-blur-sm">
-                    <IconMapper name="Crown" size={32} />
-                  </div>
-                  <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold">Command Center</h1>
-                    <p className="text-red-100 mt-1">Complete system oversight & management</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-4">
-                  {/* Live Clock */}
-                  <div className="px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm">
-                    <p className="text-xs text-red-200">System Time</p>
-                    <p className="text-lg font-mono font-semibold">
-                      {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}
-                    </p>
-                  </div>
-
-                  {/* System Status */}
-                  <div className="flex items-center gap-3 px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm">
-                    <div
-                      className={`w-3 h-3 rounded-full animate-pulse ${isHealthy ? 'bg-emerald-400' : 'bg-amber-400'}`}
-                    />
-                    <div>
-                      <p className="text-xs text-red-200">Status</p>
-                      <p className="text-sm font-semibold">{isHealthy ? 'Operational' : 'Degraded'}</p>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => setScannerOpen(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg backdrop-blur-sm transition"
-                  >
-                    <IconMapper name="ScanLine" size={18} />
-                    <span className="hidden sm:inline">Scan QR</span>
-                  </button>
+        <PageHero
+          eyebrow="SUPER ADMIN"
+          title="Command Center"
+          description="Complete system oversight and management."
+          icon={<IconMapper name="Crown" size={22} />}
+          actions={
+            <>
+              <div className="rounded-md bg-white/10 px-4 py-2">
+                <p className="text-xs text-coin-100">System Time</p>
+                <p className="font-mono text-lg font-semibold">
+                  {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}
+                </p>
+              </div>
+              <div className="flex items-center gap-3 rounded-md bg-white/10 px-4 py-2">
+                <div className={`h-3 w-3 rounded-full animate-pulse ${isHealthy ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                <div>
+                  <p className="text-xs text-coin-100">Status</p>
+                  <p className="text-sm font-semibold">{isHealthy ? 'Operational' : 'Degraded'}</p>
                 </div>
               </div>
-            </div>
+              <Button
+                variant="outline"
+                onClick={() => setScannerOpen(true)}
+                className="border-white/30 text-white hover:bg-white/10 dark:border-white/30 dark:text-white dark:hover:bg-white/10"
+              >
+                <IconMapper name="ScanLine" size={18} className="mr-2" />
+                Scan QR
+              </Button>
+            </>
+          }
+        />
+        <nav className="flex flex-wrap gap-2" aria-label="Quick module access">
+          {launchpadItems.map((item) => {
+            const href = safeRoute(item.routeName);
+            if (!href) return null;
+            const badgeCount = Number(item.badge || 0);
 
-            {/* Quick Module Access Bar */}
-            <div className="relative border-t border-white/10 bg-black/10 backdrop-blur-sm">
-              <div className="px-4 sm:px-8 py-3 flex gap-2 overflow-x-auto">
-                {launchpadItems.map((item) => {
-                  const href = safeRoute(item.routeName);
-                  if (!href) return null;
-                  const badgeCount = Number(item.badge || 0);
-
-                  return (
-                    <Link
-                      key={item.routeName}
-                      href={href}
-                      className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 transition whitespace-nowrap group"
-                    >
-                      <span className={`w-2 h-2 rounded-full ${item.color}`} />
-                      <span className="text-sm">{item.name}</span>
-                      {badgeCount > 0 && (
-                        <span className="px-1.5 py-0.5 text-xs bg-red-500 rounded-full">{badgeCount}</span>
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+            return (
+              <Link
+                key={item.routeName}
+                href={href}
+                className="flex items-center gap-2 whitespace-nowrap rounded-md border border-gray-200 bg-white px-3 py-2 text-gray-700 transition hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+              >
+                <span className={`h-2 w-2 rounded-full ${item.color}`} />
+                <span className="text-sm">{item.name}</span>
+                {badgeCount > 0 && (
+                  <span className="rounded-full bg-coin-700 px-1.5 py-0.5 text-xs text-white">{badgeCount}</span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
 
           {/* Tab Navigation */}
           <div className="flex gap-2 p-1 bg-gray-100 dark:bg-gray-800 rounded-xl w-fit">
@@ -391,8 +363,8 @@ const Dashboard: React.FC<SuperAdminDashboardProps> = ({
               safeRoute={(name) => safeRoute(name)}
             />
           )}
-        </div>
       </PageContainer>
+      <ScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} />
     </AuthenticatedLayout>
   );
 };

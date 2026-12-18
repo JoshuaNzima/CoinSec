@@ -123,7 +123,7 @@
                                     <td>Base pay</td>
                                     <td class="amount">{{ number_format($payslip['base_amount'], 2) }}</td>
                                 </tr>
-                                @foreach ($payslip['allowances'] as $line)
+                                @foreach ($payslip['taxable_additions'] as $line)
                                     <tr>
                                         <td>{{ $line['label'] }}</td>
                                         <td class="amount">{{ number_format($line['amount'], 2) }}</td>
@@ -166,6 +166,31 @@
                 </tr>
             </table>
 
+            @if ($payslip['post_tax_additions'] !== [])
+                <h2 class="section-title" style="margin-top: 15px;">Post-PAYE allowances and additions</h2>
+                <p class="employee-meta">Added to net pay after PAYE; not included in taxable gross.</p>
+                <table class="items">
+                    <thead>
+                        <tr>
+                            <th>Pay item</th>
+                            <th class="amount">MWK</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($payslip['post_tax_additions'] as $line)
+                            <tr>
+                                <td>{{ $line['label'] }}</td>
+                                <td class="amount">{{ number_format($line['amount'], 2) }}</td>
+                            </tr>
+                        @endforeach
+                        <tr class="subtotal">
+                            <td>Post-PAYE additions</td>
+                            <td class="amount">{{ number_format(array_sum(array_column($payslip['post_tax_additions'], 'amount')), 2) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            @endif
+
             <table class="summary">
                 <tr>
                     <td class="summary-label">Gross earnings</td>
@@ -175,6 +200,12 @@
                     <td class="summary-label">Total deductions</td>
                     <td class="summary-value">MWK {{ number_format(array_sum(array_column($payslip['deductions'], 'amount')), 2) }}</td>
                 </tr>
+                @if ($payslip['post_tax_additions'] !== [])
+                    <tr>
+                        <td class="summary-label">Post-PAYE additions</td>
+                        <td class="summary-value">MWK {{ number_format(array_sum(array_column($payslip['post_tax_additions'], 'amount')), 2) }}</td>
+                    </tr>
+                @endif
                 <tr>
                     <td class="summary-label net-label">Net pay</td>
                     <td class="summary-value net-value">MWK {{ number_format($payslip['net'], 2) }}</td>

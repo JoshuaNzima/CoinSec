@@ -106,8 +106,8 @@
                 <strong>Your Inquiry Details:</strong><br>
                 <strong>Subject:</strong> {{ $submission->subject }}<br>
                 <strong>Service Interest:</strong> {{ $submission->service_interest_label }}<br>
-                @if($submission->budget)
-                <strong>Budget Range:</strong> {{ $submission->budget_label }}<br>
+                @if($submission->location)
+                <strong>Location:</strong> {{ $submission->location }}<br>
                 @endif
                 @if($submission->timeline)
                 <strong>Timeline:</strong> {{ $submission->timeline_label }}<br>

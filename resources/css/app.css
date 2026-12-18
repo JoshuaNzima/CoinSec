@@ -1071,6 +1071,78 @@ html {
   }
 }
 
+@media (max-width: 639px) {
+  .client-workspace {
+    min-height: 100dvh;
+  }
+
+  .client-workspace main .client-page-content {
+    padding-block: 1rem calc(1.5rem + env(safe-area-inset-bottom));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .client-workspace main .rounded-xl.border.bg-white,
+  .client-workspace main .rounded-2xl.border.bg-white {
+    border-color: rgb(226 232 240 / 0.9);
+    box-shadow:
+      0 1px 2px rgb(15 23 42 / 0.035),
+      0 8px 20px rgb(15 23 42 / 0.035);
+  }
+
+  .dark .client-workspace main .rounded-xl.border.bg-white,
+  .dark .client-workspace main .rounded-2xl.border.bg-white {
+    border-color: #1f2937;
+    box-shadow: 0 8px 20px rgb(0 0 0 / 0.12);
+  }
+
+  .client-workspace main input:not([type='checkbox']):not([type='radio']),
+  .client-workspace main select,
+  .client-workspace main textarea {
+    border-color: #d1d5db;
+    border-radius: 0.75rem;
+    font-size: 16px;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .client-workspace main input:not([type='checkbox']):not([type='radio']),
+  .client-workspace main select {
+    min-height: 2.75rem;
+  }
+
+  .client-workspace main input:not([type='checkbox']):not([type='radio']):focus,
+  .client-workspace main select:focus,
+  .client-workspace main textarea:focus {
+    border-color: #b92f2a;
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(185 47 42 / 0.12);
+  }
+
+  .dark .client-workspace main input:not([type='checkbox']):not([type='radio']),
+  .dark .client-workspace main select,
+  .dark .client-workspace main textarea {
+    border-color: #4b5563;
+  }
+
+  .client-workspace main button,
+  .client-workspace main a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .client-workspace > header button[aria-label='Notifications'] {
+    border-color: rgb(255 255 255 / 0.3);
+    background-color: rgb(255 255 255 / 0.12);
+    color: #fff;
+    backdrop-filter: blur(8px);
+  }
+
+  .client-workspace > header button[aria-label='Notifications']:hover {
+    background-color: rgb(255 255 255 / 0.2);
+  }
+}
+
 /* Button text truncation */
 .btn-text-truncate {
   white-space: nowrap;

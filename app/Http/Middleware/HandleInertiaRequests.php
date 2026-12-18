@@ -101,8 +101,6 @@ class HandleInertiaRequests extends Middleware
                 ->limit(10)
                 ->get() : [],
             'isExecutiveAssistant' => fn () => $user ? $user->hasRole('executive_assistant') : false,
-            'activeAssistant' => fn () => \App\Models\AiAssistantSetting::getActiveAssistant(),
-            'assistants' => fn () => \App\Models\AiAssistantSetting::getEnabledAssistants(),
             'appName' => env('APP_NAME', 'CoinSec'),
             // The current Terms of Use version, shared site-wide so the
             // first-visit consent popup can tell when the terms have changed

@@ -177,6 +177,14 @@ class ChatController extends Controller
             'message' => 'required|string|max:2000',
         ]);
 
+        $agent = Auth::user();
+        if (!$agent || !$agent->hasAnyRole(['super_admin', 'control_room_operator', 'admin'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized',
+            ], 403);
+        }
+
         $session = ChatSession::where('session_id', $validated['session_id'])->first();
 
         if (!$session) {
@@ -186,9 +194,20 @@ class ChatController extends Controller
             ], 404);
         }
 
-        $agentId = Auth::id();
+        if ($session->status !== ChatSession::STATUS_TRANSFERRED || (int) $session->transferred_to !== $agent->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This chat is not assigned to you.',
+            ], 403);
+        }
 
-        ChatMessage::createMessage($session, ChatMessage::SENDER_AGENT, $validated['message'], $agentId);
+        ChatMessage::createMessage($session, ChatMessage::SENDER_AGENT, $validated['message'], $agent->id);
+        app(\App\Services\AssistantConversationMemory::class)->remember(
+            $session,
+            'assistant',
+            $validated['message'],
+        );
+        $session->touch();
 
         return response()->json([
             'success' => true,
@@ -310,6 +329,11 @@ class ChatController extends Controller
             "Hello! I'm {$user->name}, and I'll be helping you today. How can I assist you?",
             $user->id
         );
+        app(\App\Services\AssistantConversationMemory::class)->remember(
+            $session,
+            'assistant',
+            "Hello! I'm {$user->name}, and I'll be helping you today. How can I assist you?",
+        );
 
         return response()->json([
             'success' => true,
@@ -393,14 +417,23 @@ class ChatController extends Controller
             ], 404);
         }
 
+        if ($session->status !== ChatSession::STATUS_TRANSFERRED || (int) $session->transferred_to !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This chat is not assigned to you.',
+            ], 403);
+        }
+
         $session->resolve();
 
+        $message = 'Thank you for contacting support. Your issue has been resolved. Have a great day!';
         ChatMessage::createMessage(
             $session,
             ChatMessage::SENDER_AGENT,
-            "Thank you for contacting support. Your issue has been resolved. Have a great day!",
+            $message,
             $user->id
         );
+        app(\App\Services\AssistantConversationMemory::class)->remember($session, 'assistant', $message);
 
         return response()->json([
             'success' => true,
@@ -455,6 +488,42 @@ class ChatController extends Controller
         return response()->json([
             'success' => true,
             'sessions' => $sessions,
+        ]);
+    }
+
+    /**
+     * Poll support status and the latest handoff message for the assistant widget.
+     */
+    public function assistantStatus(string $conversationId)
+    {
+        $session = ChatSession::where('session_id', $conversationId)->first();
+
+        if (!$session) {
+            $agentConversation = DB::table('agent_conversations')->where('id', $conversationId)->first();
+            if ($agentConversation && (int) $agentConversation->user_id !== Auth::id()) {
+                abort(404);
+            }
+
+            return response()->json([
+                'success' => true,
+                'status' => ChatSession::STATUS_ACTIVE,
+                'latest_message_id' => 0,
+            ]);
+        }
+
+        if ((int) $session->user_id !== Auth::id()) {
+            abort(404);
+        }
+
+        $handoffMessageId = (int) ($session->metadata['handoff_marker_id'] ?? 0);
+        $latestMessageId = $session->messages()
+            ->where('id', '>', $handoffMessageId)
+            ->max('id');
+
+        return response()->json([
+            'success' => true,
+            'status' => $session->status,
+            'latest_message_id' => max($handoffMessageId, (int) ($latestMessageId ?? 0)),
         ]);
     }
 

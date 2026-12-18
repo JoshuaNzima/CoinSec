@@ -4,7 +4,7 @@ import IconMapper from '@/Components/IconMapper';
 import AnimatedSection from '@/Components/Public/AnimatedSection';
 import SectionHeading from '@/Components/Public/SectionHeading';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, Phone, ChevronDown, Send, Loader2 } from 'lucide-react';
+import { AlertTriangle, Phone, ChevronDown, Send, Loader2, MapPin } from 'lucide-react';
 
 type IntakeType = 'issue' | 'quote';
 
@@ -12,11 +12,11 @@ interface IssueSubtype {
   value: string;
   label: string;
   /** Which contextual field to show */
-  context: 'urgency' | 'down_type' | 'category';
+  context: 'none' | 'down_type' | 'category';
 }
 
 const ISSUE_TYPES: IssueSubtype[] = [
-  { value: 'ticket', label: 'Service Request', context: 'urgency' },
+  { value: 'ticket', label: 'Service Request', context: 'none' },
   { value: 'down', label: 'Site Uncovered', context: 'down_type' },
   { value: 'incident', label: 'Incident / Emergency', context: 'category' },
 ];
@@ -27,7 +27,7 @@ const TABS: { key: IntakeType; label: string }[] = [
 ];
 
 const fieldClass =
-  'w-full border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-600/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500';
+  'w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-600/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500';
 const labelClass = 'mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300';
 
 const FAQ_DATA = [
@@ -56,9 +56,10 @@ const FAQ_DATA = [
 export default function ContactFormSection() {
   const [activeIntake, setActiveIntake] = useState<IntakeType>('issue');
   const [issueSubtype, setIssueSubtype] = useState<string>('ticket');
-  const [extraOpen, setExtraOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const { flash } = usePage<any>().props;
 
   // ── Issue form (merged: ticket / down / incident) ──
@@ -67,11 +68,9 @@ export default function ContactFormSection() {
     name: '',
     email: '',
     phone: '',
-    client_name: '',
-    client_site: '',
+    location: '',
     title: '',
     category: 'complaint',
-    priority: 'medium',
     description: '',
     down_type: 'guard_absent',
     attachments: [] as File[],
@@ -84,10 +83,10 @@ export default function ContactFormSection() {
     email: '',
     phone: '',
     company: '',
+    location: '',
     subject: '',
     message: '',
     service_interest: 'general',
-    budget: '',
     timeline: '',
     website: '',
   });
@@ -105,13 +104,13 @@ export default function ContactFormSection() {
       if (isQuoteMode) {
         quote.post(route('public.contact.store'), {
           onSuccess: () => {
-            quote.reset('subject', 'message');
+            quote.reset('subject', 'message', 'location');
           },
         });
       } else {
         intake.post(route('public.intake.store'), {
           forceFormData: true,
-          onSuccess: () => intake.reset('title', 'description', 'attachments'),
+          onSuccess: () => intake.reset('title', 'description', 'attachments', 'location'),
         });
       }
     },
@@ -120,9 +119,42 @@ export default function ContactFormSection() {
 
   const activeProcessing = isQuoteMode ? quote.processing : intake.processing;
   const activeSuccess = flash?.success;
+  const locationValue = isQuoteMode ? quote.data.location : intake.data.location;
 
   /** Which issue context dropdown to show */
-  const activeContext = ISSUE_TYPES.find((it) => it.value === issueSubtype)?.context ?? 'urgency';
+  const activeContext = ISSUE_TYPES.find((it) => it.value === issueSubtype)?.context ?? 'none';
+
+  const requestDeviceLocation = () => {
+    setLocationError(null);
+    if (!navigator.geolocation) {
+      setLocationError('Location access is not available in this browser.');
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const coordinates = `GPS coordinates: ${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}`;
+        if (isQuoteMode) {
+          quote.setData('location', coordinates);
+        } else {
+          intake.setData('location', coordinates);
+        }
+        setIsLocating(false);
+      },
+      (error) => {
+        setLocationError(
+          error.code === error.PERMISSION_DENIED
+            ? 'Location permission was denied. You can enter a location manually instead.'
+            : error.code === error.POSITION_UNAVAILABLE
+              ? 'Your current location could not be determined. You can enter it manually instead.'
+              : 'Location lookup timed out. Please try again or enter a location manually.',
+        );
+        setIsLocating(false);
+      },
+      { enableHighAccuracy: true, maximumAge: 60_000, timeout: 10_000 },
+    );
+  };
 
   return (
     <section id="intake" className="bg-gray-50 py-16 dark:bg-gray-900 sm:py-24">
@@ -134,7 +166,7 @@ export default function ContactFormSection() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -20 }}
               role="status"
-              className="mb-6 flex items-center gap-3 border-l-4 border-emerald-600 bg-emerald-50 px-5 py-4 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
+              className="mb-6 flex items-center gap-3 rounded-lg border-l-4 border-emerald-600 bg-emerald-50 px-5 py-4 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
             >
               <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
@@ -160,9 +192,9 @@ export default function ContactFormSection() {
 
         {/* ── Emergency banner ── */}
         <AnimatedSection delay={0.1}>
-          <div className="mt-8 flex flex-col items-start justify-between gap-4 border-l-4 border-coin-600 bg-white p-5 dark:bg-gray-950 sm:flex-row sm:items-center">
+          <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-lg border-l-4 border-coin-600 bg-white p-5 dark:bg-gray-950 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-coin-100 text-coin-700 dark:bg-coin-900 dark:text-coin-100">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-coin-100 text-coin-700 dark:bg-coin-900 dark:text-coin-100">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
@@ -175,7 +207,7 @@ export default function ContactFormSection() {
             <div className="flex items-center gap-3">
               <a
                 href="tel:+265999611711"
-                className="inline-flex shrink-0 items-center gap-2 bg-coin-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
+                className="inline-flex shrink-0 items-center gap-2 rounded-md bg-coin-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
               >
                 <Phone className="w-4 h-4" /> +265 99 961 1711
               </a>
@@ -183,7 +215,7 @@ export default function ContactFormSection() {
                 href="https://wa.me/265999611711?text=Hi%20Coin%20Security%2C%20I%20need%20assistance."
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex shrink-0 items-center gap-2 border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
+                className="inline-flex shrink-0 items-center gap-2 rounded-md border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
@@ -197,7 +229,7 @@ export default function ContactFormSection() {
         {/* ── Intake type selector ── */}
         <div className="mb-6 mt-10">
           <div className="mb-4 text-sm text-gray-600 dark:text-gray-300">Tell us what you need help with:</div>
-          <div className="grid max-w-md grid-cols-2 border border-gray-200 dark:border-gray-700">
+          <div className="grid max-w-md grid-cols-2 overflow-hidden rounded-md border border-gray-200 dark:border-gray-700">
             {TABS.map((tab) => (
               <motion.button
                 key={tab.key}
@@ -221,7 +253,13 @@ export default function ContactFormSection() {
           <AnimatedSection direction="left" className="lg:col-span-3">
             <form
               onSubmit={handleSubmit}
-              className="space-y-5 border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950 sm:p-8"
+              {...{
+                toolname: isQuoteMode ? 'coin_security_general_enquiry' : 'coin_security_report_issue',
+                tooldescription: isQuoteMode
+                  ? 'Send a general enquiry or request a security services quote from Coin Security.'
+                  : 'Report a security service request, uncovered site, or incident to Coin Security.',
+              }}
+              className="space-y-5 rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950 sm:p-8"
             >
               {/* Honeypot */}
               <input
@@ -318,6 +356,44 @@ export default function ContactFormSection() {
                 )}
               </div>
 
+              <div>
+                <label className={labelClass} htmlFor="contact-location">
+                  Location (optional)
+                </label>
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                  <input
+                    id="contact-location"
+                    type="text"
+                    maxLength={255}
+                    value={locationValue}
+                    onChange={(e) => {
+                      setLocationError(null);
+                      if (isQuoteMode) quote.setData('location', e.target.value);
+                      else intake.setData('location', e.target.value);
+                    }}
+                    className={fieldClass}
+                    placeholder="Town, area, address or GPS coordinates"
+                  />
+                  <button
+                    type="button"
+                    onClick={requestDeviceLocation}
+                    disabled={isLocating}
+                    className="inline-flex items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 disabled:cursor-wait disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
+                  >
+                    {isLocating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
+                    {isLocating ? 'Getting location' : 'Use phone GPS'}
+                  </button>
+                </div>
+                <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                  Optional. Your browser only requests GPS permission after you select “Use phone GPS”.
+                </p>
+                {locationError && (
+                  <p className="mt-1 text-sm text-red-700 dark:text-red-300" role="status">
+                    {locationError}
+                  </p>
+                )}
+              </div>
+
               {/* Quote-specific fields */}
               <AnimatePresence>
                 {isQuoteMode && (
@@ -345,21 +421,6 @@ export default function ContactFormSection() {
                     </div>
                     <div className="grid sm:grid-cols-2 gap-5">
                       <div>
-                        <label className={labelClass}>Budget Range</label>
-                        <select
-                          value={quote.data.budget}
-                          onChange={(e) => quote.setData('budget', e.target.value)}
-                          className={fieldClass}
-                        >
-                          <option value="">Prefer to discuss</option>
-                          <option value="under_5k">Under $5,000</option>
-                          <option value="5k_10k">$5,000 – $10,000</option>
-                          <option value="10k_25k">$10,000 – $25,000</option>
-                          <option value="25k_50k">$25,000 – $50,000</option>
-                          <option value="over_50k">Over $50,000</option>
-                        </select>
-                      </div>
-                      <div>
                         <label className={labelClass}>Timeline</label>
                         <select
                           value={quote.data.timeline}
@@ -379,45 +440,9 @@ export default function ContactFormSection() {
                 )}
               </AnimatePresence>
 
-              {/* Additional Details (issue mode only) */}
-              {!isQuoteMode && (
-                <details
-                  open={extraOpen}
-                  onToggle={(e) => setExtraOpen((e.target as HTMLDetailsElement).open)}
-                  className="group border border-gray-200 dark:border-gray-800"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-gray-700 transition-colors hover:text-coin-700 dark:text-gray-300 dark:hover:text-coin-300">
-                    <span>Additional Details (optional)</span>
-                    <ChevronDown className="w-4 h-4 group-open:rotate-180 transition-transform" />
-                  </summary>
-                  <div className="px-4 pb-4 space-y-4">
-                    <div className="grid sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className={labelClass}>Client Name</label>
-                        <input
-                          value={intake.data.client_name}
-                          onChange={(e) => intake.setData('client_name', e.target.value)}
-                          className={fieldClass}
-                          placeholder="Client name"
-                        />
-                      </div>
-                      <div>
-                        <label className={labelClass}>Site</label>
-                        <input
-                          value={intake.data.client_site}
-                          onChange={(e) => intake.setData('client_site', e.target.value)}
-                          className={fieldClass}
-                          placeholder="Site name"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </details>
-              )}
-
               {/* Subject / Title */}
               <div className="grid sm:grid-cols-3 gap-4">
-                <div className={isQuoteMode ? 'sm:col-span-3' : 'sm:col-span-2'}>
+                <div className={isQuoteMode || activeContext === 'none' ? 'sm:col-span-3' : 'sm:col-span-2'}>
                   <label className={labelClass}>{isQuoteMode ? 'Subject *' : 'What happened? *'}</label>
                   <input
                     value={isQuoteMode ? quote.data.subject : intake.data.title}
@@ -434,25 +459,10 @@ export default function ContactFormSection() {
                   )}
                 </div>
                 {/* Contextual dropdown for issue mode */}
-                {!isQuoteMode && (
+                {!isQuoteMode && activeContext !== 'none' && (
                   <div>
-                    {activeContext === 'urgency' && (
-                      <div>
-                        <label className={labelClass}>Urgency</label>
-                        <select
-                          value={intake.data.priority}
-                          onChange={(e) => intake.setData('priority', e.target.value)}
-                          className={fieldClass}
-                        >
-                          <option value="low">Low</option>
-                          <option value="medium">Medium</option>
-                          <option value="high">High</option>
-                          <option value="critical">Critical</option>
-                        </select>
-                      </div>
-                    )}
                     {activeContext === 'down_type' && (
-                      <div>
+                      <>
                         <label className={labelClass}>Issue Type</label>
                         <select
                           value={intake.data.down_type}
@@ -463,10 +473,10 @@ export default function ContactFormSection() {
                           <option value="site_unmanned">Site Unmanned</option>
                           <option value="other">Other</option>
                         </select>
-                      </div>
+                      </>
                     )}
                     {activeContext === 'category' && (
-                      <div>
+                      <>
                         <label className={labelClass}>Category</label>
                         <select
                           value={intake.data.category}
@@ -477,7 +487,7 @@ export default function ContactFormSection() {
                           <option value="emergency">Emergency</option>
                           <option value="complaint">Complaint</option>
                         </select>
-                      </div>
+                      </>
                     )}
                   </div>
                 )}
@@ -508,7 +518,7 @@ export default function ContactFormSection() {
                 <details
                   open={attachOpen}
                   onToggle={(e) => setAttachOpen((e.target as HTMLDetailsElement).open)}
-                  className="group border border-gray-200 dark:border-gray-800"
+                  className="group overflow-hidden rounded-md border border-gray-200 dark:border-gray-800"
                 >
                   <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-gray-700 transition-colors hover:text-coin-700 dark:text-gray-300 dark:hover:text-coin-300">
                     <span>Attachments (optional)</span>
@@ -519,7 +529,7 @@ export default function ContactFormSection() {
                       type="file"
                       multiple
                       onChange={(e) => intake.setData('attachments', Array.from(e.target.files || []))}
-                      className="block w-full text-sm text-gray-600 file:mr-4 file:border-0 file:bg-coin-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-coin-800 hover:file:bg-coin-200 dark:text-gray-300 dark:file:bg-coin-900 dark:file:text-coin-100 dark:hover:file:bg-coin-800"
+                      className="block w-full text-sm text-gray-600 file:mr-4 file:rounded-md file:border-0 file:bg-coin-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-coin-800 hover:file:bg-coin-200 dark:text-gray-300 dark:file:bg-coin-900 dark:file:text-coin-100 dark:hover:file:bg-coin-800"
                     />
                     {intake.progress && (
                       <div className="text-sm text-gray-600 dark:text-gray-300">
@@ -536,7 +546,7 @@ export default function ContactFormSection() {
                 whileTap={{ scale: 0.99 }}
                 type="submit"
                 disabled={activeProcessing}
-                className="flex w-full items-center justify-center gap-2 bg-coin-700 px-8 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-coin-600 dark:hover:bg-coin-500"
+                className="flex w-full items-center justify-center gap-2 rounded-md bg-coin-700 px-8 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-coin-600 dark:hover:bg-coin-500"
               >
                 {activeProcessing ? (
                   <>
@@ -554,7 +564,7 @@ export default function ContactFormSection() {
           {/* ── Right: Contact Info ── */}
           <AnimatedSection direction="right" delay={0.2} className="lg:col-span-2">
             <div className="space-y-8">
-              <div className="border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-950 sm:p-8">
+              <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-950 sm:p-8">
                 <h3 className="mb-6 text-lg font-semibold text-gray-950 dark:text-gray-100">Contact information</h3>
                 <div className="space-y-5">
                   {[
@@ -567,7 +577,7 @@ export default function ContactFormSection() {
                       key={item.label}
                       className="flex items-start gap-4 border-t border-gray-200 pt-4 first:border-0 first:pt-0 dark:border-gray-800"
                     >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-coin-100 text-coin-700 dark:bg-coin-900 dark:text-coin-100">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-coin-100 text-coin-700 dark:bg-coin-900 dark:text-coin-100">
                         <IconMapper name={item.icon} className="h-5 w-5" />
                       </div>
                       <div>
@@ -579,9 +589,9 @@ export default function ContactFormSection() {
                 </div>
               </div>
 
-              <div className="border-l-4 border-coin-600 bg-white p-6 dark:bg-gray-950 sm:p-8">
+              <div className="rounded-lg border-l-4 border-coin-600 bg-white p-6 dark:bg-gray-950 sm:p-8">
                 <div className="flex items-start gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-coin-100 text-coin-700 dark:bg-coin-900 dark:text-coin-100">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-coin-100 text-coin-700 dark:bg-coin-900 dark:text-coin-100">
                     <AlertTriangle className="h-5 w-5" />
                   </div>
                   <div>
@@ -592,7 +602,7 @@ export default function ContactFormSection() {
                     <div className="flex flex-wrap gap-2">
                       <a
                         href="tel:+265999611711"
-                        className="inline-flex items-center gap-2 bg-coin-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
+                        className="inline-flex items-center gap-2 rounded-md bg-coin-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
                       >
                         <Phone className="w-4 h-4" /> +265 99 961 1711
                       </a>
@@ -600,7 +610,7 @@ export default function ContactFormSection() {
                         href="https://wa.me/265999611711?text=Hi%20Coin%20Security%2C%20I%20have%20an%20emergency."
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-2 border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
+                        className="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
                       >
                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                           <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
@@ -637,7 +647,7 @@ export default function ContactFormSection() {
                 align="left"
               />
             </div>
-            <div className="mx-auto max-w-4xl divide-y divide-gray-200 border-y border-gray-200 dark:divide-gray-800 dark:border-gray-800">
+            <div className="mx-auto max-w-4xl divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
               {FAQ_DATA.map((faq, i) => (
                 <motion.div
                   key={i}

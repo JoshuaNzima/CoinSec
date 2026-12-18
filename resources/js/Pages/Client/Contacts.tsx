@@ -43,7 +43,7 @@ export default function ClientContacts({ auth, client, contacts, selectedContact
   return (
     <ClientLayout title={isDetail ? 'Contact details' : 'Contacts'} user={auth?.user}>
       <Head title={isDetail ? 'Contact details' : 'Important contacts'} />
-      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
+      <div className="min-h-full bg-gradient-to-br from-slate-50 via-white to-rose-50/40 dark:from-gray-950 dark:via-gray-900 dark:to-red-950/10 sm:min-h-screen">
         <ClientPageHeader
           title={isDetail ? 'Contact details' : 'Important contacts'}
           subtitle={isDetail ? 'Contact your Coin Security team' : 'People and numbers supporting your account'}
@@ -62,7 +62,7 @@ export default function ClientContacts({ auth, client, contacts, selectedContact
           containerClassName="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8"
         />
 
-        <div className="mx-auto max-w-4xl space-y-3.5 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8">
+        <div className="client-page-content mx-auto max-w-4xl space-y-3.5 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8">
           {!client ? (
             <Card className="p-6 text-center dark:border-gray-700 dark:bg-gray-800">
               <p className="font-semibold text-red-950 dark:text-white">No client account is linked</p>
@@ -71,9 +71,9 @@ export default function ClientContacts({ auth, client, contacts, selectedContact
               </p>
             </Card>
           ) : isDetail && selectedContact ? (
-            <Card className="space-y-5 p-5 dark:border-gray-700 dark:bg-gray-800 sm:p-8">
+            <Card className="space-y-5 rounded-2xl border-gray-200/80 p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-8">
               <div className="flex items-center gap-4">
-                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-red-50 text-lg font-bold text-red-900 dark:bg-red-950/50 dark:text-red-200">
+                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-lg font-bold text-red-900 ring-1 ring-inset ring-rose-100 dark:bg-red-950/50 dark:text-red-200 dark:ring-red-900/50">
                   {getInitials(selectedContact.name)}
                 </span>
                 <div className="min-w-0">
@@ -89,7 +89,7 @@ export default function ClientContacts({ auth, client, contacts, selectedContact
               {selectedContact.phone && (
                 <a
                   href={`tel:${selectedContact.phone.replace(/[^\d+]/g, '')}`}
-                  className="flex min-h-14 items-center gap-3 rounded-xl bg-red-50 px-4 font-semibold text-red-900 dark:bg-red-950/40 dark:text-red-200"
+                  className="flex min-h-14 items-center gap-3 rounded-xl border border-red-100 bg-red-50 px-4 font-semibold text-red-900 transition-colors hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200 dark:hover:bg-red-950/60"
                 >
                   <IconMapper name="Phone" size={19} />
                   <span className="min-w-0 break-all">{selectedContact.phone}</span>
@@ -99,7 +99,7 @@ export default function ClientContacts({ auth, client, contacts, selectedContact
               {selectedContact.email && (
                 <a
                   href={`mailto:${selectedContact.email}`}
-                  className="flex min-h-14 items-center gap-3 rounded-xl bg-gray-50 px-4 font-medium text-gray-800 dark:bg-gray-900 dark:text-gray-100"
+                  className="flex min-h-14 items-center gap-3 rounded-xl border border-gray-200/80 bg-gray-50 px-4 font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
                 >
                   <IconMapper name="Mail" size={19} />
                   <span className="min-w-0 break-all">{selectedContact.email}</span>
@@ -118,9 +118,9 @@ export default function ClientContacts({ auth, client, contacts, selectedContact
                 <Link
                   key={`${contact.role}-${index}`}
                   href={safeRoute('client.contacts.show', index)}
-                  className="flex min-h-[84px] items-center gap-3.5 rounded-2xl bg-white p-4 shadow-sm transition hover:shadow-md dark:bg-gray-800"
+                  className="flex min-h-[84px] items-center gap-3.5 rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-md dark:border-gray-800 dark:bg-gray-900 dark:hover:border-red-900"
                 >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-900 dark:bg-red-950/50 dark:text-red-200">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-red-900 ring-1 ring-inset ring-rose-100 dark:bg-red-950/50 dark:text-red-200 dark:ring-red-900/50">
                     <IconMapper name={contact.icon} size={21} />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">

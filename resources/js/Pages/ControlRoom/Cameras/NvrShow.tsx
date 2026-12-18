@@ -2,6 +2,7 @@ import React from 'react';
 import { Head, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Button } from '@/Components/ui/button';
+import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import IconMapper from '@/Components/IconMapper';
 import NvrStatusBadge from './components/NvrStatusBadge';
@@ -26,8 +27,7 @@ const NvrShow: React.FC<NvrShowPageProps> = ({ nvr }) => {
     <AuthenticatedLayout header={`NVR: ${nvr.name}`}>
       <Head title={`NVR: ${nvr.name}`} />
 
-      <div className="py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <PageContainer>
           <PageHeader
             title={nvr.name}
             description={`${deviceTypeLabel(nvr.device_type)} • ${deviceModelLine(nvr.brand, nvr.model)}`}
@@ -46,10 +46,9 @@ const NvrShow: React.FC<NvrShowPageProps> = ({ nvr }) => {
                 </Button>
               </>
             }
-            className="mb-6"
           />
 
-          <div className="mb-4">
+          <div>
             <NvrStatusBadge status={nvr.status} withIcon />
           </div>
 
@@ -64,8 +63,7 @@ const NvrShow: React.FC<NvrShowPageProps> = ({ nvr }) => {
               <NvrCamerasTable nvrId={nvr.id} cameras={cameras} />
             </div>
           </div>
-        </div>
-      </div>
+      </PageContainer>
     </AuthenticatedLayout>
   );
 };

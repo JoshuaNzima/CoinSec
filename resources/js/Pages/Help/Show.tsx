@@ -1,5 +1,7 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import PublicLayout from '@/Layouts/PublicLayout';
 import IconMapper from '@/Components/IconMapper';
 import { Card } from '@/Components/ui/card';
 import { PageContainer } from '@/Components/ui/page-container';
@@ -87,113 +89,111 @@ export default function HelpShow({ article, relatedArticles, isAuthenticated, us
     });
   };
 
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <Head title={article.title} />
-      <PageContainer>
-        <PageHeader title={'Show'} />
+  const content = (
+    <PageContainer className={isAuthenticated ? 'mx-auto max-w-4xl' : 'mx-auto max-w-4xl px-5 sm:px-8'}>
+      <PageHeader title={article.title} />
 
-        {/* Breadcrumb */}
-        <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-            <nav className="flex items-center justify-between text-sm">
-              <div className="flex items-center gap-2">
-                <Link
-                  href={isAuthenticated ? safeRoute('dashboard') : safeRoute('public.home')}
-                  className="text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-1"
-                >
-                  <IconMapper name="ArrowLeft" size={14} />
-                  {isAuthenticated ? 'Dashboard' : 'Home'}
-                </Link>
-                <IconMapper name="ChevronRight" size={14} className="text-gray-400" />
-                <Link
-                  href={safeRoute('help.index')}
-                  className="text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400"
-                >
-                  Help Center
-                </Link>
-                <IconMapper name="ChevronRight" size={14} className="text-gray-400" />
-                <span className="text-gray-900 dark:text-gray-100 font-medium truncate">{article.title}</span>
+      {/* Breadcrumb */}
+      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+        <nav className="flex items-center justify-between py-3 text-sm">
+          <div className="flex items-center gap-2">
+            <Link
+              href={isAuthenticated ? safeRoute('dashboard') : safeRoute('public.home')}
+              className="text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-1"
+            >
+              <IconMapper name="ArrowLeft" size={14} />
+              {isAuthenticated ? 'Dashboard' : 'Home'}
+            </Link>
+            <IconMapper name="ChevronRight" size={14} className="text-gray-400" />
+            <Link
+              href={safeRoute('help.index')}
+              className="text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400"
+            >
+              Help Center
+            </Link>
+            <IconMapper name="ChevronRight" size={14} className="text-gray-400" />
+            <span className="text-gray-900 dark:text-gray-100 font-medium truncate">{article.title}</span>
+          </div>
+        </nav>
+      </div>
+
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
+        {/* Article Content */}
+        <article className="lg:col-span-3">
+          <Card className="p-6 sm:p-8">
+            <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mb-4">
+              <span className="px-2 py-1 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded-full">
+                {article.category}
+              </span>
+              <span>·</span>
+              <span>{article.view_count} views</span>
+              <span>·</span>
+              <span>Updated {new Date(article.created_at).toLocaleDateString()}</span>
+            </div>
+
+            <div className="prose prose-sm dark:prose-invert max-w-none">{renderContent(article.content)}</div>
+
+            {/* Help Footer */}
+            <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <p className="text-sm text-gray-500 dark:text-gray-400">Was this article helpful?</p>
+                <div className="flex gap-2">
+                  <button className="px-4 py-2 text-sm bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-lg hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors">
+                    Yes, thanks!
+                  </button>
+                  <button className="px-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
+                    Needs improvement
+                  </button>
+                </div>
               </div>
-            </nav>
-          </div>
-        </div>
+            </div>
+          </Card>
+        </article>
 
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            {/* Article Content */}
-            <article className="lg:col-span-3">
-              <Card className="p-6 sm:p-8 dark:bg-gray-800 dark:border-gray-700">
-                <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mb-4">
-                  <span className="px-2 py-1 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded-full">
-                    {article.category}
-                  </span>
-                  <span>·</span>
-                  <span>{article.view_count} views</span>
-                  <span>·</span>
-                  <span>Updated {new Date(article.created_at).toLocaleDateString()}</span>
-                </div>
+        {/* Sidebar */}
+        <aside className="space-y-4 lg:col-span-1">
+          {/* Related Articles */}
+          {relatedArticles.length > 0 && (
+            <Card className="p-4">
+              <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 text-sm">Related Articles</h3>
+              <div className="space-y-2">
+                {relatedArticles.map((related) => (
+                  <Link
+                    key={related.id}
+                    href={safeRoute('help.show', related.slug)}
+                    className="block text-sm text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                  >
+                    {related.title}
+                  </Link>
+                ))}
+              </div>
+            </Card>
+          )}
 
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-6">
-                  {article.title}
-                </h1>
+          {/* Contact Support */}
+          <Card className="p-4">
+            <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 text-sm">Need More Help?</h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+              Can't find what you're looking for? Our support team is here to help.
+            </p>
+            <Link
+              href={safeRoute('help.index')}
+              className="block w-full text-center px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+            >
+              Contact Support
+            </Link>
+          </Card>
+        </aside>
+      </div>
+    </PageContainer>
+  );
 
-                <div className="prose prose-sm dark:prose-invert max-w-none">{renderContent(article.content)}</div>
-
-                {/* Help Footer */}
-                <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Was this article helpful?</p>
-                    <div className="flex gap-2">
-                      <button className="px-4 py-2 text-sm bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-lg hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors">
-                        Yes, thanks!
-                      </button>
-                      <button className="px-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
-                        Needs improvement
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            </article>
-
-            {/* Sidebar */}
-            <aside className="lg:col-span-1">
-              {/* Related Articles */}
-              {relatedArticles.length > 0 && (
-                <Card className="p-4 dark:bg-gray-800 dark:border-gray-700 mb-6">
-                  <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 text-sm">Related Articles</h3>
-                  <div className="space-y-2">
-                    {relatedArticles.map((related) => (
-                      <Link
-                        key={related.id}
-                        href={safeRoute('help.show', related.slug)}
-                        className="block text-sm text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-                      >
-                        {related.title}
-                      </Link>
-                    ))}
-                  </div>
-                </Card>
-              )}
-
-              {/* Contact Support */}
-              <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 text-sm">Need More Help?</h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                  Can't find what you're looking for? Our support team is here to help.
-                </p>
-                <Link
-                  href={safeRoute('help.index')}
-                  className="block w-full text-center px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-                >
-                  Contact Support
-                </Link>
-              </Card>
-            </aside>
-          </div>
-        </div>
-      </PageContainer>
-    </div>
+  return isAuthenticated ? (
+    <AuthenticatedLayout header={article.title}>
+      <Head title={article.title} />
+      {content}
+    </AuthenticatedLayout>
+  ) : (
+    <PublicLayout title={article.title}>{content}</PublicLayout>
   );
 }

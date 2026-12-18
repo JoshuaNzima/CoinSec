@@ -1,6 +1,7 @@
 import React from 'react';
 import { Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import EmptyState from '@/Components/ui/empty-state';
 import MyBalanceSummaryGrid from './components/MyBalanceSummaryGrid';
@@ -39,8 +40,7 @@ const SupervisorBalance: React.FC<MyBalancePageProps> = ({
     <AuthenticatedLayout header="My Incentive Balance">
       <Head title="My Incentive Balance - Control Room" />
 
-      <div className="py-6">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <PageContainer>
           <PageHeader
             title="My incentive balance"
             description={
@@ -48,7 +48,6 @@ const SupervisorBalance: React.FC<MyBalancePageProps> = ({
                 ? `Your incentive balance for ${periodLabel}.`
                 : 'Your incentive balance for the current period.'
             }
-            className="mb-6"
           />
 
           {!balance ? (
@@ -63,7 +62,7 @@ const SupervisorBalance: React.FC<MyBalancePageProps> = ({
             <>
               <MyBalanceSummaryGrid balance={balance} pendingDowns={pendingDowns} />
 
-              <div className="mt-6 space-y-6">
+              <div className="space-y-6">
                 <PendingDownsCard
                   downs={pendingDowns.downs}
                   count={pendingDowns.count}
@@ -84,8 +83,7 @@ const SupervisorBalance: React.FC<MyBalancePageProps> = ({
               </div>
             </>
           )}
-        </div>
-      </div>
+      </PageContainer>
     </AuthenticatedLayout>
   );
 };

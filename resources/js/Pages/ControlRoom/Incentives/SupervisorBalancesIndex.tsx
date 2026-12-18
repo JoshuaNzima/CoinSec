@@ -1,6 +1,7 @@
 import React from 'react';
 import { Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import BalancesSummaryGrid from './components/BalancesSummaryGrid';
 import BalancePeriodFilterCard from './components/BalancePeriodFilterCard';
@@ -26,19 +27,17 @@ const SupervisorBalances: React.FC<BalancesPageProps> = ({ balances, summary, fi
     <AuthenticatedLayout header="Supervisor Balances">
       <Head title="Supervisor Balances - Control Room" />
 
-      <div className="py-6">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <PageContainer>
           <PageHeader
             title="Supervisor balances"
             description={`Incentive balances for ${periodLabel}. Each supervisor starts from a monthly base; unresolved issues deduct from it.`}
-            className="mb-6"
           />
 
           <BalancesSummaryGrid summary={summary} />
           <BalancePeriodFilterCard period={filters} />
           <BalancesTableCard balances={balances} filters={filters} />
 
-          <div className="mt-6">
+          <div>
             <BalanceHowItWorksCard
               title="How it works"
               items={[
@@ -49,8 +48,7 @@ const SupervisorBalances: React.FC<BalancesPageProps> = ({ balances, summary, fi
               ]}
             />
           </div>
-        </div>
-      </div>
+        </PageContainer>
     </AuthenticatedLayout>
   );
 };

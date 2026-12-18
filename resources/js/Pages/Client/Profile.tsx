@@ -5,7 +5,8 @@ import { Card } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import IconMapper from '@/Components/IconMapper';
 import { formatCurrencyMWK } from '@/Components/format';
-import ClientPageHeader from '@/Pages/Client/Partials/ClientPageHeader';
+import { PageContainer } from '@/Components/ui/page-container';
+import { PageHero } from '@/Components/ui/page-hero';
 import { safeRoute } from '@/utils/route';
 
 interface Supervisor {
@@ -85,10 +86,15 @@ export default function ClientProfile({ auth, client }: ClientProfileProps) {
     <ClientLayout title="Profile" user={auth?.user}>
       <Head title="Profile" />
 
-      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
-        <ClientPageHeader title="Profile & Settings" subtitle="Manage your account settings" icon="User" />
+      <PageContainer className="client-page-content mx-auto max-w-5xl">
+        <PageHero
+          eyebrow="PERSONAL ACCOUNT"
+          title="My Profile"
+          description="Manage your sign-in details and review your organisation's account information."
+          icon={<IconMapper name="User" size={22} />}
+        />
 
-        <div className="mx-auto max-w-4xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
+        <div className="space-y-6">
           {/* User Profile Form */}
           <Card className="p-4 sm:p-6 dark:bg-gray-800 dark:border-gray-700">
             <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
@@ -126,11 +132,7 @@ export default function ClientProfile({ auth, client }: ClientProfileProps) {
                 {profileForm.errors.phone && <p className="text-red-500 text-xs mt-1">{profileForm.errors.phone}</p>}
               </div>
               <div className="flex justify-end">
-                <Button
-                  type="submit"
-                  disabled={profileForm.processing}
-                  className="bg-red-600 hover:bg-red-700 text-white"
-                >
+                <Button type="submit" disabled={profileForm.processing} className="min-h-11 w-full sm:w-auto">
                   {profileForm.processing ? 'Saving...' : 'Save Changes'}
                 </Button>
               </div>
@@ -147,7 +149,7 @@ export default function ClientProfile({ auth, client }: ClientProfileProps) {
               <Button
                 variant="outline"
                 onClick={() => setShowPasswordForm(!showPasswordForm)}
-                className="dark:border-gray-600 dark:text-gray-300"
+                className="min-h-11 dark:border-gray-600 dark:text-gray-300"
               >
                 {showPasswordForm ? 'Cancel' : 'Change Password'}
               </Button>
@@ -188,11 +190,7 @@ export default function ClientProfile({ auth, client }: ClientProfileProps) {
                   />
                 </div>
                 <div className="flex justify-end">
-                  <Button
-                    type="submit"
-                    disabled={passwordForm.processing}
-                    className="bg-red-600 hover:bg-red-700 text-white"
-                  >
+                  <Button type="submit" disabled={passwordForm.processing} className="min-h-11 w-full sm:w-auto">
                     {passwordForm.processing ? 'Updating...' : 'Update Password'}
                   </Button>
                 </div>
@@ -284,7 +282,7 @@ export default function ClientProfile({ auth, client }: ClientProfileProps) {
             </Card>
           )}
         </div>
-      </div>
+      </PageContainer>
     </ClientLayout>
   );
 }

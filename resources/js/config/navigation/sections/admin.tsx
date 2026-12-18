@@ -154,9 +154,6 @@ export function getAdminSections(ctx: LayoutContext): NavSection[] {
       items: [
         { name: 'Users', href: safeRoute('admin.users.index'), icon: <IconMapper name="Users" size={20} /> },
         { name: 'Modules', href: safeRoute('admin.modules.index'), icon: <IconMapper name="Blocks" size={20} /> },
-        ...(ctx.isSuperAdmin
-          ? [{ name: 'Client Users', href: safeRoute('admin.client-users.index'), icon: <IconMapper name="UserRoundCog" size={20} /> } satisfies NavItem]
-          : []),
         { name: 'Reports', href: safeRoute('admin.reports.index'), icon: <IconMapper name="BarChart3" size={20} /> },
         {
           name: 'Contract Archive',

@@ -615,9 +615,8 @@ class PortalController extends Controller
      * Client guards page.
      *
      * Shows the security personnel protecting the client's sites:
-     * guards assigned to each site, the relievers covering each site,
-     * and the standby pool. Guard shift schedules are intentionally not
-     * exposed to clients — only who is assigned, never when they work.
+     * permanent guards assigned to each site and the relievers covering each
+     * site. Standby guards and shift schedules are not exposed to clients.
      */
     public function guards(): \Inertia\Response
     {
@@ -627,7 +626,6 @@ class PortalController extends Controller
             return Inertia::render('Client/Guards', [
                 'client' => null,
                 'sites' => [],
-                'standbyGuards' => [],
                 'totals' => $this->emptyGuardTotals(),
             ]);
         }
@@ -644,7 +642,9 @@ class PortalController extends Controller
         // date range covers today.
         $assignmentsBySite = GuardAssignment::with('assignedGuard:id,name,employee_id,phone,position,guard_type')
             ->whereIn('client_site_id', $siteIds)
-            ->whereHas('assignedGuard', fn ($query) => $query->where('status', 'active'))
+            ->whereHas('assignedGuard', fn ($query) => $query
+                ->where('status', 'active')
+                ->where('guard_type', 'permanent'))
             ->where('is_active', true)
             ->where('start_date', '<=', today())
             ->where(function ($q) {
@@ -659,15 +659,11 @@ class PortalController extends Controller
         // surfaced to the client.
         $relieversBySite = RelieverRotation::with('guardRelation:id,name,employee_id,phone,position,guard_type')
             ->whereIn('client_site_id', $siteIds)
-            ->whereHas('guardRelation', fn ($query) => $query->where('status', 'active'))
+            ->whereHas('guardRelation', fn ($query) => $query
+                ->where('status', 'active')
+                ->where('guard_type', 'reliever'))
             ->get()
             ->groupBy('client_site_id');
-
-        $standbyGuards = Guard::query()
-            ->where('guard_type', 'standby')
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get(['id', 'name', 'employee_id', 'phone', 'position', 'guard_type']);
 
         $sitesPayload = $sites->map(function ($site) use ($assignmentsBySite, $relieversBySite) {
             return [
@@ -684,19 +680,10 @@ class PortalController extends Controller
         return Inertia::render('Client/Guards', [
             'client' => ['id' => $client->id, 'name' => $client->name],
             'sites' => $sitesPayload,
-            'standbyGuards' => $standbyGuards->map(fn($guard) => [
-                'id' => $guard->id,
-                'name' => $guard->name,
-                'employee_id' => $guard->employee_id,
-                'phone' => $guard->phone,
-                'position' => $guard->position,
-                'guard_type' => $guard->guard_type ?? 'standby',
-            ])->values(),
             'totals' => [
                 'sites' => $sites->count(),
                 'assigned' => $sitesPayload->sum(fn($site) => $site['assigned_guards']->count()),
                 'relievers' => $sitesPayload->sum(fn($site) => $site['relievers']->count()),
-                'standby' => $standbyGuards->count(),
             ],
         ]);
     }
@@ -1016,7 +1003,7 @@ class PortalController extends Controller
      */
     private function emptyGuardTotals(): array
     {
-        return ['sites' => 0, 'assigned' => 0, 'relievers' => 0, 'standby' => 0];
+        return ['sites' => 0, 'assigned' => 0, 'relievers' => 0];
     }
 
     /**

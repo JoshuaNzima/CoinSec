@@ -254,6 +254,7 @@ export default function Home() {
             description: 'Security service of interest',
           },
         },
+        additionalProperties: false,
       },
       execute: async (input) => ({
         business: 'Coin Security',
@@ -332,19 +333,19 @@ export default function Home() {
       <PageContainer spacing="flush">
         <PageHero
           eyebrow="Coin Security | Malawi"
-          title="Security that earns trust, every day."
+          title="Coin Security: security services across Malawi."
           description="Professional people, proven processes and thoughtful technology protecting businesses and communities across Malawi."
           actions={
             <>
               <a
                 href="#intake"
-                className="inline-flex items-center gap-2 bg-white px-5 py-3 text-sm font-semibold text-coin-900 transition-colors hover:bg-coin-100"
+                className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-3 text-sm font-semibold text-coin-900 transition-colors hover:bg-coin-100"
               >
                 Talk to our team <ChevronRight className="h-4 w-4" />
               </a>
               <a
                 href="#services"
-                className="inline-flex items-center gap-2 border border-white/40 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                className="inline-flex items-center gap-2 rounded-md border border-white/40 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
               >
                 Explore services <ChevronRight className="h-4 w-4" />
               </a>
@@ -354,7 +355,7 @@ export default function Home() {
 
         <section className="bg-white py-12 dark:bg-gray-950 sm:py-16">
           <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-2 lg:items-center lg:gap-16">
-            <figure className="relative">
+            <figure className="relative overflow-hidden rounded-lg">
               <img
                 src={assetUrl('images/compound.png')}
                 alt="Coin Security officer and rapid response vehicle at a secured property"
@@ -400,12 +401,12 @@ export default function Home() {
                 description="Full spectrum security services tailored to protect your business, assets, and people across Malawi."
               />
             </AnimatedSection>
-            <div className="mt-10 grid gap-px border border-gray-200 bg-gray-200 dark:border-gray-700 dark:bg-gray-700 md:grid-cols-2">
+            <div className="mt-10 grid gap-px overflow-hidden rounded-lg border border-gray-200 bg-gray-200 dark:border-gray-700 dark:bg-gray-700 md:grid-cols-2">
               {services.map((svc, i) => (
                 <AnimatedSection key={svc.title} delay={i * 0.1}>
                   <article className="h-full bg-white p-7 dark:bg-gray-950 sm:p-9">
                     <div className="flex items-center gap-4">
-                      <div className="flex h-11 w-11 items-center justify-center bg-coin-100 text-coin-700 dark:bg-coin-800 dark:text-coin-100">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-md bg-coin-100 text-coin-700 dark:bg-coin-800 dark:text-coin-100">
                         <IconMapper name={svc.icon} className="h-5 w-5" />
                       </div>
                       <h3 className="text-lg font-semibold text-gray-950 dark:text-gray-100">{svc.title}</h3>
@@ -440,17 +441,18 @@ export default function Home() {
               <AnimatedSection direction="left">
                 <div className="space-y-5">
                   <p className="text-base leading-7 text-gray-600 dark:text-gray-300 md:text-lg">
-                    Founded in <span className="font-semibold text-gray-950 dark:text-gray-100">Lilongwe, Malawi</span> in 2012, Coin
-                    Security started with a simple mission: provide world-class security services that local businesses
-                    could trust. What began as a small team of 20 guards has grown into one of Malawi's leading security
-                    providers.
+                    Founded in <span className="font-semibold text-gray-950 dark:text-gray-100">Lilongwe, Malawi</span>{' '}
+                    in 2012, Coin Security started with a simple mission: provide world-class security services that
+                    local businesses could trust. What began as a small team of 20 guards has grown into one of Malawi's
+                    leading security providers.
                   </p>
                   <p className="text-base leading-7 text-gray-600 dark:text-gray-300 md:text-lg">
-                    Today, we deploy over <span className="font-semibold text-gray-950 dark:text-gray-100">1,200 trained personnel</span>{' '}
+                    Today, we deploy over{' '}
+                    <span className="font-semibold text-gray-950 dark:text-gray-100">1,200 trained personnel</span>{' '}
                     across the country, protecting everything from corporate headquarters and retail chains to major
                     public events and private residences.
                   </p>
-                  <div className="grid gap-px border border-gray-200 bg-gray-200 pt-0 dark:border-gray-700 dark:bg-gray-700 sm:grid-cols-2">
+                  <div className="grid gap-px overflow-hidden rounded-lg border border-gray-200 bg-gray-200 pt-0 dark:border-gray-700 dark:bg-gray-700 sm:grid-cols-2">
                     {values.map((v) => (
                       <div key={v.title} className="bg-white p-5 dark:bg-gray-950">
                         <h4 className="mb-1 text-sm font-semibold text-gray-950 dark:text-gray-100">{v.title}</h4>
@@ -480,7 +482,7 @@ export default function Home() {
                           <div className="absolute bottom-0 left-[7px] top-5 w-px bg-coin-200 dark:bg-coin-800" />
                         )}
                         <div className="relative z-10 mt-1 flex h-[15px] w-[15px] shrink-0 items-center justify-center border-2 border-coin-600 bg-white dark:bg-gray-950">
-                          <div className="h-[5px] w-[5px] bg-coin-600" />
+                          <div className="h-[5px] w-[5px] rounded-full bg-coin-600" />
                         </div>
                         <div>
                           <span className="text-xs font-bold text-coin-700 dark:text-coin-300">{item.year}</span>
@@ -505,11 +507,11 @@ export default function Home() {
                 description="Every aspect of our operation is designed to deliver consistent, professional security."
               />
             </AnimatedSection>
-            <div className="mt-10 grid gap-px border border-gray-200 bg-gray-200 dark:border-gray-700 dark:bg-gray-700 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-10 grid gap-px overflow-hidden rounded-lg border border-gray-200 bg-gray-200 dark:border-gray-700 dark:bg-gray-700 md:grid-cols-2 lg:grid-cols-3">
               {features.map((f, i) => (
                 <AnimatedSection key={f.title} delay={i * 0.08}>
                   <article className="h-full bg-white p-7 dark:bg-gray-950 sm:p-8">
-                    <div className="mb-5 flex h-11 w-11 items-center justify-center bg-coin-700 text-white dark:bg-coin-600">
+                    <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-md bg-coin-700 text-white dark:bg-coin-600">
                       <IconMapper name={f.icon} className="h-5 w-5" />
                     </div>
                     <h3 className="mb-3 text-lg font-semibold text-gray-950 dark:text-gray-100">{f.title}</h3>
@@ -539,18 +541,20 @@ export default function Home() {
               onMouseUp={handleMouseUp}
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseUp}
-              className="flex select-none gap-px overflow-x-hidden border-y border-gray-200 dark:border-gray-800"
+              className="flex select-none gap-4 overflow-x-hidden py-1"
               style={{ scrollBehavior: 'auto' }}
             >
               {[...testimonials, ...testimonials].map((t, i) => (
                 <div
                   key={`${t.name}-${i}`}
-                  className="min-w-[350px] max-w-[420px] shrink-0 border-r border-gray-200 bg-white p-7 transition-colors hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900 md:min-w-[420px]"
+                  className="min-w-[350px] max-w-[420px] shrink-0 rounded-lg border border-gray-200 bg-white p-7 transition-colors hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900 md:min-w-[420px]"
                 >
                   <Quote className="mb-4 h-7 w-7 text-coin-300 dark:text-coin-700" />
-                  <p className="mb-6 text-sm leading-6 text-gray-600 dark:text-gray-300 md:text-base">&ldquo;{t.quote}&rdquo;</p>
+                  <p className="mb-6 text-sm leading-6 text-gray-600 dark:text-gray-300 md:text-base">
+                    &ldquo;{t.quote}&rdquo;
+                  </p>
                   <div className="flex items-center gap-3 border-t border-gray-200 pt-4 dark:border-gray-800">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-coin-100 text-sm font-bold text-coin-800 dark:bg-coin-900 dark:text-coin-100">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-coin-100 text-sm font-bold text-coin-800 dark:bg-coin-900 dark:text-coin-100">
                       {t.name.charAt(0)}
                     </div>
                     <div>
@@ -576,7 +580,7 @@ export default function Home() {
               viewport={{ once: true }}
               transition={{ duration: 0.8 }}
             >
-              <div className="mb-7 inline-flex items-center gap-2 border border-white/30 px-3 py-2">
+              <div className="mb-7 inline-flex items-center gap-2 rounded-md border border-white/30 px-3 py-2">
                 <Zap className="h-4 w-4 text-coin-100" />
                 <span className="text-sm font-medium text-coin-100">Ready when you are</span>
               </div>
@@ -589,7 +593,7 @@ export default function Home() {
               <div className="flex flex-col justify-center gap-4 sm:flex-row">
                 <MagneticButton
                   href="#intake"
-                  className="group relative inline-flex items-center justify-center gap-3 bg-white px-7 py-4 font-semibold text-coin-900 transition-colors hover:bg-coin-100 dark:text-coin-900"
+                  className="group relative inline-flex items-center justify-center gap-3 rounded-md bg-white px-7 py-4 font-semibold text-coin-900 transition-colors hover:bg-coin-100 dark:text-coin-900"
                 >
                   <Shield className="w-6 h-6" />
                   <span className="text-lg">Start Protection</span>
@@ -597,7 +601,7 @@ export default function Home() {
                 </MagneticButton>
                 <MagneticButton
                   onClick={() => setShowQuote(true)}
-                  className="inline-flex items-center justify-center gap-3 border border-white/40 px-7 py-4 font-semibold text-white transition-colors hover:bg-white/10"
+                  className="inline-flex items-center justify-center gap-3 rounded-md border border-white/40 px-7 py-4 font-semibold text-white transition-colors hover:bg-white/10"
                 >
                   <Users className="w-5 h-5" />
                   <span className="text-lg">Talk to Sales</span>

@@ -10,6 +10,7 @@ class PayProfile extends Model
         'payee_type', // 'guard' | 'user'
         'payee_id',
         'payroll_group',
+        'payroll_eligible',
         'monthly_salary',
         'overtime_multiplier',
         'advance_amount',
@@ -19,6 +20,7 @@ class PayProfile extends Model
 
     protected $casts = [
         'monthly_salary' => 'decimal:2',
+        'payroll_eligible' => 'boolean',
         'overtime_multiplier' => 'decimal:2',
         'advance_amount' => 'decimal:2',
         'allowances' => 'array',

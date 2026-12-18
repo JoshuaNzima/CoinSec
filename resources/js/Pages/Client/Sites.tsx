@@ -96,10 +96,10 @@ export default function ClientSites({ auth, client, sites }: ClientSitesProps) {
     <ClientLayout title="My Sites" user={auth?.user}>
       <Head title="My Sites" />
 
-      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
+      <div className="min-h-full bg-gradient-to-br from-slate-50 via-white to-rose-50/40 dark:from-gray-950 dark:via-gray-900 dark:to-red-950/10 sm:min-h-screen">
         <ClientPageHeader title="My Sites" subtitle="View your assigned security sites" icon="Building" />
 
-        <div className="mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
+        <div className="client-page-content mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
           {/* Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             <Card className="p-3 sm:p-4 dark:bg-gray-800 dark:border-gray-700">
@@ -125,25 +125,25 @@ export default function ClientSites({ auth, client, sites }: ClientSitesProps) {
           </div>
 
           {/* Filter Tabs */}
-          <div className="flex gap-2">
+          <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
             <Button
               variant={filter === 'all' ? 'default' : 'outline'}
               onClick={() => setFilter('all')}
-              className={filter === 'all' ? 'bg-red-600' : 'dark:border-gray-600 dark:text-gray-300'}
+              className={`min-h-11 shrink-0 rounded-xl ${filter === 'all' ? 'bg-red-800 shadow-sm' : 'dark:border-gray-600 dark:text-gray-300'}`}
             >
               All Sites
             </Button>
             <Button
               variant={filter === 'active' ? 'default' : 'outline'}
               onClick={() => setFilter('active')}
-              className={filter === 'active' ? 'bg-emerald-600' : 'dark:border-gray-600 dark:text-gray-300'}
+              className={`min-h-11 shrink-0 rounded-xl ${filter === 'active' ? 'bg-emerald-700 shadow-sm' : 'dark:border-gray-600 dark:text-gray-300'}`}
             >
               Active
             </Button>
             <Button
               variant={filter === 'inactive' ? 'default' : 'outline'}
               onClick={() => setFilter('inactive')}
-              className={filter === 'inactive' ? 'bg-gray-600' : 'dark:border-gray-600 dark:text-gray-300'}
+              className={`min-h-11 shrink-0 rounded-xl ${filter === 'inactive' ? 'bg-gray-700 shadow-sm' : 'dark:border-gray-600 dark:text-gray-300'}`}
             >
               Inactive
             </Button>
@@ -160,8 +160,16 @@ export default function ClientSites({ auth, client, sites }: ClientSitesProps) {
               {filteredSites.map((site) => (
                 <Card
                   key={site.id}
-                  className="p-4 sm:p-5 dark:bg-gray-800 dark:border-gray-700 hover:shadow-lg transition-all cursor-pointer"
+                  className="cursor-pointer rounded-2xl border-gray-200/80 p-4 shadow-sm transition-all active:scale-[0.99] hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 dark:border-gray-800 dark:bg-gray-800 sm:p-5"
                   onClick={() => handleViewSite(site)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleViewSite(site);
+                    }
+                  }}
                 >
                   <div className="flex items-start justify-between mb-3">
                     <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg">

@@ -54,14 +54,14 @@ export default function ClientContracts({ auth, contracts }: ClientContractsProp
     <ClientLayout title="My Contract" user={auth?.user}>
       <Head title="My Contract" />
 
-      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
+      <div className="min-h-full bg-gradient-to-br from-slate-50 via-white to-rose-50/40 dark:from-gray-950 dark:via-gray-900 dark:to-red-950/10 sm:min-h-screen">
         <ClientPageHeader
           title="My Contract"
           subtitle="View, download and sign your security services agreement"
           icon="FileCheck"
         />
 
-        <div className="mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
+        <div className="client-page-content mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
           {contracts.length === 0 ? (
             <Card className="p-8 text-center dark:bg-gray-800 dark:border-gray-700">
               <div className="flex flex-col items-center gap-4">
@@ -110,9 +110,13 @@ export default function ClientContracts({ auth, contracts }: ClientContractsProp
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="flex w-full flex-wrap items-stretch gap-2 sm:w-auto sm:items-center sm:shrink-0">
                       {needsReview && (
-                        <Button type="button" onClick={() => setOpenContract({ contract, mode: 'review' })}>
+                        <Button
+                          type="button"
+                          className="min-h-11 flex-1 sm:flex-none"
+                          onClick={() => setOpenContract({ contract, mode: 'review' })}
+                        >
                           <IconMapper name="Pen" size={16} className="mr-2" />
                           Review & Sign
                         </Button>
@@ -122,12 +126,13 @@ export default function ClientContracts({ auth, contracts }: ClientContractsProp
                       <Button
                         type="button"
                         variant="outline"
+                        className="min-h-11 flex-1 sm:flex-none"
                         onClick={() => setOpenContract({ contract, mode: 'view' })}
                       >
                         <IconMapper name="Eye" size={16} className="mr-2" />
                         View
                       </Button>
-                      <Button variant="outline" asChild>
+                      <Button variant="outline" className="min-h-11 flex-1 sm:flex-none" asChild>
                         <a href={downloadUrl}>
                           <IconMapper name="Download" size={16} className="mr-2" />
                           {isSigned ? 'Download signed copy' : 'Download'}
@@ -175,7 +180,7 @@ export default function ClientContracts({ auth, contracts }: ClientContractsProp
 
 function ContractFact({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg">
+    <div className="rounded-xl border border-gray-200/70 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-950">
       <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
       <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{value || '—'}</p>
     </div>

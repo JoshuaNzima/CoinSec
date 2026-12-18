@@ -4,6 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
+import { PageContainer } from '@/Components/ui/page-container';
 import PageHeader from '@/Components/ui/page-header';
 import EmptyState from '@/Components/ui/empty-state';
 import type { PageProps as InertiaPageProps } from '@/types';
@@ -98,7 +99,7 @@ export default function AlertsIndex() {
     <AuthenticatedLayout header="Emergency Alerts" user={auth.user}>
       <Head title="Emergency Alerts" />
 
-      <div className="space-y-6">
+      <PageContainer>
         <PageHeader
           title="Emergency Alerts"
           description="Monitor, acknowledge and resolve alerts."
@@ -201,8 +202,6 @@ export default function AlertsIndex() {
             </div>
           </div>
         )}
-      </div>
-
       {/* Send Emergency Modal */}
       {showSend && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
@@ -281,6 +280,7 @@ export default function AlertsIndex() {
           </div>
         </div>
       )}
+      </PageContainer>
     </AuthenticatedLayout>
   );
 }

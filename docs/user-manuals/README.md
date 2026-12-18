@@ -12,6 +12,7 @@ for role permissions, formal procedures, or in-app guidance.
 | Control Room | [Control Room user guide](control-room.md) | Draft; snapshots pending |
 | Administration | [Admin user guide](admin.md) | Draft; snapshots pending |
 | Super Admin roles | [Role and permission administration](super-admin-roles.md) | Draft; representative review pending |
+| AI Assistant | [AI Assistant user guide](ai-assistant.md) | Draft |
 
 Use the [manual template](template.md) for additional areas.
 
@@ -23,7 +24,7 @@ records can still vary by assigned permissions, enabled modules, and
 organisation settings. If a guide and the running application disagree, follow
 the application and report the discrepancy so this guide can be updated.
 
-These four guides are a pilot, not a complete list of all usable CoinSec
+These guides are a pilot, not a complete list of all usable CoinSec
 modules. Add guides for other role areas after confirming the screens and
 workflows with their intended users.
 

@@ -38,7 +38,6 @@ export default function FinanceIndex() {
     <AuthenticatedLayout header="Finance">
       <Head title="Super Admin • Finance" />
       <PageContainer>
-        <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
           <SuperAdminPageHeader
             title="Finance Overview"
             description="Approvals, payroll operations and spending oversight."
@@ -82,7 +81,6 @@ export default function FinanceIndex() {
               />
             </div>
           </section>
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

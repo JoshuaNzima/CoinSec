@@ -3,6 +3,22 @@
 **Status:** Draft; verify with a representative Super Admin account  
 **For:** Super Admins
 
+## Admin and Super Admin responsibilities
+
+- **Admin** is the managerial oversight role across department workspaces,
+  including Finance. It does not grant access to the Super Admin workspace.
+- **Super Admin** is the ICT and technology system-owner role. It has
+  unrestricted system-wide access for technical configuration, security,
+  backups, audit trails, and data management.
+- These are separate roles. Admin permissions do not satisfy routes restricted
+  to `super_admin`.
+
+The Super Admin **Audit Trail** combines routed system activity with existing
+activity and Finance audit records. It identifies the actor, action, source,
+time, and available request context. Request bodies and credentials are not
+stored in the routed activity records. Application diagnostics remain available
+separately under **System Logs**.
+
 ## Open role administration
 
 1. Sign in with an authorised Super Admin account.

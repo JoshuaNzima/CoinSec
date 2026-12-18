@@ -119,24 +119,6 @@ class PayrollRunController extends Controller
         $payeeType = $mode === 'staff' ? 'user' : 'guard';
         $payeeProfiles = $this->profilesForPayroll(null, $payeeType);
         $payeeCounts = $payeeProfiles->countBy('payroll_group');
-        $payeeIds = $payeeProfiles->pluck('payee_id')->unique();
-        $payeeDetails = $payeeType === 'user'
-            ? User::query()->whereIn('id', $payeeIds)->get(['id', 'name', 'department'])->keyBy('id')
-            : Guard::query()->whereIn('id', $payeeIds)->get(['id', 'name'])->keyBy('id');
-        $payees = $payeeProfiles
-            ->map(function (PayProfile $profile) use ($payeeDetails): array {
-                $payee = $payeeDetails->get($profile->payee_id);
-
-                return [
-                    'id' => (int) $profile->payee_id,
-                    'name' => $payee?->name ?? 'Unknown payee',
-                    'department' => $payee?->department,
-                    'payroll_group' => $profile->payroll_group,
-                ];
-            })
-            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
-            ->values();
-
         return Inertia::render('Finance/Payroll/Create', [
             'payrollGroups' => collect(PayrollGroups::options())
                 ->map(fn (string $label, string $value): array => [
@@ -145,7 +127,6 @@ class PayrollRunController extends Controller
                     'payee_count' => (int) ($payeeCounts[$value] ?? 0),
                 ])
                 ->values(),
-            'payees' => $payees,
             'mode' => $mode,
         ]);
     }
@@ -187,6 +168,7 @@ class PayrollRunController extends Controller
                         'site_name' => $guard->currentAssignmentRelation?->clientSite?->name,
                         'zone_name' => $guard->zone?->name ?? $guard->currentAssignmentRelation?->clientSite?->zone?->name,
                         'monthly_salary' => $salary,
+                        'payroll_eligible' => $profile?->payroll_eligible ?? true,
                         'group_base_salary' => (float) ($groupDefinitions[$payrollGroup]['base_salary'] ?? 0),
                         'payroll_group' => $payrollGroup,
                         'has_linked_user_profile' => $guard->employee_id !== null
@@ -222,6 +204,7 @@ class PayrollRunController extends Controller
                         'site_name' => null,
                         'zone_name' => null,
                         'monthly_salary' => $salary,
+                        'payroll_eligible' => $profile?->payroll_eligible ?? true,
                         'group_base_salary' => (float) ($groupDefinitions[$payrollGroup]['base_salary'] ?? 0),
                         'payroll_group' => $payrollGroup,
                     ];
@@ -270,6 +253,7 @@ class PayrollRunController extends Controller
         $data = $request->validate([
             'monthly_salary' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
             'payroll_group' => ['required', 'string', Rule::in(PayrollGroups::keys())],
+            'payroll_eligible' => ['sometimes', 'boolean'],
             'salary_basis' => ['sometimes', Rule::in(['gross', 'net'])],
             'department' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
@@ -314,6 +298,7 @@ class PayrollRunController extends Controller
             [
                 'monthly_salary' => $grossSalary,
                 'payroll_group' => $data['payroll_group'],
+                'payroll_eligible' => $data['payroll_eligible'] ?? true,
             ],
         );
         if ($payeeType === 'user' && array_key_exists('department', $data)) {
@@ -370,7 +355,10 @@ class PayrollRunController extends Controller
             foreach ($eligiblePayeeIds as $payeeId) {
                 PayProfile::query()->updateOrCreate(
                     ['payee_type' => $payeeType, 'payee_id' => $payeeId],
-                    ['payroll_group' => $data['payroll_group']],
+                    [
+                        'payroll_group' => $data['payroll_group'],
+                        'payroll_eligible' => true,
+                    ],
                 );
             }
         });
@@ -432,19 +420,12 @@ class PayrollRunController extends Controller
             'period_end' => 'required|date|after_or_equal:period_start',
             'payroll_group' => ['required', 'string', 'in:'.implode(',', PayrollGroups::keys())],
             'payee_type' => ['nullable', Rule::in(['guard', 'user'])],
-            'payee_ids' => ['required', 'array', 'min:1'],
-            'payee_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
         ]);
         $payeeType = $data['payee_type'] ?? 'guard';
 
-        $eligiblePayeeIds = $this->profilesForPayroll(null, $payeeType)
-            ->pluck('payee_id')
-            ->map(static fn ($id): int => (int) $id);
-        $selectedPayeeIds = collect($data['payee_ids'])
-            ->map(static fn ($id): int => (int) $id);
-        if ($selectedPayeeIds->diff($eligiblePayeeIds)->isNotEmpty()) {
+        if ($this->profilesForPayroll($data['payroll_group'], $payeeType)->isEmpty()) {
             throw ValidationException::withMessages([
-                'payee_ids' => 'Choose only active eligible payees for this payroll mode.',
+                'payroll_group' => 'No active eligible payees are assigned to this group. Ask HR to review payroll group membership.',
             ]);
         }
 
@@ -453,7 +434,7 @@ class PayrollRunController extends Controller
             'period_end' => $data['period_end'],
             'payroll_group' => $data['payroll_group'],
             'payee_type' => $payeeType,
-            'payee_ids' => $selectedPayeeIds->values()->all(),
+            'payee_ids' => null,
             'status' => 'draft',
             'approval_status' => 'draft',
             'created_by' => Auth::id(),
@@ -608,6 +589,7 @@ class PayrollRunController extends Controller
         return Pdf::loadView('pdf.finance-payroll', [
             'run' => $payroll,
             'entries' => $entries,
+            'totalPayout' => round($entries->sum(fn (PayrollEntry $entry): float => (float) $entry->net), 2),
             'locationGroups' => $locationGroups,
             'departmentGroups' => $departmentGroups,
             'groupLabel' => PayrollGroups::label($payroll->payroll_group),
@@ -925,9 +907,12 @@ class PayrollRunController extends Controller
             ->keyBy('id');
         $entries = $profiles->map(function (PayProfile $profile) use ($attendanceByGuard, $assignmentsByGuard, $defaults, $calculator, $payeCalculator, $locationAllocator, $groupDefinitions, $periodDays, $start, $usersById): array {
             $user = $profile->payee_type === 'user' ? $usersById->get($profile->payee_id) : null;
-            $monthlyWorkingDays = $profile->payee_type === 'guard'
-                ? WorkbookPayrollCalculator::GUARD_MONTHLY_WORKING_DAYS
-                : $this->staffMonthlyWorkingDays($user?->roles->pluck('name')->all() ?? []);
+            $offDaysPerWeek = $groupDefinitions[$profile->payroll_group]['off_days_per_week'] ?? null;
+            $monthlyWorkingDays = $offDaysPerWeek !== null
+                ? $calculator->monthlyWorkingDaysForOffDays($offDaysPerWeek)
+                : ($profile->payee_type === 'guard'
+                    ? WorkbookPayrollCalculator::GUARD_MONTHLY_WORKING_DAYS
+                    : $this->staffMonthlyWorkingDays($user?->roles->pluck('name')->all() ?? []));
             $daysWorked = $profile->payee_type === 'user'
                 ? round($monthlyWorkingDays * $periodDays / $start->daysInMonth, 2)
                 : 0.0;
@@ -967,15 +952,16 @@ class PayrollRunController extends Controller
                     : $defaults['staff_absence_deduction_per_day']));
             $advance = (float) ($profile->advance_amount ?: 0);
             $absenceDeduction = $calculator->absenceDeduction($absentDays, $absenceRate);
-            $gross = round($basePay + $allowanceTotal, 2);
+            $gross = round($basePay, 2);
             $paye = $payeCalculator->calculateMonthly($gross);
-            $net = round($gross - $advance - $absenceDeduction - $paye, 2);
+            $deductionsTotal = $advance + $absenceDeduction + $paye;
+            $net = round($gross - $deductionsTotal + $allowanceTotal, 2);
             $locationAllocations = $locationAllocator->allocate(
                 array_values($locationDays),
                 $daysWorked,
                 $basePay,
-                $gross - $basePay,
-                $gross - $net,
+                $allowanceTotal,
+                $deductionsTotal,
                 $gross,
                 $net,
                 $paye,
@@ -1007,6 +993,7 @@ class PayrollRunController extends Controller
                     'manual_deductions' => [],
                     'paye' => $paye,
                     'paye_taxable_income' => $gross,
+                    'paye_tax_treatment' => PayrollEntry::PAYE_TAX_TREATMENT_POST_TAX_ADDITIONS,
                 ],
                 'gross' => $gross,
                 'net' => $net,
@@ -1056,11 +1043,11 @@ class PayrollRunController extends Controller
                 default => false,
             })
             ->keyBy(fn (PayProfile $profile): string => "{$profile->payee_type}:{$profile->payee_id}");
-        $profiles = $payrollGroup === null && $payeeType === null
-            ? $allProfiles->values()
-            : $allProfiles->filter(fn (PayProfile $profile): bool => ($payrollGroup === null || $profile->payroll_group === $payrollGroup)
+        $profiles = $allProfiles
+            ->filter(fn (PayProfile $profile): bool => ($profile->payroll_eligible ?? true)
+                && ($payrollGroup === null || $profile->payroll_group === $payrollGroup)
                 && ($payeeType === null || $profile->payee_type === $payeeType))
-                ->values();
+            ->values();
 
         Guard::query()
             ->whereIn('status', Guard::ACTIVE_STATUSES)
@@ -1201,6 +1188,8 @@ class PayrollRunController extends Controller
         ];
 
         foreach ($entries as $entry) {
+            $additionComponents = $this->payrollAdditionComponents($entry);
+            $deductionComponents = $this->payrollDeductionComponents($entry);
             $allocations = is_array($entry->location_allocations) && $entry->location_allocations !== []
                 ? $entry->location_allocations
                 : [[
@@ -1212,12 +1201,15 @@ class PayrollRunController extends Controller
                     'site_name' => null,
                     'days_worked' => (float) $entry->days_worked,
                     'gross' => (float) $entry->gross,
-                    'deductions' => (float) $entry->gross - (float) $entry->net,
+                    'additions' => array_sum(array_column($additionComponents, 'amount')),
+                    'deductions' => array_sum(array_column($deductionComponents, 'amount')),
                     'paye' => (float) (($entry->deductions['paye'] ?? 0)),
                     'net' => (float) $entry->net,
                 ]];
+            $additionBreakdowns = $this->allocatePayrollComponents($additionComponents, $allocations);
+            $deductionBreakdowns = $this->allocatePayrollComponents($deductionComponents, $allocations);
 
-            foreach ($allocations as $allocation) {
+            foreach ($allocations as $allocationIndex => $allocation) {
                 $key = implode(':', [
                     $allocation['zone_id'] ?? '',
                     $allocation['client_id'] ?? '',
@@ -1235,6 +1227,7 @@ class PayrollRunController extends Controller
                         'payees' => [],
                         'days_worked' => 0.0,
                         'gross' => 0.0,
+                        'additions' => 0.0,
                         'paye' => 0.0,
                         'deductions' => 0.0,
                         'net' => 0.0,
@@ -1268,8 +1261,11 @@ class PayrollRunController extends Controller
                     ],
                     'days_worked' => 0.0,
                     'gross' => 0.0,
+                    'additions' => 0.0,
+                    'addition_breakdown' => [],
                     'paye' => 0.0,
                     'deductions' => 0.0,
+                    'deduction_breakdown' => [],
                     'net' => 0.0,
                 ];
                 foreach (['days_worked', 'gross', 'paye', 'deductions', 'net'] as $amount) {
@@ -1279,6 +1275,17 @@ class PayrollRunController extends Controller
                     $summary[$key]['payees'][$payeeKey][$amount] += $value;
                     $summary[$key][$amount] += $value;
                 }
+                $additionAmount = array_sum(array_column($additionBreakdowns[$allocationIndex], 'amount'));
+                $summary[$key]['payees'][$payeeKey]['additions'] += $additionAmount;
+                $summary[$key]['additions'] += $additionAmount;
+                $summary[$key]['payees'][$payeeKey]['addition_breakdown'] = [
+                    ...$summary[$key]['payees'][$payeeKey]['addition_breakdown'],
+                    ...$additionBreakdowns[$allocationIndex],
+                ];
+                $summary[$key]['payees'][$payeeKey]['deduction_breakdown'] = [
+                    ...$summary[$key]['payees'][$payeeKey]['deduction_breakdown'],
+                    ...$deductionBreakdowns[$allocationIndex],
+                ];
             }
         }
 
@@ -1327,7 +1334,10 @@ class PayrollRunController extends Controller
             $key = strtolower($department);
             $deductions = is_array($entry->deductions) ? $entry->deductions : [];
             $paye = (float) ($deductions['paye'] ?? 0);
+            $additionBreakdown = array_values($this->payrollAdditionComponents($entry));
             $deductionBreakdown = array_values($this->payrollDeductionComponents($entry));
+            $additions = array_sum(array_column($additionBreakdown, 'amount'));
+            $deductionTotal = array_sum(array_column($deductionBreakdown, 'amount'));
 
             if (! isset($summary[$key])) {
                 $summary[$key] = [
@@ -1336,6 +1346,7 @@ class PayrollRunController extends Controller
                     'payee_count' => 0,
                     'days_worked' => 0.0,
                     'gross' => 0.0,
+                    'additions' => 0.0,
                     'paye' => 0.0,
                     'deductions' => 0.0,
                     'net' => 0.0,
@@ -1365,8 +1376,10 @@ class PayrollRunController extends Controller
                 ],
                 'days_worked' => (float) $entry->days_worked,
                 'gross' => (float) $entry->gross,
+                'additions' => $additions,
+                'addition_breakdown' => $additionBreakdown,
                 'paye' => $paye,
-                'deductions' => (float) $entry->gross - (float) $entry->net,
+                'deductions' => $deductionTotal,
                 'net' => (float) $entry->net,
                 'deduction_breakdown' => $deductionBreakdown,
             ];
@@ -1374,8 +1387,9 @@ class PayrollRunController extends Controller
             $summary[$key]['payee_count']++;
             $summary[$key]['days_worked'] += (float) $entry->days_worked;
             $summary[$key]['gross'] += (float) $entry->gross;
+            $summary[$key]['additions'] += $additions;
             $summary[$key]['paye'] += $paye;
-            $summary[$key]['deductions'] += (float) $entry->gross - (float) $entry->net;
+            $summary[$key]['deductions'] += $deductionTotal;
             $summary[$key]['net'] += (float) $entry->net;
         }
 
@@ -1400,6 +1414,8 @@ class PayrollRunController extends Controller
         $groups = [];
 
         foreach ($entries as $entry) {
+            $additionComponents = $this->payrollAdditionComponents($entry);
+            $deductionComponents = $this->payrollDeductionComponents($entry);
             $allocations = is_array($entry->location_allocations) && $entry->location_allocations !== []
                 ? $entry->location_allocations
                 : [[
@@ -1408,15 +1424,12 @@ class PayrollRunController extends Controller
                     'site_name' => null,
                     'days_worked' => (float) $entry->days_worked,
                     'gross' => (float) $entry->gross,
-                    'deductions' => (float) $entry->gross - (float) $entry->net,
+                    'additions' => array_sum(array_column($additionComponents, 'amount')),
+                    'deductions' => array_sum(array_column($deductionComponents, 'amount')),
                     'net' => (float) $entry->net,
                 ]];
-            $deductionComponents = $this->payrollDeductionComponents($entry);
-            $totalLocationDays = array_sum(array_map(
-                static fn (array $allocation): float => max(0, (float) ($allocation['days_worked'] ?? 0)),
-                $allocations,
-            ));
-            $allocatedComponents = [];
+            $additionBreakdowns = $this->allocatePayrollComponents($additionComponents, $allocations);
+            $deductionBreakdowns = $this->allocatePayrollComponents($deductionComponents, $allocations);
 
             foreach ($allocations as $allocationIndex => $allocation) {
                 $location = [
@@ -1438,6 +1451,7 @@ class PayrollRunController extends Controller
                     'locations' => [],
                     'days_worked' => 0.0,
                     'gross' => 0.0,
+                    'additions' => 0.0,
                     'deductions' => 0.0,
                     'net' => 0.0,
                 ];
@@ -1447,22 +1461,6 @@ class PayrollRunController extends Controller
                     'rows' => [],
                 ];
 
-                $deductionBreakdown = [];
-                foreach ($deductionComponents as $componentKey => $component) {
-                    $share = $allocationIndex === array_key_last($allocations)
-                        ? round($component['amount'] - ($allocatedComponents[$componentKey] ?? 0), 2)
-                        : ($totalLocationDays > 0
-                            ? round($component['amount'] * max(0, (float) ($allocation['days_worked'] ?? 0)) / $totalLocationDays, 2)
-                            : ($allocationIndex === 0 ? $component['amount'] : 0.0));
-                    $allocatedComponents[$componentKey] = ($allocatedComponents[$componentKey] ?? 0) + $share;
-                    if ($share > 0) {
-                        $deductionBreakdown[] = [
-                            'label' => $component['label'],
-                            'amount' => $share,
-                        ];
-                    }
-                }
-
                 $row = [
                     'payee_name' => $entry->payee_name,
                     'payee_id' => (int) $entry->payee_id,
@@ -1470,12 +1468,14 @@ class PayrollRunController extends Controller
                     'payee_type' => $entry->payee_type,
                     'days_worked' => (float) ($allocation['days_worked'] ?? 0),
                     'gross' => (float) ($allocation['gross'] ?? 0),
+                    'additions' => array_sum(array_column($additionBreakdowns[$allocationIndex], 'amount')),
+                    'addition_breakdown' => $additionBreakdowns[$allocationIndex],
                     'deductions' => (float) ($allocation['deductions'] ?? 0),
-                    'deduction_breakdown' => $deductionBreakdown,
+                    'deduction_breakdown' => $deductionBreakdowns[$allocationIndex],
                     'net' => (float) ($allocation['net'] ?? 0),
                 ];
                 $groups[$zoneKey]['locations'][$locationKey]['rows'][] = $row;
-                foreach (['days_worked', 'gross', 'deductions', 'net'] as $amount) {
+                foreach (['days_worked', 'gross', 'additions', 'deductions', 'net'] as $amount) {
                     $groups[$zoneKey][$amount] += $row[$amount];
                 }
             }
@@ -1530,29 +1530,109 @@ class PayrollRunController extends Controller
             }
         }
 
-        $manualDeductions = is_array($deductions['manual_deductions'] ?? null)
-            ? $deductions['manual_deductions']
-            : [];
-        foreach ($manualDeductions as $index => $line) {
-            $amount = (float) ($line['amount'] ?? 0);
-            if ($amount > 0) {
-                $key = 'manual_'.$index;
-                $components[$key] = [
-                    'label' => trim((string) ($line['label'] ?? '')) ?: 'Other deduction',
-                    'amount' => $amount,
-                ];
+        foreach ($this->payrollNamedComponents($deductions['manual_deductions'] ?? [], 'Other deduction') as $index => $line) {
+            if ($line['amount'] > 0) {
+                $components['manual_'.$index] = $line;
             }
         }
 
+        $unclassifiedTotal = (float) $entry->gross - (float) $entry->net;
+        if (($deductions['paye_tax_treatment'] ?? null) === PayrollEntry::PAYE_TAX_TREATMENT_POST_TAX_ADDITIONS) {
+            $unclassifiedTotal += array_sum(array_column($this->payrollAdditionComponents($entry), 'amount'));
+        }
         $unclassifiedAmount = max(
             0,
-            round((float) $entry->gross - (float) $entry->net - array_sum(array_column($components, 'amount')), 2),
+            round($unclassifiedTotal - array_sum(array_column($components, 'amount')), 2),
         );
         if ($unclassifiedAmount > 0) {
             $components['other'] = ['label' => 'Other deductions', 'amount' => $unclassifiedAmount];
         }
 
         return $components;
+    }
+
+    /**
+     * @return array<int, array{label: string, amount: float}>
+     */
+    private function payrollAdditionComponents(PayrollEntry $entry): array
+    {
+        $allowances = is_array($entry->allowances) ? $entry->allowances : [];
+
+        return [
+            ...$this->payrollNamedComponents($allowances['task_allowances'] ?? [], 'Allowance'),
+            ...$this->payrollNamedComponents($allowances['manual_additions'] ?? [], 'Addition'),
+        ];
+    }
+
+    /**
+     * @return array<int, array{label: string, amount: float}>
+     */
+    private function payrollNamedComponents(mixed $items, string $fallback): array
+    {
+        if (! is_array($items)) {
+            return [];
+        }
+
+        $components = [];
+        foreach ($items as $key => $item) {
+            if (is_array($item) && is_numeric($item['amount'] ?? null)) {
+                $amount = (float) $item['amount'];
+                $label = trim((string) ($item['label'] ?? $item['name'] ?? ''));
+            } elseif (is_numeric($item)) {
+                $amount = (float) $item;
+                $label = is_string($key) ? str_replace('_', ' ', ucfirst($key)) : '';
+            } else {
+                continue;
+            }
+
+            if ($amount !== 0.0) {
+                $components[] = [
+                    'label' => $label !== '' ? $label : $fallback,
+                    'amount' => $amount,
+                ];
+            }
+        }
+
+        return $components;
+    }
+
+    /**
+     * @param  array<int, array{label: string, amount: float}>  $components
+     * @param  array<int, array<string, mixed>>  $allocations
+     * @return array<int, array<int, array{label: string, amount: float}>>
+     */
+    private function allocatePayrollComponents(array $components, array $allocations): array
+    {
+        $breakdowns = array_fill(0, count($allocations), []);
+        if ($allocations === []) {
+            return $breakdowns;
+        }
+
+        $weights = array_map(
+            static fn (array $allocation): float => max(0, (float) ($allocation['days_worked'] ?? 0)),
+            $allocations,
+        );
+        $totalDays = array_sum($weights);
+
+        foreach ($components as $component) {
+            $allocated = 0.0;
+            foreach ($allocations as $index => $allocation) {
+                $share = $index === array_key_last($allocations)
+                    ? round($component['amount'] - $allocated, 2)
+                    : ($totalDays > 0
+                        ? round($component['amount'] * $weights[$index] / $totalDays, 2)
+                        : ($index === 0 ? $component['amount'] : 0.0));
+                $allocated += $share;
+                if ($share !== 0.0) {
+                    $breakdowns[$index][] = [
+                        'label' => $component['label'],
+                        'amount' => $share,
+                    ];
+                }
+            }
+        }
+
+        return $breakdowns;
     }
 
     private function processLegacyRun(PayrollRun $payroll)
@@ -1646,10 +1726,10 @@ class PayrollRunController extends Controller
             $overtimeAmount = $overtimeHours * $hourlyRate * $otMultiplier;
             $absenceDeduction = $absentDays * $absenceDeductionPerDay;
 
-            $gross = round($monthly + $allowancesSum + $overtimeAmount, 2);
+            $gross = round($monthly + $overtimeAmount, 2);
             $paye = $payeCalculator->calculateMonthly($gross);
             $deductions = $advance + $absenceDeduction + $paye;
-            $net = $gross - $deductions;
+            $net = round($gross - $deductions + $allowancesSum, 2);
 
             $entry = $payroll->entries()->create([
                 'payee_type' => $payeeType,
@@ -1669,6 +1749,7 @@ class PayrollRunController extends Controller
                     'manual_deductions' => [],
                     'paye' => $paye,
                     'paye_taxable_income' => round($gross, 2),
+                    'paye_tax_treatment' => PayrollEntry::PAYE_TAX_TREATMENT_POST_TAX_ADDITIONS,
                 ],
 
                 'gross' => round($gross, 2),
@@ -1751,9 +1832,8 @@ class PayrollRunController extends Controller
                 $allowances['task_allowances'] = $taskAllowances;
             }
 
-            $allowancesSum = $this->sumTaskAllowances($taskAllowances);
-            $allowancesSum += $overtimeAmount;
-            $allowancesSum += array_sum(array_column($manualAdditions, 'amount'));
+            $postTaxAdditions = $this->sumTaskAllowances($taskAllowances)
+                + array_sum(array_column($manualAdditions, 'amount'));
 
             $base = (float) $entry->base_amount;
             $deductions = $entry->deductions ?? [];
@@ -1778,14 +1858,15 @@ class PayrollRunController extends Controller
             $deductions['manual_deductions'] = $manualDeductions;
 
             $manualDeductionsSum = array_sum(array_column($manualDeductions, 'amount'));
-            $gross = $base + $allowancesSum;
+            $gross = round($base + $overtimeAmount, 2);
             if (array_key_exists('paye', $deductions)) {
                 $deductions['paye_taxable_income'] = round($gross, 2);
                 $deductions['paye'] = (new MalawiPayeCalculator)->calculateMonthly($gross);
             }
+            $deductions['paye_tax_treatment'] = PayrollEntry::PAYE_TAX_TREATMENT_POST_TAX_ADDITIONS;
             $paye = (float) ($deductions['paye'] ?? 0);
             $deductionsTotal = $advance + $absence + $lectureAbsence + $uniformDeposit + $manualDeductionsSum + $paye;
-            $net = $gross - $deductionsTotal;
+            $net = round($gross - $deductionsTotal + $postTaxAdditions, 2);
 
             $entry->update([
                 'allowances' => $allowances,
@@ -1809,7 +1890,8 @@ class PayrollRunController extends Controller
         $absentDays = (float) ($data['absent_days'] ?? $entry->absent_days);
         $dailyRate = (float) $entry->daily_rate;
         $calculator = new WorkbookPayrollCalculator;
-        $basePay = $calculator->dayPay($dailyRate, $daysWorked, $holidayDays, $overtimeDays);
+        $basePay = $calculator->dayPay($dailyRate, $daysWorked, $holidayDays, 0);
+        $overtimeAmount = round($overtimeDays * $dailyRate, 2);
 
         $allowances = $entry->allowances ?? [];
         if (! is_array($allowances)) {
@@ -1817,12 +1899,12 @@ class PayrollRunController extends Controller
         }
         $taskAllowances = $allowances['task_allowances'] ?? [];
         $manualAdditions = $this->normalizeManualLines($data['manual_additions'] ?? []);
-        $allowances['task_allowances'] = $taskAllowances;
-        $allowances['overtime'] = round($overtimeDays * $dailyRate, 2);
-        $allowances['manual_additions'] = $manualAdditions;
-        $gross = $basePay
-            + $this->sumTaskAllowances($taskAllowances)
+        $postTaxAdditions = $this->sumTaskAllowances($taskAllowances)
             + array_sum(array_column($manualAdditions, 'amount'));
+        $allowances['task_allowances'] = $taskAllowances;
+        $allowances['overtime'] = $overtimeAmount;
+        $allowances['manual_additions'] = $manualAdditions;
+        $gross = round($basePay + $overtimeAmount, 2);
 
         $deductions = $entry->deductions ?? [];
         if (! is_array($deductions)) {
@@ -1845,13 +1927,15 @@ class PayrollRunController extends Controller
         $deductions['lecture_absence'] = round($lectureAbsence, 2);
         $deductions['uniform_deposit'] = round($uniformDeposit, 2);
         $deductions['manual_deductions'] = $manualDeductions;
+        $deductions['paye_tax_treatment'] = PayrollEntry::PAYE_TAX_TREATMENT_POST_TAX_ADDITIONS;
         if (array_key_exists('paye', $deductions)) {
             $deductions['paye_taxable_income'] = round($gross, 2);
             $deductions['paye'] = (new MalawiPayeCalculator)->calculateMonthly($gross);
         }
         $paye = (float) ($deductions['paye'] ?? 0);
-        $net = $gross - $advance - $absence - $lectureAbsence - $uniformDeposit - $paye
-            - array_sum(array_column($manualDeductions, 'amount'));
+        $deductionsTotal = $advance + $absence + $lectureAbsence + $uniformDeposit + $paye
+            + array_sum(array_column($manualDeductions, 'amount'));
+        $net = round($gross - $deductionsTotal + $postTaxAdditions, 2);
 
         $updates = [
             'base_amount' => round($basePay, 2),
@@ -1870,8 +1954,8 @@ class PayrollRunController extends Controller
                 $entry->location_allocations,
                 $daysWorked,
                 $basePay,
-                $gross - $basePay,
-                $gross - $net,
+                $overtimeAmount + $postTaxAdditions,
+                $deductionsTotal,
                 $gross,
                 $net,
                 $paye,

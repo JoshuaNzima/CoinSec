@@ -17,7 +17,6 @@ export default function FinanceManage() {
     <AuthenticatedLayout header="Finance">
       <Head title="Super Admin • Manage Finance" />
       <PageContainer>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           <SuperAdminPageHeader
             title="Finance Operations"
             description="Review approvals, requisitions and finance settings."
@@ -56,7 +55,6 @@ export default function FinanceManage() {
               category="CONFIGURATION"
             />
           </div>
-        </div>
         <Dialog open={plannerOpen} onOpenChange={setPlannerOpen}>
           <DialogContent size="md">
             <DialogHeader>

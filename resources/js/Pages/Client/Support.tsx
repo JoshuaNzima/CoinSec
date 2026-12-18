@@ -87,7 +87,7 @@ export default function ClientSupport({ auth, client, tickets }: ClientSupportPr
     <ClientLayout title="Support" user={auth?.user}>
       <Head title="Support" />
 
-      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
+      <div className="min-h-full bg-gradient-to-br from-slate-50 via-white to-rose-50/40 dark:from-gray-950 dark:via-gray-900 dark:to-red-950/10 sm:min-h-screen">
         <ClientPageHeader
           title="Support Center"
           subtitle="Get help and submit support tickets"
@@ -100,20 +100,20 @@ export default function ClientSupport({ auth, client, tickets }: ClientSupportPr
           }
         />
 
-        <div className="mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
+        <div className="client-page-content mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
           {/* Stats */}
-          <div className="grid grid-cols-3 gap-3 sm:gap-4">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
             <Card className="p-3 sm:p-4 dark:bg-gray-800 dark:border-gray-700">
-              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Total Tickets</p>
-              <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">{stats.total}</p>
+              <p className="text-[11px] leading-tight sm:text-sm text-gray-500 dark:text-gray-400">Total Tickets</p>
+              <p className="mt-1 text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">{stats.total}</p>
             </Card>
             <Card className="p-3 sm:p-4 dark:bg-gray-800 dark:border-gray-700">
-              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Open</p>
-              <p className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400">{stats.open}</p>
+              <p className="text-[11px] leading-tight sm:text-sm text-gray-500 dark:text-gray-400">Open</p>
+              <p className="mt-1 text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400">{stats.open}</p>
             </Card>
             <Card className="p-3 sm:p-4 dark:bg-gray-800 dark:border-gray-700">
-              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Resolved</p>
-              <p className="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400">{stats.resolved}</p>
+              <p className="text-[11px] leading-tight sm:text-sm text-gray-500 dark:text-gray-400">Resolved</p>
+              <p className="mt-1 text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400">{stats.resolved}</p>
             </Card>
           </div>
 
@@ -131,7 +131,7 @@ export default function ClientSupport({ auth, client, tickets }: ClientSupportPr
             <div className="space-y-3">
               {tickets.map((ticket) => (
                 <Link key={ticket.id} href={safeRoute('client.support.show', ticket.id)} className="block">
-                  <Card className="p-4 dark:bg-gray-800 dark:border-gray-700 hover:shadow-lg transition-all cursor-pointer">
+                  <Card className="rounded-2xl border-gray-200/80 p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
@@ -182,7 +182,7 @@ export default function ClientSupport({ auth, client, tickets }: ClientSupportPr
                 />
                 {form.errors.subject && <p className="text-red-500 text-xs mt-1">{form.errors.subject}</p>}
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Category</label>
                   <select

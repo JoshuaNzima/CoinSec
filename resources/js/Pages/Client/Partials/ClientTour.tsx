@@ -47,7 +47,7 @@ const ALL_STEPS: TourStep[] = [
   {
     selector: 'nav a[href*="/client/guards"]',
     title: 'Meet your guards',
-    body: 'Open My Guards to see the team protecting each of your sites — who is assigned, who relieves them, and the standby guards ready to step in. You can call any of them directly.',
+    body: 'Open My Guards to see the permanent guards assigned to each site and the relievers who cover them. Contact your account manager for any additional coverage.',
     icon: 'ShieldCheck',
     desktopOnly: true,
   },

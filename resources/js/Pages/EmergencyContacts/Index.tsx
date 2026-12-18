@@ -6,6 +6,7 @@ import { Card } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { Textarea } from '@/Components/ui/textarea';
 import {
   Phone,
   MapPin,
@@ -24,7 +25,6 @@ import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
 import { showConfirm } from '@/Components/ui/dialog-service';
-
 
 interface Contact {
   id: number;
@@ -63,14 +63,14 @@ const typeIcons: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 const typeColors: Record<string, string> = {
-  police: 'bg-blue-600',
-  hospital: 'bg-emerald-600',
-  fire_station: 'bg-red-600',
-  ambulance: 'bg-amber-600',
-  security: 'bg-indigo-600',
-  emergency: 'bg-rose-600',
-  utility: 'bg-yellow-600',
-  other: 'bg-gray-600',
+  police: 'bg-blue-600 dark:bg-blue-500',
+  hospital: 'bg-emerald-600 dark:bg-emerald-500',
+  fire_station: 'bg-red-600 dark:bg-red-500',
+  ambulance: 'bg-amber-600 dark:bg-amber-500',
+  security: 'bg-indigo-600 dark:bg-indigo-500',
+  emergency: 'bg-rose-600 dark:bg-rose-500',
+  utility: 'bg-yellow-600 dark:bg-yellow-500',
+  other: 'bg-gray-600 dark:bg-gray-500',
 };
 
 export default function EmergencyContactsIndex({ contacts, typeOptions, auth, show_add }: Props) {
@@ -166,200 +166,182 @@ export default function EmergencyContactsIndex({ contacts, typeOptions, auth, sh
     <AuthenticatedLayout>
       <Head title="Emergency Contacts" />
       <PageContainer>
-        <PageHeader title="Emergency Contacts" />
-
-        <div className="min-h-screen bg-gray-950">
-          {/* Emergency Header */}
-          <div className="bg-gradient-to-r from-red-900 via-red-800 to-red-900">
-            <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-3 bg-white/10 rounded-xl backdrop-blur-sm">
-                    <AlertCircle className="h-8 w-8 text-white" />
-                  </div>
-                  <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-white">Emergency Contacts</h1>
-                    <p className="text-red-200 text-sm mt-1">Police, Hospitals, Fire Stations & More</p>
-                  </div>
-                </div>
-
-                {auth.user?.canManage && (
-                  <Button
-                    onClick={() => setShowAddModal(true)}
-                    className="bg-white text-red-900 hover:bg-red-50 w-full sm:w-auto"
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Contact
-                  </Button>
-                )}
-              </div>
+        <PageHeader
+          title="Emergency Contacts"
+          description="Police, hospitals, fire stations and other emergency services."
+          actions={
+            auth.user?.canManage ? (
+              <Button onClick={() => setShowAddModal(true)}>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Contact
+              </Button>
+            ) : undefined
+          }
+        />
+        {/* Emergency Banner */}
+        <div className="rounded-lg border border-coin-200 bg-coin-50 p-4 dark:border-gray-800 dark:bg-gray-900/60">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="mt-0.5 h-6 w-6 flex-shrink-0 text-coin-600 dark:text-coin-400" />
+            <div>
+              <h2 className="font-semibold text-gray-900 dark:text-gray-100">Emergency Numbers</h2>
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                Click on any phone number to call directly from your mobile device.
+              </p>
             </div>
-          </div>
-
-          <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
-            {/* Emergency Banner */}
-            <div className="mb-6 p-4 bg-red-900/20 border border-red-800 rounded-xl">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="h-6 w-6 text-red-500 flex-shrink-0 mt-0.5" />
-                <div>
-                  <h2 className="font-semibold text-red-400">Emergency Numbers</h2>
-                  <p className="text-red-200/80 text-sm mt-1">
-                    Click on any phone number to call directly from your mobile device.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Contact Groups */}
-            <div className="space-y-4">
-              {Object.entries(contacts).map(([type, typeContacts]) => {
-                const Icon = typeIcons[type] || Phone;
-                const isExpanded = expandedTypes.includes(type);
-                const colorClass = typeColors[type] || 'bg-gray-600';
-
-                return (
-                  <Card key={type} className="overflow-hidden bg-gray-900 border-gray-800">
-                    {/* Section Header */}
-                    <button
-                      onClick={() => toggleType(type)}
-                      className="w-full p-4 flex items-center justify-between hover:bg-gray-800/50 transition-colors"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`p-2 ${colorClass} rounded-lg`}>
-                          <Icon className="h-5 w-5 text-white" />
-                        </div>
-                        <div className="text-left">
-                          <h3 className="font-semibold text-gray-100">{typeOptions[type]}</h3>
-                          <p className="text-sm text-gray-500">
-                            {typeContacts.length} contact{typeContacts.length !== 1 ? 's' : ''}
-                          </p>
-                        </div>
-                      </div>
-                      <ChevronDown
-                        className={`h-5 w-5 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-                      />
-                    </button>
-
-                    {/* Contact List */}
-                    {isExpanded && (
-                      <div className="border-t border-gray-800">
-                        <div className="divide-y divide-gray-800">
-                          {typeContacts.map((contact) => (
-                            <div key={contact.id} className="p-4 sm:p-5 hover:bg-gray-800/50 transition-colors">
-                              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                                <div className="flex-1 min-w-0">
-                                  <h4 className="font-medium text-gray-100 text-lg">{contact.name}</h4>
-
-                                  {contact.address && (
-                                    <p className="text-sm text-gray-400 mt-1 flex items-start gap-1.5">
-                                      <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5" />
-                                      <span className="line-clamp-2">{contact.address}</span>
-                                    </p>
-                                  )}
-
-                                  {contact.notes && (
-                                    <p className="text-sm text-gray-500 mt-2 italic">{contact.notes}</p>
-                                  )}
-                                </div>
-
-                                <div className="flex flex-col gap-2 sm:items-end">
-                                  {/* Primary Phone */}
-                                  {contact.phone && (
-                                    <a
-                                      href={formatPhoneLink(contact.phone) || '#'}
-                                      className="flex items-center gap-2 px-4 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-400 rounded-lg transition-colors"
-                                    >
-                                      <Phone className="h-4 w-4" />
-                                      <span className="font-medium">{contact.phone}</span>
-                                    </a>
-                                  )}
-
-                                  {/* Alternative Phone */}
-                                  {contact.alternative_phone && (
-                                    <a
-                                      href={formatPhoneLink(contact.alternative_phone) || '#'}
-                                      className="flex items-center gap-2 px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-400 text-sm rounded-lg transition-colors"
-                                    >
-                                      <Phone className="h-3.5 w-3.5" />
-                                      <span>{contact.alternative_phone}</span>
-                                    </a>
-                                  )}
-
-                                  {/* Edit/Delete for managers */}
-                                  {auth.user?.canManage && (
-                                    <div className="flex items-center gap-2 mt-2">
-                                      <button
-                                        onClick={() => openEditModal(contact)}
-                                        className="p-1.5 text-gray-500 hover:text-blue-400 hover:bg-blue-400/10 rounded transition-colors"
-                                      >
-                                        <Pencil className="h-4 w-4" />
-                                      </button>
-                                      <button
-                                        onClick={async () => {
-                                          if (await showConfirm('Delete this contact?')) {
-                                            router.delete(safeRoute('emergency-contacts.destroy', contact.id));
-                                          }
-                                        }}
-                                        className="p-1.5 text-gray-500 hover:text-red-400 hover:bg-red-400/10 rounded transition-colors"
-                                      >
-                                        <Trash2 className="h-4 w-4" />
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </Card>
-                );
-              })}
-            </div>
-
-            {/* Empty State */}
-            {Object.keys(contacts).length === 0 && (
-              <div className="text-center py-12">
-                <div className="inline-flex p-4 rounded-full bg-gray-900 mb-4">
-                  <Phone className="h-8 w-8 text-gray-600" />
-                </div>
-                <h3 className="text-lg font-medium text-gray-400">No emergency contacts</h3>
-                <p className="text-gray-500 mt-1">Emergency contacts will appear here once added.</p>
-                {auth.user?.canManage && (
-                  <Button onClick={() => setShowAddModal(true)} className="mt-4 bg-red-600 hover:bg-red-700">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add First Contact
-                  </Button>
-                )}
-              </div>
-            )}
           </div>
         </div>
 
+        {/* Contact Groups */}
+        <div className="space-y-4">
+          {Object.entries(contacts).map(([type, typeContacts]) => {
+            const Icon = typeIcons[type] || Phone;
+            const isExpanded = expandedTypes.includes(type);
+            const colorClass = typeColors[type] || 'bg-gray-600 dark:bg-gray-500';
+
+            return (
+              <Card key={type} className="overflow-hidden">
+                {/* Section Header */}
+                <button
+                  onClick={() => toggleType(type)}
+                  className="flex w-full items-center justify-between p-4 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2 ${colorClass} rounded-lg`}>
+                      <Icon className="h-5 w-5 text-white" />
+                    </div>
+                    <div className="text-left">
+                      <h3 className="font-semibold text-gray-900 dark:text-gray-100">{typeOptions[type]}</h3>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        {typeContacts.length} contact{typeContacts.length !== 1 ? 's' : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronDown
+                    className={`h-5 w-5 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {/* Contact List */}
+                {isExpanded && (
+                  <div className="border-t border-gray-200 dark:border-gray-800">
+                    <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                      {typeContacts.map((contact) => (
+                        <div
+                          key={contact.id}
+                          className="p-4 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50 sm:p-5"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                            <div className="flex-1 min-w-0">
+                              <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100">{contact.name}</h4>
+
+                              {contact.address && (
+                                <p className="mt-1 flex items-start gap-1.5 text-sm text-gray-600 dark:text-gray-300">
+                                  <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                                  <span className="line-clamp-2">{contact.address}</span>
+                                </p>
+                              )}
+
+                              {contact.notes && (
+                                <p className="mt-2 text-sm italic text-gray-500 dark:text-gray-400">{contact.notes}</p>
+                              )}
+                            </div>
+
+                            <div className="flex flex-col gap-2 sm:items-end">
+                              {/* Primary Phone */}
+                              {contact.phone && (
+                                <a
+                                  href={formatPhoneLink(contact.phone) || '#'}
+                                  className="flex items-center gap-2 rounded-lg bg-coin-100 px-4 py-2 text-coin-800 transition-colors hover:bg-coin-200 dark:bg-coin-900/40 dark:text-coin-200 dark:hover:bg-coin-900/60"
+                                >
+                                  <Phone className="h-4 w-4" />
+                                  <span className="font-medium">{contact.phone}</span>
+                                </a>
+                              )}
+
+                              {/* Alternative Phone */}
+                              {contact.alternative_phone && (
+                                <a
+                                  href={formatPhoneLink(contact.alternative_phone) || '#'}
+                                  className="flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-1.5 text-sm text-gray-600 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                                >
+                                  <Phone className="h-3.5 w-3.5" />
+                                  <span>{contact.alternative_phone}</span>
+                                </a>
+                              )}
+
+                              {/* Edit/Delete for managers */}
+                              {auth.user?.canManage && (
+                                <div className="flex items-center gap-2 mt-2">
+                                  <button
+                                    onClick={() => openEditModal(contact)}
+                                    className="rounded p-1.5 text-gray-500 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950/30 dark:hover:text-blue-400"
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </button>
+                                  <button
+                                    onClick={async () => {
+                                      if (await showConfirm('Delete this contact?')) {
+                                        router.delete(safeRoute('emergency-contacts.destroy', contact.id));
+                                      }
+                                    }}
+                                    className="rounded p-1.5 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* Empty State */}
+        {Object.keys(contacts).length === 0 && (
+          <div className="text-center py-12">
+            <div className="mb-4 inline-flex rounded-full bg-gray-100 p-4 dark:bg-gray-800">
+              <Phone className="h-8 w-8 text-gray-500 dark:text-gray-400" />
+            </div>
+            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">No emergency contacts</h3>
+            <p className="mt-1 text-gray-600 dark:text-gray-400">Emergency contacts will appear here once added.</p>
+            {auth.user?.canManage && (
+              <Button onClick={() => setShowAddModal(true)} className="mt-4">
+                <Plus className="h-4 w-4 mr-2" />
+                Add First Contact
+              </Button>
+            )}
+          </div>
+        )}
+
         {/* Add Contact Modal */}
         <Modal show={showAddModal} onClose={() => setShowAddModal(false)} maxWidth="2xl">
-          <div className="p-4 sm:p-6 bg-gray-900">
-            <h2 className="text-lg font-semibold text-gray-100 mb-4">Add Emergency Contact</h2>
+          <div className="p-4 sm:p-6">
+            <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-gray-100">Add Emergency Contact</h2>
             <form onSubmit={handleAddSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-gray-300">Contact Name *</Label>
+                  <Label>Contact Name *</Label>
                   <Input
                     value={data.name}
                     onChange={(e) => setData('name', e.target.value)}
                     placeholder="e.g., Kamuzu Central Hospital"
-                    className="bg-gray-800 border-gray-700 text-gray-100 mt-1"
+                    className="mt-1"
                   />
-                  {errors.name && <p className="text-red-400 text-sm mt-1">{errors.name}</p>}
+                  {errors.name && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.name}</p>}
                 </div>
 
                 <div>
-                  <Label className="text-gray-300">Type *</Label>
+                  <Label>Type *</Label>
                   <select
                     value={data.type}
                     onChange={(e) => setData('type', e.target.value)}
-                    className="w-full mt-1 px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-gray-100 focus:ring-2 focus:ring-red-500"
+                    className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100"
                   >
                     <option value="">Select type</option>
                     {Object.entries(typeOptions).map(([value, label]) => (
@@ -368,61 +350,61 @@ export default function EmergencyContactsIndex({ contacts, typeOptions, auth, sh
                       </option>
                     ))}
                   </select>
-                  {errors.type && <p className="text-red-400 text-sm mt-1">{errors.type}</p>}
+                  {errors.type && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.type}</p>}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-gray-300 flex items-center gap-2">
+                  <Label className="flex items-center gap-2">
                     <Phone className="h-4 w-4" /> Primary Phone
                   </Label>
                   <Input
                     value={data.phone}
                     onChange={(e) => setData('phone', e.target.value)}
                     placeholder="e.g., +265 1 234 567"
-                    className="bg-gray-800 border-gray-700 text-gray-100 mt-1"
+                    className="mt-1"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-gray-300">Alternative Phone</Label>
+                  <Label>Alternative Phone</Label>
                   <Input
                     value={data.alternative_phone}
                     onChange={(e) => setData('alternative_phone', e.target.value)}
                     placeholder="e.g., +265 9 876 543"
-                    className="bg-gray-800 border-gray-700 text-gray-100 mt-1"
+                    className="mt-1"
                   />
                 </div>
               </div>
 
               <div>
-                <Label className="text-gray-300">Email Address</Label>
+                <Label>Email Address</Label>
                 <Input
                   type="email"
                   value={data.email}
                   onChange={(e) => setData('email', e.target.value)}
                   placeholder="contact@example.com"
-                  className="bg-gray-800 border-gray-700 text-gray-100 mt-1"
+                  className="mt-1"
                 />
               </div>
 
               <div>
-                <Label className="text-gray-300 flex items-center gap-2">
+                <Label className="flex items-center gap-2">
                   <MapPin className="h-4 w-4" /> Physical Address
                 </Label>
-                <textarea
+                <Textarea
                   value={data.address}
                   onChange={(e) => setData('address', e.target.value)}
                   placeholder="Enter the full address..."
                   rows={2}
-                  className="w-full mt-1 px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-gray-100 focus:ring-2 focus:ring-red-500"
+                  className="mt-1"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-gray-300">Latitude</Label>
+                  <Label>Latitude</Label>
                   <Input
                     type="number"
                     step="any"
@@ -431,12 +413,12 @@ export default function EmergencyContactsIndex({ contacts, typeOptions, auth, sh
                     value={data.latitude}
                     onChange={(e) => setData('latitude', e.target.value)}
                     placeholder="-13.9626"
-                    className="bg-gray-800 border-gray-700 text-gray-100 mt-1"
+                    className="mt-1"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-gray-300">Longitude</Label>
+                  <Label>Longitude</Label>
                   <Input
                     type="number"
                     step="any"
@@ -445,21 +427,21 @@ export default function EmergencyContactsIndex({ contacts, typeOptions, auth, sh
                     value={data.longitude}
                     onChange={(e) => setData('longitude', e.target.value)}
                     placeholder="33.7741"
-                    className="bg-gray-800 border-gray-700 text-gray-100 mt-1"
+                    className="mt-1"
                   />
                 </div>
               </div>
 
               <div>
-                <Label className="text-gray-300 flex items-center gap-2">
+                <Label className="flex items-center gap-2">
                   <AlertCircle className="h-4 w-4" /> Notes
                 </Label>
-                <textarea
+                <Textarea
                   value={data.notes}
                   onChange={(e) => setData('notes', e.target.value)}
                   placeholder="Additional information..."
                   rows={2}
-                  className="w-full mt-1 px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-gray-100 focus:ring-2 focus:ring-red-500"
+                  className="mt-1"
                 />
               </div>
 
@@ -468,11 +450,11 @@ export default function EmergencyContactsIndex({ contacts, typeOptions, auth, sh
                   type="button"
                   variant="outline"
                   onClick={() => setShowAddModal(false)}
-                  className="border-gray-700 text-gray-300 hover:bg-gray-800 w-full sm:w-auto"
+                  className="w-full sm:w-auto"
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={processing} className="bg-red-600 hover:bg-red-700 w-full sm:w-auto">
+                <Button type="submit" disabled={processing} className="w-full sm:w-auto">
                   <Save className="h-4 w-4 mr-2" />
                   {processing ? 'Saving...' : 'Save Contact'}
                 </Button>
@@ -483,25 +465,25 @@ export default function EmergencyContactsIndex({ contacts, typeOptions, auth, sh
 
         {/* Edit Contact Modal */}
         <Modal show={showEditModal} onClose={() => setShowEditModal(false)} maxWidth="2xl">
-          <div className="p-4 sm:p-6 bg-gray-900">
-            <h2 className="text-lg font-semibold text-gray-100 mb-4">Edit Emergency Contact</h2>
+          <div className="p-4 sm:p-6">
+            <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-gray-100">Edit Emergency Contact</h2>
             <form onSubmit={handleEditSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-gray-300">Contact Name *</Label>
+                  <Label>Contact Name *</Label>
                   <Input
                     value={editForm.data.name}
                     onChange={(e) => editForm.setData('name', e.target.value)}
-                    className="bg-gray-800 border-gray-700 text-gray-100 mt-1"
+                    className="mt-1"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-gray-300">Type *</Label>
+                  <Label>Type *</Label>
                   <select
                     value={editForm.data.type}
                     onChange={(e) => editForm.setData('type', e.target.value)}
-                    className="w-full mt-1 px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-gray-100 focus:ring-2 focus:ring-red-500"
+                    className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100"
                   >
                     {Object.entries(typeOptions).map(([value, label]) => (
                       <option key={value} value={value}>
@@ -514,51 +496,51 @@ export default function EmergencyContactsIndex({ contacts, typeOptions, auth, sh
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-gray-300 flex items-center gap-2">
+                  <Label className="flex items-center gap-2">
                     <Phone className="h-4 w-4" /> Primary Phone
                   </Label>
                   <Input
                     value={editForm.data.phone}
                     onChange={(e) => editForm.setData('phone', e.target.value)}
-                    className="bg-gray-800 border-gray-700 text-gray-100 mt-1"
+                    className="mt-1"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-gray-300">Alternative Phone</Label>
+                  <Label>Alternative Phone</Label>
                   <Input
                     value={editForm.data.alternative_phone}
                     onChange={(e) => editForm.setData('alternative_phone', e.target.value)}
-                    className="bg-gray-800 border-gray-700 text-gray-100 mt-1"
+                    className="mt-1"
                   />
                 </div>
               </div>
 
               <div>
-                <Label className="text-gray-300">Email Address</Label>
+                <Label>Email Address</Label>
                 <Input
                   type="email"
                   value={editForm.data.email}
                   onChange={(e) => editForm.setData('email', e.target.value)}
-                  className="bg-gray-800 border-gray-700 text-gray-100 mt-1"
+                  className="mt-1"
                 />
               </div>
 
               <div>
-                <Label className="text-gray-300 flex items-center gap-2">
+                <Label className="flex items-center gap-2">
                   <MapPin className="h-4 w-4" /> Physical Address
                 </Label>
-                <textarea
+                <Textarea
                   value={editForm.data.address}
                   onChange={(e) => editForm.setData('address', e.target.value)}
                   rows={2}
-                  className="w-full mt-1 px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-gray-100 focus:ring-2 focus:ring-red-500"
+                  className="mt-1"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-gray-300">Latitude</Label>
+                  <Label>Latitude</Label>
                   <Input
                     type="number"
                     step="any"
@@ -566,12 +548,12 @@ export default function EmergencyContactsIndex({ contacts, typeOptions, auth, sh
                     max="90"
                     value={editForm.data.latitude}
                     onChange={(e) => editForm.setData('latitude', e.target.value)}
-                    className="bg-gray-800 border-gray-700 text-gray-100 mt-1"
+                    className="mt-1"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-gray-300">Longitude</Label>
+                  <Label>Longitude</Label>
                   <Input
                     type="number"
                     step="any"
@@ -579,20 +561,20 @@ export default function EmergencyContactsIndex({ contacts, typeOptions, auth, sh
                     max="180"
                     value={editForm.data.longitude}
                     onChange={(e) => editForm.setData('longitude', e.target.value)}
-                    className="bg-gray-800 border-gray-700 text-gray-100 mt-1"
+                    className="mt-1"
                   />
                 </div>
               </div>
 
               <div>
-                <Label className="text-gray-300 flex items-center gap-2">
+                <Label className="flex items-center gap-2">
                   <AlertCircle className="h-4 w-4" /> Notes
                 </Label>
-                <textarea
+                <Textarea
                   value={editForm.data.notes}
                   onChange={(e) => editForm.setData('notes', e.target.value)}
                   rows={2}
-                  className="w-full mt-1 px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-gray-100 focus:ring-2 focus:ring-red-500"
+                  className="mt-1"
                 />
               </div>
 
@@ -601,15 +583,11 @@ export default function EmergencyContactsIndex({ contacts, typeOptions, auth, sh
                   type="button"
                   variant="outline"
                   onClick={() => setShowEditModal(false)}
-                  className="border-gray-700 text-gray-300 hover:bg-gray-800 w-full sm:w-auto"
+                  className="w-full sm:w-auto"
                 >
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={editForm.processing}
-                  className="bg-red-600 hover:bg-red-700 w-full sm:w-auto"
-                >
+                <Button type="submit" disabled={editForm.processing} className="w-full sm:w-auto">
                   <Save className="h-4 w-4 mr-2" />
                   {editForm.processing ? 'Saving...' : 'Save Changes'}
                 </Button>

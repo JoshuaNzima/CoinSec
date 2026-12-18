@@ -44,9 +44,9 @@ class NewContactSubmissionNotification extends Notification
             ->line('**Name:** ' . $this->submission->name)
             ->line('**Email:** ' . $this->submission->email)
             ->line('**Phone:** ' . ($this->submission->phone ?? 'Not provided'))
+            ->line('**Location:** ' . ($this->submission->location ?? 'Not provided'))
             ->line('**Company:** ' . ($this->submission->company ?? 'Not provided'))
             ->line('**Service Interest:** ' . $this->submission->service_interest_label)
-            ->line('**Budget:** ' . $this->submission->budget_label)
             ->line('**Timeline:** ' . $this->submission->timeline_label)
             ->line('**Subject:** ' . $this->submission->subject)
             ->line('')
@@ -73,6 +73,7 @@ class NewContactSubmissionNotification extends Notification
             'data' => [
                 'name' => $this->submission->name,
                 'email' => $this->submission->email,
+                'location' => $this->submission->location,
                 'subject' => $this->submission->subject,
                 'service_interest' => $this->submission->service_interest,
             ],

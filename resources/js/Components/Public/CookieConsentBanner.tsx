@@ -28,10 +28,10 @@ export default function CookieConsentBanner({ onAcceptAll, onRejectNonEssential,
       role="region"
       aria-label="Cookie consent"
     >
-      <div className="mx-auto max-w-5xl overflow-hidden border border-gray-200 bg-white shadow-lg dark:border-gray-800 dark:bg-gray-950">
+      <div className="mx-auto max-w-5xl overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-800 dark:bg-gray-950">
         <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
           <div className="flex items-start gap-3 sm:flex-1">
-            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center bg-coin-100 text-coin-700 dark:bg-coin-900 dark:text-coin-100">
+            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-coin-100 text-coin-700 dark:bg-coin-900 dark:text-coin-100">
               <IconMapper name="Cookie" size={20} />
             </span>
             <div className="min-w-0">
@@ -54,7 +54,7 @@ export default function CookieConsentBanner({ onAcceptAll, onRejectNonEssential,
             <button
               type="button"
               onClick={onOpenSettings}
-              className="touch-target-min inline-flex items-center justify-center gap-1.5 border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
+              className="touch-target-min inline-flex items-center justify-center gap-1.5 rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
             >
               <IconMapper name="Settings2" size={16} />
               Customize
@@ -62,14 +62,14 @@ export default function CookieConsentBanner({ onAcceptAll, onRejectNonEssential,
             <button
               type="button"
               onClick={onRejectNonEssential}
-              className="touch-target-min inline-flex items-center justify-center border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
+              className="touch-target-min inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
             >
               Reject optional
             </button>
             <button
               type="button"
               onClick={onAcceptAll}
-              className="touch-target-min inline-flex items-center justify-center gap-1.5 bg-coin-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
+              className="touch-target-min inline-flex items-center justify-center gap-1.5 rounded-md bg-coin-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
             >
               <IconMapper name="Check" size={16} />
               Accept all

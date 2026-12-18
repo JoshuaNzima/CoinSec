@@ -219,7 +219,6 @@ export default function SuperAdminSettings() {
     <AuthenticatedLayout header="System Settings" user={auth?.user}>
       <Head title="System Settings" />
       <PageContainer>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           <SuperAdminPageHeader
             title="System Settings"
             description="Manage workforce, payroll, attendance, scanning and personal preferences."
@@ -356,7 +355,6 @@ export default function SuperAdminSettings() {
               />
             )}
           </div>
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

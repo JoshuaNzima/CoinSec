@@ -42,43 +42,49 @@ export default function SiteGuardsCard({ site }: SiteGuardsCardProps) {
   const staffing = staffingState(assignedCount, site.required_guards);
 
   return (
-    <Card className="p-4 sm:p-5 dark:bg-gray-800 dark:border-gray-700 flex flex-col">
+    <Card className="flex flex-col rounded-2xl border-gray-200/80 p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-5">
       {/* Site header */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg shrink-0">
-            <IconMapper name="Building" size={20} className="text-blue-600 dark:text-blue-400" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="shrink-0 rounded-xl bg-blue-50 p-2 text-blue-700 ring-1 ring-inset ring-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:ring-blue-900/50">
+            <IconMapper name="Building" size={20} />
           </div>
           <div className="min-w-0">
-            <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate">{site.name}</h3>
+            <h3 className="break-words font-semibold text-gray-950 dark:text-white">{site.name}</h3>
             {site.address && (
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2">{site.address}</p>
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                {site.address}
+              </p>
             )}
           </div>
         </div>
-        <span className={`px-2 py-1 rounded text-xs font-medium whitespace-nowrap ${staffing.className}`}>
+        <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${staffing.className}`}>
           {staffing.label}
         </span>
       </div>
 
       {/* Headcount */}
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <div className="p-2.5 bg-gray-50 dark:bg-gray-900 rounded-lg">
-          <p className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Assigned</p>
-          <p className="text-lg font-bold text-gray-900 dark:text-gray-100">
+      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
+        <div className="rounded-xl border border-gray-200/70 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-950">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            Assigned
+          </p>
+          <p className="mt-1 text-lg font-bold leading-none text-gray-950 dark:text-white">
             {assignedCount}
             <span className="text-sm font-medium text-gray-400 dark:text-gray-500"> / {site.required_guards}</span>
           </p>
         </div>
-        <div className="p-2.5 bg-gray-50 dark:bg-gray-900 rounded-lg">
-          <p className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Relievers</p>
-          <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{site.relievers.length}</p>
+        <div className="rounded-xl border border-gray-200/70 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-950">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            Relievers
+          </p>
+          <p className="mt-1 text-lg font-bold leading-none text-gray-950 dark:text-white">{site.relievers.length}</p>
         </div>
       </div>
 
       {/* Assigned guards */}
       <div className="mt-4 flex-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2 flex items-center gap-1.5">
+        <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">
           <IconMapper name="UserCheck" size={13} />
           Assigned Guards
         </p>
@@ -89,7 +95,7 @@ export default function SiteGuardsCard({ site }: SiteGuardsCardProps) {
             ))}
           </div>
         ) : (
-          <p className="text-xs text-gray-500 dark:text-gray-400 p-3 bg-gray-50 dark:bg-gray-900 rounded-lg">
+          <p className="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-3 text-xs leading-relaxed text-gray-600 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-400">
             No guards permanently assigned yet.
           </p>
         )}
@@ -97,8 +103,8 @@ export default function SiteGuardsCard({ site }: SiteGuardsCardProps) {
 
       {/* Relievers covering this site */}
       {site.relievers.length > 0 && (
-        <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2 flex items-center gap-1.5">
+        <div className="mt-4 border-t border-gray-200 pt-4 dark:border-gray-700">
+          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">
             <IconMapper name="Users" size={13} />
             Relievers Covering This Site
           </p>

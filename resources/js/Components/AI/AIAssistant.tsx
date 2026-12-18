@@ -10,24 +10,16 @@ type Props = {
   userRole?: string;
 };
 
-type AiAssistant = {
-  id?: number;
-  assistant: string;
-  enabled: boolean;
-  title?: string | null;
-  description?: string | null;
-};
-
 interface AssistantPageProps extends PageProps {
-  activeAssistant?: AiAssistant | null;
-  assistants?: AiAssistant[];
   auth: PageProps['auth'] & {
     user_role?: string;
   };
 }
 
-const assistantMeta: Record<string, { title: string; endpointSlug: 'app-assistant' }> = {
-  'app-assistant': { title: 'AI Assistant', endpointSlug: 'app-assistant' },
+type AssistantWidgetElement = HTMLElement & {
+  conversationId?: string;
+  isSending?: boolean;
+  loadHistoryFromServer?: () => Promise<void>;
 };
 
 const WIDGET_SCRIPT_SRC = safeRoute('ai-agent.widget.asset');
@@ -82,22 +74,10 @@ function loadWidgetScript(): Promise<void> {
 export default function AIAssistant({ className = '' }: Props) {
   const { props } = usePage<AssistantPageProps>();
   const role = props.auth?.user?.roles?.[0] ?? props.auth?.user_role ?? 'user';
-  const activeAssistant = props.activeAssistant;
-  const assistants = props.assistants ?? [];
-
-  const enabledAssistants = assistants.filter((a) => a?.enabled && a?.assistant);
-
-  const [selectedAssistant, setSelectedAssistant] = React.useState<string>(
-    activeAssistant?.assistant ?? enabledAssistants[0]?.assistant ?? 'app-assistant',
-  );
+  const widgetRef = React.useRef<AssistantWidgetElement | null>(null);
+  const lastSupportMessageIds = React.useRef<Record<string, number>>({});
   const [widgetReady, setWidgetReady] = React.useState(false);
   const [widgetError, setWidgetError] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    const next = activeAssistant?.assistant;
-    if (next && next !== selectedAssistant) setSelectedAssistant(next);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeAssistant?.assistant]);
 
   React.useEffect(() => {
     let mounted = true;
@@ -117,40 +97,67 @@ export default function AIAssistant({ className = '' }: Props) {
     };
   }, []);
 
-  const endpointSlug = assistantMeta[selectedAssistant as keyof typeof assistantMeta]?.endpointSlug ?? 'app-assistant';
+  React.useEffect(() => {
+    if (!widgetReady) return;
 
-  const title = assistantMeta[selectedAssistant as keyof typeof assistantMeta]?.title ?? 'AI Assistant';
+    let active = true;
+    const pollSupport = async () => {
+      const widget = widgetRef.current;
+      const conversationId = widget?.conversationId;
+      if (!widget || !conversationId || widget.isSending) return;
 
-  const endpoint = safeRoute('ai-agent.app-assistant.chat');
-  const historyEndpoint = `/ai-agent/${endpointSlug}/history`;
+      const response = await fetch(safeRoute('agent.chats.conversation', conversationId), {
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin',
+      });
+
+      if (response.status === 404) return;
+      if (!response.ok) {
+        throw new Error(`Failed to refresh support conversation (${response.status})`);
+      }
+
+      const data: { success: boolean; status: string; latest_message_id: number } = await response.json();
+      if (!active) return;
+      if (!data.success) {
+        throw new Error('Failed to refresh support conversation');
+      }
+
+      const previousMessageId = lastSupportMessageIds.current[conversationId] ?? 0;
+      lastSupportMessageIds.current[conversationId] = data.latest_message_id;
+
+      if (data.status !== 'active' && data.latest_message_id > previousMessageId) {
+        await widget.loadHistoryFromServer?.();
+      }
+    };
+
+    const refresh = () => {
+      pollSupport().catch((error: unknown) => {
+        if (active) console.error('Failed to refresh support conversation:', error);
+      });
+    };
+
+    refresh();
+    const interval = window.setInterval(refresh, 5000);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [widgetReady]);
+
+  const endpoint = safeRoute('ai-agent.app.chat');
+  const historyEndpoint = safeRoute('ai-agent.app.history');
 
   return (
     <div className={`fixed bottom-6 right-6 z-50 ${className}`}>
-      {enabledAssistants.length > 1 && (
-        <div className="mb-2 flex items-center justify-end gap-2">
-          <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-200">Assistant</label>
-          <select
-            value={selectedAssistant}
-            onChange={(e) => setSelectedAssistant(e.target.value)}
-            className="max-w-[180px] rounded border border-gray-300 bg-white px-2 py-1 text-[12px] dark:border-gray-700 dark:bg-gray-800"
-          >
-            {enabledAssistants.map((a) => (
-              <option key={a.assistant} value={a.assistant}>
-                {a.title || assistantMeta[a.assistant]?.title || a.assistant}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
       {!widgetError ? (
         widgetReady ? (
           <ai-agent-chat
-            key={selectedAssistant}
+            ref={widgetRef}
             persist-messages=""
             endpoint={endpoint}
             history-endpoint={historyEndpoint}
-            title={title}
+            title="AI Assistant"
             subtitle=""
             placeholder="Type your question..."
             lang="en"

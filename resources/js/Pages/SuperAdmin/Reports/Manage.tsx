@@ -13,7 +13,6 @@ export default function ReportsManage() {
     <AuthenticatedLayout header="Reports">
       <Head title="Super Admin • Manage Reports" />
       <PageContainer>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           <SuperAdminPageHeader
             title="Report Management"
             description="Access consolidated reports, activity logs and system insights."
@@ -45,7 +44,6 @@ export default function ReportsManage() {
               category="OVERSIGHT"
             />
           </div>
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

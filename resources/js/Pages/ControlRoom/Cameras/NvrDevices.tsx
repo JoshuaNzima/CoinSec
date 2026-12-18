@@ -3,6 +3,7 @@ import { Head, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
+import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import EmptyState from '@/Components/ui/empty-state';
 import { Dialog, DialogTrigger } from '@/Components/ui/dialog';
@@ -59,8 +60,7 @@ const NvrDevicesPage: React.FC<NvrIndexPageProps> = ({
     <AuthenticatedLayout header="NVR/DVR Devices">
       <Head title="NVR/DVR Devices" />
 
-      <div className="py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <PageContainer>
           <PageHeader
             title="NVR/DVR Devices"
             description={`${countLabel(devices.length, 'device')} • Import cameras from existing CCTV setups`}
@@ -80,7 +80,6 @@ const NvrDevicesPage: React.FC<NvrIndexPageProps> = ({
                 </Dialog>
               </>
             }
-            className="mb-6"
           />
 
           <Card>
@@ -117,9 +116,6 @@ const NvrDevicesPage: React.FC<NvrIndexPageProps> = ({
               )}
             </CardContent>
           </Card>
-        </div>
-      </div>
-
       <Dialog open={importTarget !== null} onOpenChange={() => setImportTarget(null)}>
         {importTarget && <ImportCamerasModal nvr={importTarget} onClose={() => setImportTarget(null)} />}
       </Dialog>
@@ -133,6 +129,7 @@ const NvrDevicesPage: React.FC<NvrIndexPageProps> = ({
         processing={isDeleting}
         onConfirm={confirmDelete}
       />
+      </PageContainer>
     </AuthenticatedLayout>
   );
 };

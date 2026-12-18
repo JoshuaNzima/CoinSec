@@ -103,8 +103,10 @@ interface LocationPayee {
   entry: Entry;
   days_worked: number;
   gross: number;
-  paye: number;
+  additions: number;
+  addition_breakdown: Array<{ label: string; amount: number }>;
   deductions: number;
+  deduction_breakdown: Array<{ label: string; amount: number }>;
   net: number;
 }
 
@@ -118,20 +120,41 @@ interface PayrollLocation {
   payee_count: number;
   days_worked: number;
   gross: number;
-  paye: number;
+  additions: number;
   deductions: number;
   net: number;
 }
 
 interface PayrollDepartment {
   department_name: string | null;
-  payees: Array<LocationPayee & { deduction_breakdown: Array<{ label: string; amount: number }> }>;
+  payees: LocationPayee[];
   payee_count: number;
   days_worked: number;
   gross: number;
-  paye: number;
+  additions: number;
   deductions: number;
   net: number;
+}
+
+function PayItemBreakdown({ items, total }: { items: Array<{ label: string; amount: number }>; total: number }) {
+  if (items.length === 0) {
+    return <span className="text-gray-500 dark:text-gray-400">—</span>;
+  }
+
+  return (
+    <div className="min-w-36 space-y-0.5 text-xs">
+      {items.map((item, index) => (
+        <div key={`${item.label}-${index}`} className="flex justify-between gap-3">
+          <span>{item.label}</span>
+          <span className="whitespace-nowrap">{formatCurrencyMWK(Number(item.amount || 0))}</span>
+        </div>
+      ))}
+      <div className="flex justify-between gap-3 border-t border-gray-200 pt-0.5 font-semibold dark:border-gray-700">
+        <span>Total</span>
+        <span className="whitespace-nowrap">{formatCurrencyMWK(Number(total || 0))}</span>
+      </div>
+    </div>
+  );
 }
 
 interface Props {
@@ -637,7 +660,7 @@ export default function PayrollShow({
                 <h2 className="font-semibold text-gray-900 dark:text-gray-100">Staff payees by department</h2>
                 <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
                   Staff are grouped by their department. Assign a department in payroll salary assignments; unassigned
-                  staff appear separately.
+                  staff appear separately. Post-PAYE additions and deduction line items are shown separately from gross.
                 </p>
               </div>
               {departmentSummary.map((department, index) => (
@@ -646,10 +669,10 @@ export default function PayrollShow({
                     Department: {department.department_name || 'Unassigned department'}
                   </h3>
                   <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
-                    <Table className="min-w-[900px]">
+                    <Table className="min-w-[1150px]">
                       <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
                         <tr>
-                          {['Staff member', 'Days worked', 'Gross', 'PAYE', 'Deductions', 'Net pay', ''].map(
+                          {['Staff member', 'Days worked', 'Gross', 'Post-PAYE additions', 'Deductions', 'Net pay', ''].map(
                             (label) => (
                               <th
                                 key={label}
@@ -673,11 +696,11 @@ export default function PayrollShow({
                             <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
                               {formatCurrencyMWK(Number(payee.gross || 0))}
                             </td>
-                            <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                              {formatCurrencyMWK(Number(payee.paye || 0))}
+                            <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                              <PayItemBreakdown items={payee.addition_breakdown} total={payee.additions} />
                             </td>
                             <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                              {formatCurrencyMWK(Number(payee.deductions || 0))}
+                              <PayItemBreakdown items={payee.deduction_breakdown} total={payee.deductions} />
                             </td>
                             <td className="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-100">
                               {formatCurrencyMWK(Number(payee.net || 0))}
@@ -721,8 +744,8 @@ export default function PayrollShow({
                           <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
                             {formatCurrencyMWK(department.gross)}
                           </td>
-                          <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                            {formatCurrencyMWK(department.paye)}
+                          <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                            {formatCurrencyMWK(department.additions)}
                           </td>
                           <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
                             {formatCurrencyMWK(department.deductions)}
@@ -747,7 +770,8 @@ export default function PayrollShow({
               <h2 className="font-semibold text-gray-900 dark:text-gray-100">Payees by zone and client site</h2>
               <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
                 Review each zone’s client sites and assigned payees. Guard pay is allocated by worked attendance days;
-                pay without a resolvable attendance site is listed as unassigned.
+                pay without a resolvable attendance site is listed as unassigned. Post-PAYE additions and deduction
+                line items are itemized for each payee.
               </p>
             </div>
             {zoneGroups.map((zone) => {
@@ -755,18 +779,18 @@ export default function PayrollShow({
                 (sum, location) => ({
                   days_worked: sum.days_worked + Number(location.days_worked || 0),
                   gross: sum.gross + Number(location.gross || 0),
-                  paye: sum.paye + Number(location.paye || 0),
+                  additions: sum.additions + Number(location.additions || 0),
                   deductions: sum.deductions + Number(location.deductions || 0),
                   net: sum.net + Number(location.net || 0),
                 }),
-                { days_worked: 0, gross: 0, paye: 0, deductions: 0, net: 0 },
+                { days_worked: 0, gross: 0, additions: 0, deductions: 0, net: 0 },
               );
 
               return (
                 <section key={zone.key} className="space-y-2">
                   <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{zone.name}</h3>
                   <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
-                    <Table className="min-w-[1000px]">
+                    <Table className="min-w-[1250px]">
                       <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
                         <tr>
                           {[
@@ -774,7 +798,7 @@ export default function PayrollShow({
                             'Guard / payee',
                             'Days worked',
                             'Gross',
-                            'PAYE',
+                            'Post-PAYE additions',
                             'Deductions',
                             'Net pay',
                             '',
@@ -807,11 +831,11 @@ export default function PayrollShow({
                               <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
                                 {formatCurrencyMWK(Number(payee.gross || 0))}
                               </td>
-                              <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                                {formatCurrencyMWK(Number(payee.paye || 0))}
+                              <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                                <PayItemBreakdown items={payee.addition_breakdown} total={payee.additions} />
                               </td>
                               <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                                {formatCurrencyMWK(Number(payee.deductions || 0))}
+                                <PayItemBreakdown items={payee.deduction_breakdown} total={payee.deductions} />
                               </td>
                               <td className="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-100">
                                 {formatCurrencyMWK(Number(payee.net || 0))}
@@ -858,8 +882,8 @@ export default function PayrollShow({
                           <td className="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
                             {formatCurrencyMWK(totals.gross)}
                           </td>
-                          <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                            {formatCurrencyMWK(totals.paye)}
+                          <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+                            {formatCurrencyMWK(totals.additions)}
                           </td>
                           <td className="px-3 py-2 text-sm text-red-700 dark:text-red-300">
                             {formatCurrencyMWK(totals.deductions)}

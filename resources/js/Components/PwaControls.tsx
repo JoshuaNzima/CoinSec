@@ -6,6 +6,8 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<unknown>;
 };
 
+const INSTALL_DISMISS_SESSION_KEY = 'coinsec:pwa-install-dismissed';
+
 function isBeforeInstallPromptEvent(event: Event): event is BeforeInstallPromptEvent {
   return (
     'prompt' in event &&
@@ -39,11 +41,12 @@ export default function PwaControls() {
       if (!isBeforeInstallPromptEvent(event)) return;
       event.preventDefault();
       deferredPrompt.current = event;
-      setCanInstall(true);
+      setCanInstall(window.sessionStorage.getItem(INSTALL_DISMISS_SESSION_KEY) !== '1');
     }
     function onAppInstalled() {
       setCanInstall(false);
       deferredPrompt.current = null;
+      window.sessionStorage.removeItem(INSTALL_DISMISS_SESSION_KEY);
     }
 
     window.addEventListener('pwa:update-available', onUpdateAvailable);
@@ -78,13 +81,18 @@ export default function PwaControls() {
   };
 
   const doReload = () => window.location.reload();
+  const dismissInstall = () => {
+    window.sessionStorage.setItem(INSTALL_DISMISS_SESSION_KEY, '1');
+    deferredPrompt.current = null;
+    setCanInstall(false);
+  };
 
   const showBar = updateAvailable || isOffline || canInstall;
   if (!showBar) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50">
-      <div className="rounded-xl shadow-lg border border-red-200 bg-white text-gray-800 p-3 flex items-center gap-2">
+    <div className="fixed left-4 right-4 top-4 z-50 max-w-[calc(100vw-2rem)] lg:bottom-4 lg:left-auto lg:right-4 lg:top-auto">
+      <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-red-200 bg-white p-3 text-gray-800 shadow-lg">
         {isOffline && <span className="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Offline</span>}
         {updateAvailable && (
           <span className="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">Update available</span>
@@ -93,19 +101,31 @@ export default function PwaControls() {
           <span className="px-2 py-1 text-xs rounded-full bg-indigo-100 text-indigo-800">Installable</span>
         )}
         <div className="h-5 w-px bg-red-200 mx-1" />
-        <button onClick={doReload} className="px-2 py-1 text-xs rounded bg-gray-100 hover:bg-gray-200">
+        <button onClick={doReload} className="min-h-11 rounded bg-gray-100 px-2 py-1 text-xs hover:bg-gray-200">
           Reload
         </button>
         {canInstall && (
           <button
             onClick={doInstall}
-            className="px-2 py-1 text-xs rounded bg-indigo-600 text-white hover:bg-indigo-700"
+            className="min-h-11 rounded bg-indigo-600 px-2 py-1 text-xs text-white hover:bg-indigo-700"
           >
             Install
           </button>
         )}
+        {canInstall && (
+          <button
+            type="button"
+            onClick={dismissInstall}
+            className="min-h-11 rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+          >
+            Not now
+          </button>
+        )}
         {updateAvailable && (
-          <button onClick={doUpdate} className="px-2 py-1 text-xs rounded bg-red-600 text-white hover:bg-red-700">
+          <button
+            onClick={doUpdate}
+            className="min-h-11 rounded bg-red-600 px-2 py-1 text-xs text-white hover:bg-red-700"
+          >
             Update
           </button>
         )}

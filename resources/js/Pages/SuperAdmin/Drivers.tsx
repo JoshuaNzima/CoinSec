@@ -366,7 +366,6 @@ export default function SuperAdminDrivers({
     <AuthenticatedLayout header="Drivers Management">
       <Head title="Drivers" />
       <PageContainer>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           <SuperAdminPageHeader
             title="Driver Directory"
             description="Manage driver profiles, status and field coverage."
@@ -491,7 +490,6 @@ export default function SuperAdminDrivers({
             }}
             onCancelReason={() => setReasonOpen(false)}
           />
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

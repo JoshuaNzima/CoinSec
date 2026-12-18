@@ -83,11 +83,7 @@ class UpdatedRolesSeeder extends Seeder
         // Define roles and their permissions
         $roles = [
             'super_admin' => Permission::all(), // Super Admin gets all permissions
-            
-            'admin' => [
-                'admin.system.view', 'admin.users.*', 'admin.roles.*', 'admin.settings.*',
-                'reports.*', 'clients.*', 'staff.*'
-            ],
+            'admin' => [], // Admin oversees department modules; Super Admin permissions stay separate
             
             'supervisor' => [
                 'staff.view', 'staff.manage', 'reports.view',
@@ -133,6 +129,17 @@ class UpdatedRolesSeeder extends Seeder
 
             if ($roleName === 'super_admin') {
                 $role->syncPermissions(Permission::all());
+
+                continue;
+            }
+
+            if ($roleName === 'admin') {
+                $role->syncPermissions(
+                    Permission::query()
+                        ->where('name', 'not like', 'superadmin%')
+                        ->where('name', 'not like', 'super_admin%')
+                        ->get(),
+                );
 
                 continue;
             }

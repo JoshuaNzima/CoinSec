@@ -30,6 +30,7 @@ class ProfileController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'department' => $user->department,
+                'employee_id' => $user->employee_id,
                 'role' => $role,
                 'avatar' => $user->avatar,
                 'created_at' => $user->created_at->toISOString(),

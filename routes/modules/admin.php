@@ -85,11 +85,15 @@ Route::middleware(['auth', 'role:admin,super_admin,finance_officer,business_dev,
         Route::get('/contracts/{contract}/view', [\App\Http\Controllers\Client\ContractController::class, 'view'])->name('contracts.view');
         Route::get('/modules', [\App\Http\Controllers\Admin\ModuleController::class, 'index'])->name('modules.index');
         Route::get('/modules/{module}', [\App\Http\Controllers\Admin\ModuleSummaryController::class, 'show'])->name('modules.summary');
-        Route::resource('users', \App\Http\Controllers\Admin\UserController::class);
+        Route::resource('users', \App\Http\Controllers\Admin\UserController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
 
         // Client Users Management (super_admin only)
         Route::middleware(['role:super_admin'])->prefix('client-users')->name('client-users.')->group(function () {
-            Route::get('/', [\App\Http\Controllers\Admin\ClientUserController::class, 'index'])->name('index');
+            Route::get('/', fn (\Illuminate\Http\Request $request) => redirect()->route(
+                'admin.users.index',
+                array_merge($request->query(), ['type' => 'clients']),
+            ))->name('index');
             Route::post('/', [\App\Http\Controllers\Admin\ClientUserController::class, 'store'])->name('store');
             Route::post('/{user}/toggle-status', [\App\Http\Controllers\Admin\ClientUserController::class, 'toggleStatus'])->name('toggle-status');
             Route::post('/{user}/send-reset-link', [\App\Http\Controllers\Admin\ClientUserController::class, 'sendResetLink'])->name('send-reset-link');

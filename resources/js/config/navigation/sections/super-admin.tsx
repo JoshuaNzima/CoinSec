@@ -45,12 +45,7 @@ export function getSuperAdminSections(ctx: LayoutContext): NavSection[] {
     {
       title: 'Management',
       items: [
-        { name: 'Users', href: safeRoute('superadmin.users'), icon: <IconMapper name="Users" size={20} /> },
-        {
-          name: 'Client Users',
-          href: safeRoute('admin.client-users.index'),
-          icon: <IconMapper name="UserCog" size={20} />,
-        },
+        { name: 'Users', href: safeRoute('admin.users.index'), icon: <IconMapper name="Users" size={20} /> },
         { name: 'Security', href: safeRoute('superadmin.security'), icon: <IconMapper name="Shield" size={20} /> },
         {
           name: 'Support Chats',

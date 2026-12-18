@@ -13,7 +13,6 @@ export default function AssetsManage() {
     <AuthenticatedLayout header="Assets">
       <Head title="Super Admin • Manage Assets" />
       <PageContainer>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           <SuperAdminPageHeader
             title="Manage Assets"
             description="Vehicles, equipment and handover operations."
@@ -52,7 +51,6 @@ export default function AssetsManage() {
               category="CUSTODY"
             />
           </div>
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

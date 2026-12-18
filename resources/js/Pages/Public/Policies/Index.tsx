@@ -82,7 +82,7 @@ export default function PublicPoliciesIndex() {
         />
         <section className="bg-white py-12 dark:bg-gray-950 sm:py-16">
           <div className="mx-auto max-w-7xl space-y-8 px-5 sm:px-8">
-            <div className="border-y border-gray-200 bg-gray-50 py-5 dark:border-gray-800 dark:bg-gray-900">
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-5 dark:border-gray-800 dark:bg-gray-900">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 <div className="col-span-2 sm:col-span-3">
                   <input
@@ -93,14 +93,14 @@ export default function PublicPoliciesIndex() {
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') apply();
                     }}
-                    className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
+                    className="w-full rounded-md border p-2 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   />
                 </div>
                 <select
                   aria-label="Filter by policy category"
                   value={flt.category_id}
                   onChange={(e) => setFlt((s) => ({ ...s, category_id: e.target.value }))}
-                  className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
+                  className="w-full rounded-md border p-2 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                 >
                   <option value="">All categories</option>
                   {(categories || []).map((c) => (
@@ -113,7 +113,7 @@ export default function PublicPoliciesIndex() {
                   aria-label="Policies per page"
                   value={flt.perPage}
                   onChange={(e) => setFlt((s) => ({ ...s, perPage: Number(e.target.value) }))}
-                  className="w-full border rounded-md p-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
+                  className="w-full rounded-md border p-2 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                 >
                   {[6, 12, 18, 24].map((n) => (
                     <option key={n} value={n}>
@@ -124,13 +124,13 @@ export default function PublicPoliciesIndex() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={apply}
-                    className="w-full bg-coin-700 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
+                    className="w-full rounded-md bg-coin-700 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
                   >
                     Apply
                   </button>
                   <button
                     onClick={reset}
-                    className="w-full border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800"
                   >
                     Reset
                   </button>
@@ -138,7 +138,7 @@ export default function PublicPoliciesIndex() {
               </div>
             </div>
 
-            <div className="grid gap-px border border-gray-200 bg-gray-200 dark:border-gray-800 dark:bg-gray-800 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-px overflow-hidden rounded-lg border border-gray-200 bg-gray-200 dark:border-gray-800 dark:bg-gray-800 md:grid-cols-2 lg:grid-cols-3">
               {(!policies || (policies.data || []).length === 0) && (
                 <div className="bg-white py-8 text-sm text-gray-600 dark:bg-gray-950 dark:text-gray-400">
                   No policies available.
@@ -191,7 +191,7 @@ export default function PublicPoliciesIndex() {
                         });
                       }
                     }}
-                    className="border border-gray-300 px-3 py-2 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800"
+                    className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800"
                   >
                     Prev
                   </button>
@@ -206,7 +206,7 @@ export default function PublicPoliciesIndex() {
                         });
                       }
                     }}
-                    className="border border-gray-300 px-3 py-2 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800"
+                    className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800"
                   >
                     Next
                   </button>

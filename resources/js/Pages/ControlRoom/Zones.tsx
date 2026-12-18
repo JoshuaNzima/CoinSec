@@ -12,7 +12,7 @@ import QuickAssignDialog from './Zones/components/QuickAssignDialog';
 import { zoneRoutes } from './Zones/zoneRoutes';
 import type { ZoneCommanderOption, ZoneGuardOption, ZoneRow, ZoneSiteOption, ZoneStatus } from './types';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import { PageHero } from '@/Components/ui/page-hero';
 import { showConfirm } from '@/Components/ui/dialog-service';
 
 
@@ -112,31 +112,18 @@ const Zones = ({ zones = [], commanders = [], sites = [], guards = [] }: ZonesPa
     <AuthenticatedLayout header="Zone Management">
       <Head title="Zone Management" />
       <PageContainer>
-        <PageHeader title={'Zone Management'} />
-
-        <div className="space-y-6">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-700 via-red-600 to-rose-600 text-white shadow-2xl">
-            <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20" />
-            <div className="relative p-6 sm:p-8">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-                <div className="flex items-center gap-4">
-                  <div className="p-4 bg-white/10 rounded-xl backdrop-blur-sm">
-                    <IconMapper name="Map" size={32} />
-                  </div>
-                  <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold">Zone Management</h1>
-                    <p className="text-red-100 mt-1">Manage zones, assignments, and coverage</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm">
-                    <p className="text-xs text-red-200">Total Zones</p>
-                    <p className="text-lg font-semibold">{zones.length}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+        <PageHero
+          eyebrow="CONTROL ROOM"
+          title="Zone Management"
+          description="Manage zones, assignments, and coverage."
+          icon={<IconMapper name="Map" size={22} />}
+          actions={
+            <Button type="button" onClick={openCreate}>
+              <IconMapper name="Plus" size={16} className="mr-2" />
+              Add Zone
+            </Button>
+          }
+        />
 
           <ZoneStatsGrid zones={zones} />
 
@@ -184,14 +171,7 @@ const Zones = ({ zones = [], commanders = [], sites = [], guards = [] }: ZonesPa
             </Card>
           )}
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <ActionTile
-              icon={<IconMapper name="Plus" size={18} />}
-              title="Add Zone"
-              description="Create new zone"
-              color="bg-red-600"
-              onClick={openCreate}
-            />
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             <ActionTile
               icon={<IconMapper name="UserPlus" size={18} />}
               title="Assign Guards"
@@ -216,7 +196,7 @@ const Zones = ({ zones = [], commanders = [], sites = [], guards = [] }: ZonesPa
           </div>
 
           <Card className="dark:bg-gray-800 dark:border-gray-700">
-            <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 placeholder="Search zones by name or code"
                 value={search}
@@ -233,14 +213,6 @@ const Zones = ({ zones = [], commanders = [], sites = [], guards = [] }: ZonesPa
                 <option value="understaffed">Understaffed</option>
                 <option value="inactive">Inactive</option>
               </select>
-              <div className="flex items-center justify-end">
-                <Button
-                  onClick={openCreate}
-                  className="dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 w-full sm:w-auto"
-                >
-                  Add New Zone
-                </Button>
-              </div>
             </CardContent>
           </Card>
 
@@ -295,7 +267,6 @@ const Zones = ({ zones = [], commanders = [], sites = [], guards = [] }: ZonesPa
             sites={sites}
             onClose={() => setQuickAssignZone(null)}
           />
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

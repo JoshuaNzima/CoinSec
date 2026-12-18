@@ -42,12 +42,16 @@ class EquipmentController extends Controller
             ->paginate(15)
             ->withQueryString();
         $openHandovers = $this->handoverService->openForAssetType('equipment');
-        $categoryStats = DB::table('equipment')
+        $equipmentCategories = DB::table('equipment')
             ->selectRaw("NULLIF(category, '') as category")
+            ->addSelect('status', 'assigned_to');
+        $categoryStats = DB::query()
+            ->fromSub($equipmentCategories, 'equipment_categories')
+            ->select('category')
             ->selectRaw('COUNT(*) as total')
             ->selectRaw("SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active")
             ->selectRaw('SUM(CASE WHEN assigned_to IS NOT NULL THEN 1 ELSE 0 END) as assigned')
-            ->groupByRaw("NULLIF(category, '')")
+            ->groupBy('category')
             ->orderBy('category')
             ->get()
             ->map(fn ($row) => [

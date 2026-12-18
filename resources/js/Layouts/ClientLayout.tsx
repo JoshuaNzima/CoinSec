@@ -112,12 +112,22 @@ export default function ClientLayout({ title, user: propUser, children }: Client
   const user = propUser || page.props.auth.user;
   const appName = page.props.appName ?? 'CoinSec';
 
+  const [isDesktopViewport, setIsDesktopViewport] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   const roles = extractRoles(user);
   useRealtimeNotifications({ userId: user?.id, userRoles: roles });
+
+  useEffect(() => {
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
+    const updateViewport = () => setIsDesktopViewport(desktopQuery.matches);
+    updateViewport();
+    desktopQuery.addEventListener('change', updateViewport);
+
+    return () => desktopQuery.removeEventListener('change', updateViewport);
+  }, []);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -181,7 +191,7 @@ export default function ClientLayout({ title, user: propUser, children }: Client
     item.routeName ? isActive(safeRoute(item.routeName)) : item.href ? isActive(item.href) : false,
   );
   return (
-    <div className="min-h-screen overflow-x-hidden bg-gray-100 sm:bg-gray-50 dark:bg-gray-950">
+    <div className="client-workspace min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-50 via-white to-rose-50/40 dark:from-gray-950 dark:via-gray-950 dark:to-red-950/20">
       <Head title={title} />
 
       {/* ── Desktop workspace sidebar ──────────────────────────────────── */}
@@ -190,7 +200,7 @@ export default function ClientLayout({ title, user: propUser, children }: Client
           href={safeRoute('client.dashboard')}
           className="flex h-[76px] shrink-0 items-center gap-3 border-b border-gray-100 px-6 dark:border-gray-800"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-950 text-amber-300 shadow-sm">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-red-700 via-red-900 to-red-950 text-amber-200 shadow-lg shadow-red-950/20 ring-1 ring-red-950/10">
             <IconMapper name="Building2" size={20} />
           </span>
           <span className="min-w-0">
@@ -217,10 +227,10 @@ export default function ClientLayout({ title, user: propUser, children }: Client
                     key={item.routeName}
                     href={href}
                     aria-current={active ? 'page' : undefined}
-                    className={`group flex min-h-11 items-center gap-3 rounded-lg px-3 text-[13px] font-semibold transition-colors ${
+                    className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-semibold transition-all ${
                       active
-                        ? 'bg-red-50 text-red-950 ring-1 ring-inset ring-red-100 dark:bg-red-950/40 dark:text-red-100 dark:ring-red-900/60'
-                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-gray-900 dark:hover:text-white'
+                        ? 'bg-gradient-to-r from-rose-50 to-white text-red-950 shadow-sm ring-1 ring-inset ring-rose-100 dark:from-red-950/50 dark:to-gray-900 dark:text-red-100 dark:ring-red-900/60'
+                        : 'text-gray-600 hover:bg-rose-50/70 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-gray-900 dark:hover:text-white'
                     }`}
                   >
                     <IconMapper
@@ -258,10 +268,10 @@ export default function ClientLayout({ title, user: propUser, children }: Client
                     key={item.name}
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
-                    className={`group flex min-h-11 items-center gap-3 rounded-lg px-3 text-[13px] font-semibold transition-colors ${
+                    className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-semibold transition-all ${
                       active
-                        ? 'bg-red-50 text-red-950 ring-1 ring-inset ring-red-100 dark:bg-red-950/40 dark:text-red-100 dark:ring-red-900/60'
-                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-gray-900 dark:hover:text-white'
+                        ? 'bg-gradient-to-r from-rose-50 to-white text-red-950 shadow-sm ring-1 ring-inset ring-rose-100 dark:from-red-950/50 dark:to-gray-900 dark:text-red-100 dark:ring-red-900/60'
+                        : 'text-gray-600 hover:bg-rose-50/70 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-gray-900 dark:hover:text-white'
                     }`}
                   >
                     <IconMapper
@@ -315,7 +325,7 @@ export default function ClientLayout({ title, user: propUser, children }: Client
             Welcome, {user?.name?.split(/\s+/)[0]}
           </span>
           <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-            <NotificationBell />
+            {isDesktopViewport && <NotificationBell />}
           </div>
           <button
             type="button"
@@ -336,7 +346,7 @@ export default function ClientLayout({ title, user: propUser, children }: Client
       </header>
 
       {/* ── Mobile/tablet top bar ──────────────────────────────────────── */}
-      <header className="sticky top-0 z-30 bg-red-900 text-white shadow-lg shadow-red-950/20 dark:bg-gray-950 dark:shadow-black/40 lg:hidden">
+      <header className="sticky top-0 z-30 bg-gradient-to-r from-red-950 via-red-900 to-rose-900 pt-[env(safe-area-inset-top)] text-white shadow-lg shadow-red-950/25 dark:from-gray-950 dark:via-gray-950 dark:to-red-950 dark:shadow-black/40 lg:hidden">
         <div className="mx-auto max-w-7xl px-2 sm:px-4 md:px-8">
           <div className="flex h-[72px] items-center justify-between gap-2 px-2 sm:h-16 sm:px-0 sm:gap-4">
             {/* Mobile brand follows the compact Coin portal header; desktop keeps the full brand lockup. */}
@@ -370,7 +380,7 @@ export default function ClientLayout({ title, user: propUser, children }: Client
 
             {/* Right actions */}
             <div className="flex items-center justify-end gap-1 sm:gap-2">
-              {!mobileNavOpen && <NotificationBell className="hidden sm:block" />}
+              {!isDesktopViewport && <NotificationBell />}
               <button
                 type="button"
                 onClick={toggle}
@@ -468,8 +478,8 @@ export default function ClientLayout({ title, user: propUser, children }: Client
             aria-modal="true"
             aria-label="More navigation"
           >
-            <div className="flex h-[72px] shrink-0 items-center gap-3 bg-red-900 px-4 text-white dark:bg-gray-950">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-400 font-display text-lg font-bold text-red-950">
+            <div className="flex h-[72px] shrink-0 items-center gap-3 border-b border-white/10 bg-gradient-to-r from-red-950 via-red-900 to-rose-900 px-4 text-white dark:from-gray-950 dark:via-gray-950 dark:to-red-950">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400 font-display text-lg font-bold text-red-950 shadow-sm">
                 C
               </span>
               <h1 className="min-w-0 flex-1 truncate font-display text-xl font-bold">More</h1>
@@ -483,15 +493,15 @@ export default function ClientLayout({ title, user: propUser, children }: Client
               </button>
             </div>
             <nav
-              className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-3 overflow-y-auto p-4"
+              className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 overflow-y-auto p-4"
               aria-label="More navigation"
             >
               {MORE_GROUPS.map((group) => (
                 <section key={group.title} className="space-y-2">
-                  <h2 className="px-1 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                  <h2 className="px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
                     {group.title}
                   </h2>
-                  <div className="overflow-hidden rounded-[14px] bg-white dark:bg-gray-800">
+                  <div className="overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
                     {group.items.map((item) => {
                       const href = item.href ?? safeRoute(item.routeName!);
                       return (
@@ -499,7 +509,11 @@ export default function ClientLayout({ title, user: propUser, children }: Client
                           key={item.name}
                           href={href}
                           onClick={() => setMobileNavOpen(false)}
-                          className="flex min-h-14 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 text-sm font-semibold text-red-950 last:border-b-0 dark:border-gray-700 dark:text-white"
+                          className={`flex min-h-14 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 text-sm font-semibold transition-colors last:border-b-0 dark:border-gray-800 ${
+                            isActive(href)
+                              ? 'bg-rose-50 text-red-950 dark:bg-red-950/30 dark:text-red-100'
+                              : 'text-gray-800 hover:bg-gray-50 dark:text-gray-100 dark:hover:bg-gray-800'
+                          }`}
                         >
                           <span className="flex min-w-0 items-center gap-3">
                             <IconMapper name={item.icon} size={19} />
@@ -513,18 +527,14 @@ export default function ClientLayout({ title, user: propUser, children }: Client
                 </section>
               ))}
               <section className="space-y-2">
-                <h2 className="px-1 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                <h2 className="px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
                   Preferences
                 </h2>
-                <div className="overflow-hidden rounded-[14px] bg-white dark:bg-gray-800">
-                  <div className="flex min-h-14 items-center justify-between border-b border-gray-100 px-4 text-sm font-semibold text-red-950 dark:border-gray-700 dark:text-white">
-                    Notifications
-                    <NotificationBell />
-                  </div>
+                <div className="overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
                   <button
                     type="button"
                     onClick={toggle}
-                    className="flex min-h-14 w-full items-center gap-3 border-b border-gray-100 px-4 text-left text-sm font-semibold text-red-950 dark:border-gray-700 dark:text-white"
+                    className="flex min-h-14 w-full items-center gap-3 border-b border-gray-100 px-4 text-left text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-50 dark:border-gray-800 dark:text-white dark:hover:bg-gray-800"
                   >
                     <IconMapper name={theme === 'dark' ? 'Sun' : 'Moon'} size={18} />
                     {theme === 'dark' ? 'Light theme' : 'Dark theme'}
@@ -533,7 +543,7 @@ export default function ClientLayout({ title, user: propUser, children }: Client
                     href={safeRoute('logout')}
                     method="post"
                     as="button"
-                    className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-red-700 dark:text-red-300"
+                    className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-red-700 transition-colors hover:bg-rose-50 dark:text-red-300 dark:hover:bg-red-950/30"
                   >
                     <IconMapper name="LogOut" size={18} />
                     Log out
@@ -548,10 +558,10 @@ export default function ClientLayout({ title, user: propUser, children }: Client
       </main>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] text-gray-500 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-md dark:border-gray-800 dark:bg-gray-950/95 lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-200/80 bg-white/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-gray-500 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-xl dark:border-gray-800 dark:bg-gray-950/95 lg:hidden"
         aria-label="Client portal main navigation"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-5 px-1 pt-1.5 pb-2">
+        <div className="mx-auto grid max-w-lg grid-cols-5 gap-1 px-2 pt-1.5">
           {MOBILE_NAV_ITEMS.map((item) => {
             const href = item.href ?? safeRoute(item.routeName!);
             const active = item.routeName ? isActive(safeRoute(item.routeName)) : false;
@@ -560,8 +570,10 @@ export default function ClientLayout({ title, user: propUser, children }: Client
                 key={item.name}
                 href={href}
                 onClick={() => setMobileNavOpen(false)}
-                className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg text-[10px] font-semibold ${
-                  active ? 'text-red-900 dark:text-red-300' : 'text-gray-500 dark:text-gray-400'
+                className={`relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold transition-colors ${
+                  active
+                    ? 'bg-rose-50 text-red-900 dark:bg-red-950/50 dark:text-red-300'
+                    : 'text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900'
                 }`}
                 aria-current={active ? 'page' : undefined}
               >
@@ -574,8 +586,10 @@ export default function ClientLayout({ title, user: propUser, children }: Client
             type="button"
             onClick={() => setMobileNavOpen((open) => !open)}
             aria-expanded={mobileNavOpen}
-            className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg text-[10px] font-semibold ${
-              mobileNavOpen || moreIsActive ? 'text-red-900 dark:text-red-300' : 'text-gray-500 dark:text-gray-400'
+            className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold transition-colors ${
+              mobileNavOpen || moreIsActive
+                ? 'bg-rose-50 text-red-900 dark:bg-red-950/50 dark:text-red-300'
+                : 'text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-900'
             }`}
           >
             <IconMapper name={mobileNavOpen ? 'X' : 'Grid2X2'} size={20} />

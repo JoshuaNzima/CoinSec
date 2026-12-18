@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Button } from '@/Components/ui/button';
+import { PageContainer } from '@/Components/ui/page-container';
 import PageHeader from '@/Components/ui/page-header';
 import IconMapper from '@/Components/IconMapper';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog';
@@ -150,7 +151,7 @@ export default function Planner() {
     <AuthenticatedLayout header="Roster Planner">
       <Head title="Roster Planner" />
 
-      <div className="space-y-4">
+      <PageContainer>
         <PageHeader
           title="Roster Planner"
           description="Put each guard on a post (site, shift and weekly off day), group guards under relievers, and set what each site needs. The roster builds itself from this."
@@ -447,8 +448,6 @@ export default function Planner() {
             </table>
           </section>
         )}
-      </div>
-
       <GuardScheduleDialog open={scheduleOpen} onClose={() => setScheduleOpen(false)} guard={scheduleGuard} sites={sites} templates={shiftTemplates} />
       <ReliefGroupDialog open={groupOpen} onClose={() => setGroupOpen(false)} group={editingGroup} prefill={prefill}
         guards={guards} relievers={relievers} groups={groups} templates={shiftTemplates} maxPerReliever={maxPerReliever} />
@@ -472,6 +471,7 @@ export default function Planner() {
         processing={busy}
         onConfirm={confirmGroupDelete}
       />
+      </PageContainer>
     </AuthenticatedLayout>
   );
 }

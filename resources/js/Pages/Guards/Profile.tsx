@@ -3,18 +3,16 @@ import { Head, usePage } from '@inertiajs/react';
 import ProfilePage from '@/Components/Profile/ProfilePage';
 import BaseShell from '@/Layouts/BaseShell';
 import { PageProps } from '@/types';
-import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
-
 
 interface UserData {
   id: number;
   name: string;
   email: string;
-  phone?: string;
-  avatar_url?: string;
+  phone?: string | null;
+  avatar_url?: string | null;
   role: string;
-  employee_id: string;
+  employee_id?: string | null;
+  department?: string | null;
   created_at: string;
 }
 
@@ -77,8 +75,6 @@ export default function GuardProfile() {
   return (
     <>
       <Head title="Profile - Guard" />
-      <PageContainer>
-        <PageHeader title={"Profile"} />
       <ProfilePage
         user={{
           ...user,
@@ -95,11 +91,8 @@ export default function GuardProfile() {
           { key: 'attendance', label: 'Attendance updates', defaultChecked: true },
         ]}
         tabs={['overview', 'assignments', 'attendance', 'settings']}
-        pageTitle="Profile - Guard"
         renderLayout={(children) => <BaseShell>{children}</BaseShell>}
       />
-    
-      </PageContainer>
     </>
   );
 }

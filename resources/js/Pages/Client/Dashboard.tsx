@@ -14,7 +14,7 @@ import type { ClientContractSummary, ContractModalMode } from './Partials/contra
 import { ContractStatusPill } from './Partials/ContractStatusPill';
 import { safeRoute } from '@/utils/route';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import ClientPageHeader from '@/Pages/Client/Partials/ClientPageHeader';
 
 // ── Types ────────────────────────────────────────────────────────────
 interface ClientDashboardProps {
@@ -272,7 +272,7 @@ export default function ClientDashboard({
       <ClientLayout title="Dashboard" user={auth?.user}>
         <Head title="Dashboard" />
         <PageContainer>
-          <PageHeader title={'Dashboard'} />
+          <ClientPageHeader title="Dashboard" subtitle="Your client account is being connected" icon="Building2" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <Card className="p-8 text-center">
@@ -298,15 +298,19 @@ export default function ClientDashboard({
     <ClientLayout title="Dashboard" user={auth?.user}>
       <Head title="Client Dashboard" />
       <PageContainer>
-        <div className="max-w-7xl mx-auto px-4 py-4 space-y-3.5 sm:px-6 sm:py-6 sm:space-y-6 lg:px-8">
+        <ClientPageHeader
+          title="Dashboard"
+          subtitle={`${client.name} · Your security services and account at a glance`}
+          icon="Building2"
+        />
+        <div className="client-page-content max-w-7xl mx-auto px-4 py-4 space-y-3.5 sm:px-6 sm:py-6 sm:space-y-6 lg:px-8">
           {/* 5.1 — First-login Immersive Walkthrough */}
           {showOnboarding && (
             <ClientTour clientName={client.name} welcomeMessage={welcomeMessage} onDismiss={handleTourDismiss} />
           )}
 
           {/* 5.2 — Contract modal. Opens itself when a decision is owed (after
-            the tour, or on a remind-later login), and on demand from the
-            ribbon in read-only mode. */}
+            the tour, or on a remind-later login), and from the dashboard actions. */}
           {contractModalMode && clientContract && (
             <ContractReviewModal
               contract={clientContract}
@@ -317,16 +321,28 @@ export default function ClientDashboard({
           )}
 
           <div className="space-y-3.5 lg:hidden">
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'},{' '}
-              {auth.user.name.split(/\s+/)[0]}
-            </p>
+            <Card className="flex items-center justify-between gap-3 rounded-2xl border-gray-200/80 p-4 dark:border-gray-800">
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-red-800 dark:text-red-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-red-700 dark:bg-red-300" />
+                  Client overview
+                </p>
+                <p className="mt-1 text-lg font-bold leading-snug tracking-tight text-gray-950 dark:text-white">
+                  Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'},{' '}
+                  {auth.user.name.split(/\s+/)[0]}
+                </p>
+                <p className="mt-1 truncate text-sm text-gray-600 dark:text-gray-300">{client.name}</p>
+              </div>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-900 ring-1 ring-inset ring-red-100 dark:bg-red-950/50 dark:text-red-200 dark:ring-red-900/50">
+                <IconMapper name="Building2" size={22} />
+              </span>
+            </Card>
 
             {clientContract && contractNeedsReview(clientContract) && (
               <button
                 type="button"
                 onClick={() => setContractModalMode('review')}
-                className="flex min-h-[72px] w-full items-center justify-between gap-3 rounded-[14px] border border-amber-300 bg-amber-50 p-3.5 text-left dark:border-amber-700 dark:bg-amber-950/30"
+                className="flex min-h-[72px] w-full items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-white p-3.5 text-left shadow-sm transition hover:shadow-md dark:border-amber-700 dark:from-amber-950/40 dark:to-gray-900"
               >
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="text-[15px] font-bold text-red-950 dark:text-white">
@@ -340,9 +356,9 @@ export default function ClientDashboard({
 
             <Link
               href={safeRoute('client.guards')}
-              className="flex items-center gap-3.5 rounded-2xl bg-white p-4 text-left dark:bg-gray-800"
+              className="group flex items-center gap-3.5 rounded-2xl border border-gray-200/80 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-md dark:border-gray-800 dark:bg-gray-800 dark:hover:border-red-900"
             >
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-900 dark:bg-red-950/50 dark:text-red-200">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-50 to-amber-50 text-red-900 ring-1 ring-rose-100 dark:from-red-950/50 dark:to-gray-900 dark:text-red-200 dark:ring-red-900/50">
                 <IconMapper name="ShieldCheck" size={23} />
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -352,13 +368,17 @@ export default function ClientDashboard({
                   Protecting {stats.activeSites} active sites
                 </span>
               </span>
-              <IconMapper name="ChevronRight" size={18} className="text-gray-500" />
+              <IconMapper
+                name="ChevronRight"
+                size={18}
+                className="text-gray-400 transition group-hover:translate-x-0.5 group-hover:text-red-700 dark:group-hover:text-red-300"
+              />
             </Link>
 
             {recentIncidents[0] && (
               <Link
                 href={safeRoute('client.reports')}
-                className="flex flex-col gap-1 rounded-2xl bg-white p-4 dark:bg-gray-800"
+                className="flex flex-col gap-1 rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm transition hover:border-rose-200 hover:shadow-md dark:border-gray-800 dark:bg-gray-800 dark:hover:border-red-900"
               >
                 <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">LATEST SECURITY REPORT</span>
                 <span className="text-[15px] font-bold text-red-950 dark:text-white">{recentIncidents[0].title}</span>
@@ -371,7 +391,7 @@ export default function ClientDashboard({
             <div className={`grid gap-3 ${loyaltyEnabled && loyaltySummary ? 'grid-cols-2' : 'grid-cols-1'}`}>
               <Link
                 href={safeRoute('client.invoices')}
-                className="flex min-h-[100px] flex-col justify-center gap-1 rounded-2xl bg-white p-3.5 dark:bg-gray-800"
+                className="flex min-h-[100px] flex-col justify-center gap-1 rounded-2xl border border-gray-200/80 bg-white p-3.5 shadow-sm transition hover:border-rose-200 hover:shadow-md dark:border-gray-800 dark:bg-gray-800 dark:hover:border-red-900"
               >
                 <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">NEXT INVOICE</span>
                 <span className="text-[17px] font-bold text-red-950 dark:text-white">
@@ -391,7 +411,7 @@ export default function ClientDashboard({
                 <button
                   type="button"
                   onClick={() => setShowLoyaltyRedeem(true)}
-                  className="flex min-h-[100px] flex-col justify-center gap-1 rounded-2xl bg-red-950 p-3.5 dark:bg-gray-950"
+                  className="flex min-h-[100px] flex-col justify-center gap-1 rounded-2xl bg-gradient-to-br from-red-800 via-red-950 to-rose-950 p-3.5 text-left shadow-md shadow-red-950/20 transition hover:shadow-lg dark:from-red-950 dark:via-gray-950 dark:to-gray-900"
                 >
                   <span className="text-xs font-semibold text-amber-300">COIN POINTS</span>
                   <span className="text-[17px] font-bold text-white">
@@ -412,16 +432,21 @@ export default function ClientDashboard({
                 <Link
                   key={item.label}
                   href={item.href}
-                  className="flex min-h-14 items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-red-950 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  className="flex min-h-14 items-center gap-2.5 rounded-xl border border-gray-200/80 bg-white px-3 text-sm font-semibold text-red-950 shadow-sm transition hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-md dark:border-gray-800 dark:bg-gray-800 dark:text-white dark:hover:border-red-900"
                 >
-                  <IconMapper name={item.icon} size={18} />
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-red-800 dark:bg-red-950/50 dark:text-red-200">
+                    <IconMapper name={item.icon} size={16} />
+                  </span>
                   {item.label}
                 </Link>
               ))}
             </div>
 
             {importantContacts.length > 0 && (
-              <section id="contacts" className="scroll-mt-24 rounded-2xl bg-white p-4 dark:bg-gray-800">
+              <section
+                id="contacts"
+                className="scroll-mt-24 rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-800"
+              >
                 <div className="mb-3">
                   <h2 className="font-semibold text-red-950 dark:text-white">Important contacts</h2>
                   <p className="mt-1 text-[13px] text-gray-600 dark:text-gray-300">Tap a number to call our team.</p>
@@ -473,7 +498,7 @@ export default function ClientDashboard({
             {emergencyContact?.phone && (
               <a
                 href={`tel:${emergencyContact.phone.replace(/[^\d+]/g, '')}`}
-                className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-red-700 text-base font-bold text-white"
+                className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-800 to-red-700 text-base font-bold text-white shadow-sm shadow-red-950/15 transition hover:from-red-900 hover:to-red-800"
               >
                 <IconMapper name="Phone" size={18} />
                 Emergency: call control room
@@ -482,97 +507,74 @@ export default function ClientDashboard({
           </div>
 
           <div className="hidden lg:block">
-            {/* Client overview banner */}
-            <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-red-950 via-red-900 to-rose-900 text-white shadow-sm">
-              <div className="px-5 sm:px-7">
-                <div className="py-6 sm:py-8">
-                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-                    <div className="flex items-center gap-4">
-                      <div className="p-4 bg-white/10 rounded-xl backdrop-blur-sm">
-                        <IconMapper name="Building2" size={32} />
-                      </div>
-                      <div>
-                        <h1 className="text-2xl sm:text-3xl font-bold">{client.name}</h1>
-                        <p className="text-red-100 mt-1">Welcome to your security management dashboard</p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-4">
-                      <div className="px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm">
-                        <p className="text-xs text-red-200">System Time</p>
-                        <p className="text-lg font-mono font-semibold">
-                          <SystemClock />
-                        </p>
-                      </div>
-                      {contractStatus && (
-                        <div
-                          className={`px-4 py-2 rounded-lg backdrop-blur-sm ${
-                            contractStatus.status === 'expired'
-                              ? 'bg-red-500/30'
-                              : contractStatus.status === 'expiring'
-                                ? 'bg-amber-500/30'
-                                : 'bg-green-500/30'
-                          }`}
-                        >
-                          <p className="text-xs text-white/80">Contract Status</p>
-                          <p className="text-sm font-semibold">{contractStatus.message}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Contract strip — kept to a line or two inside the ribbon so
-                  the contract is always one click away without a full card. */}
-                  {clientContract && (
-                    <div className="mt-5 pt-4 border-t border-white/20 flex flex-wrap items-center gap-x-4 gap-y-3">
-                      <div className="flex items-center gap-2">
-                        <IconMapper name="FileCheck" size={16} className="text-red-200" />
-                        <span className="text-xs font-semibold uppercase tracking-wider text-red-200">Contract</span>
-                        <ContractStatusPill status={clientContract.status} />
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {contractNeedsReview(clientContract) && (
-                          <button
-                            type="button"
-                            onClick={() => setContractModalMode('review')}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-red-900 hover:bg-red-50 transition-colors"
-                          >
-                            <IconMapper name="Pen" size={14} />
-                            Review & Sign
-                          </button>
-                        )}
-
-                        {clientContract.has_signed_pdf && (
-                          <a
-                            href={safeRoute('client.contracts.download', clientContract.id)}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25 transition-colors"
-                          >
-                            <IconMapper name="Download" size={14} />
-                            Download signed copy
-                          </a>
-                        )}
-
-                        {clientContract.status === 'signed' && clientContract.days_remaining !== null && (
-                          <span className="text-xs font-medium text-red-100">
-                            {clientContract.days_remaining} days remaining
-                          </span>
-                        )}
-
-                        {/* Read it here, in the same in-app reader the "My
-                        Contract" page uses, instead of navigating away. */}
-                        <button
-                          type="button"
-                          onClick={() => setContractModalMode('view')}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25 transition-colors"
-                        >
-                          <IconMapper name="Eye" size={14} />
-                          View contract
-                        </button>
-                      </div>
-                    </div>
-                  )}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-100/80 bg-white/85 p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900/80">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-red-800 dark:bg-red-950/50 dark:text-red-200">
+                  <IconMapper name="Clock3" size={19} />
+                </span>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">
+                    System time
+                  </p>
+                  <p className="font-mono text-sm font-semibold text-gray-900 dark:text-gray-100">
+                    <SystemClock />
+                  </p>
                 </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {contractStatus && (
+                  <div
+                    className={`max-w-full rounded-xl px-3 py-2 ${
+                      contractStatus.status === 'expired'
+                        ? 'bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200'
+                        : contractStatus.status === 'expiring'
+                          ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
+                          : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-wide opacity-75">Contract status</p>
+                    <p className="text-xs font-semibold">{contractStatus.message}</p>
+                  </div>
+                )}
+
+                {clientContract && (
+                  <>
+                    <ContractStatusPill status={clientContract.status} />
+                    {contractNeedsReview(clientContract) && (
+                      <button
+                        type="button"
+                        onClick={() => setContractModalMode('review')}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-red-800 px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-red-900"
+                      >
+                        <IconMapper name="Pen" size={14} />
+                        Review & Sign
+                      </button>
+                    )}
+                    {clientContract.has_signed_pdf && (
+                      <a
+                        href={safeRoute('client.contracts.download', clientContract.id)}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 text-xs font-semibold text-gray-700 transition hover:border-rose-200 hover:bg-rose-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-red-900 dark:hover:bg-red-950/30"
+                      >
+                        <IconMapper name="Download" size={14} />
+                        Download signed copy
+                      </a>
+                    )}
+                    {clientContract.status === 'signed' && clientContract.days_remaining !== null && (
+                      <span className="px-1 text-xs font-medium text-gray-600 dark:text-gray-300">
+                        {clientContract.days_remaining} days remaining
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setContractModalMode('view')}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 text-xs font-semibold text-gray-700 transition hover:border-rose-200 hover:bg-rose-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-red-900 dark:hover:bg-red-950/30"
+                    >
+                      <IconMapper name="Eye" size={14} />
+                      View contract
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 

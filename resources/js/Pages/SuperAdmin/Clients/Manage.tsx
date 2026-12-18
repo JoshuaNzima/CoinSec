@@ -178,12 +178,6 @@ export default function Manage({ clients, filters, services = [], zones = [] }: 
     <AuthenticatedLayout header="Clients">
       <Head title="Super Admin • Manage Clients" />
       <PageContainer>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          {bulkMessage && (
-            <div className="rounded-md border border-green-500/40 bg-green-900/40 px-4 py-2 text-sm text-green-100">
-              {bulkMessage}
-            </div>
-          )}
           <SuperAdminPageHeader
             title="Client & Site Management"
             description="Maintain client profiles, manage sites and run bulk operations."
@@ -209,6 +203,11 @@ export default function Manage({ clients, filters, services = [], zones = [] }: 
               </>
             }
           />
+          {bulkMessage && (
+            <div className="rounded-md border border-green-500/40 bg-green-900/40 px-4 py-2 text-sm text-green-100">
+              {bulkMessage}
+            </div>
+          )}
 
           <Card className="p-4 dark:bg-gray-800 dark:border-gray-700">
             <div className="flex gap-3 flex-wrap items-center">
@@ -494,7 +493,6 @@ export default function Manage({ clients, filters, services = [], zones = [] }: 
               </DialogBody>
             </DialogContent>
           </Dialog>
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

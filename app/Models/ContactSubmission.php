@@ -11,10 +11,10 @@ class ContactSubmission extends Model
         'email',
         'phone',
         'company',
+        'location',
         'subject',
         'message',
         'service_interest',
-        'budget',
         'timeline',
         'status',
         'ip_address',
@@ -37,19 +37,6 @@ class ContactSubmission extends Model
             'integrated_systems' => 'Integrated Security Systems',
             'general' => 'General Inquiry',
             default => 'Unknown',
-        };
-    }
-
-    public function getBudgetLabelAttribute(): string
-    {
-        return match($this->budget) {
-            'under_5k' => 'Under $5,000/month',
-            '5k_10k' => '$5,000 - $10,000/month',
-            '10k_25k' => '$10,000 - $25,000/month',
-            '25k_50k' => '$25,000 - $50,000/month',
-            'over_50k' => 'Over $50,000/month',
-            'discuss' => 'Let\\'s discuss budget',
-            default => 'Not specified',
         };
     }
 

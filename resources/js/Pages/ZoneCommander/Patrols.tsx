@@ -51,17 +51,10 @@ export default function Patrols({ patrols = [] }: PatrolsProps) {
     <AuthenticatedLayout header="Patrols">
       <Head title="Patrol Management" />
       <PageContainer>
-        <PageHeader title={'Patrols'} />
-
-        <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">Patrol Management</h1>
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                Track checkpoint scans and patrol activities in your zone.
-              </p>
-            </div>
+        <PageHeader
+          title="Patrol Management"
+          description="Track checkpoint scans and patrol activities in your zone."
+          actions={
             <div className="flex flex-col sm:flex-row gap-2">
               <Button onClick={() => setScannerOpen(true)} className="w-full sm:w-auto gap-2">
                 <IconMapper name="QrCode" size={16} /> Scan Checkpoint
@@ -72,7 +65,8 @@ export default function Patrols({ patrols = [] }: PatrolsProps) {
                 </Link>
               </Button>
             </div>
-          </div>
+          }
+        />
 
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
@@ -187,8 +181,6 @@ export default function Patrols({ patrols = [] }: PatrolsProps) {
               </div>
             )}
           </Card>
-        </div>
-
         {/* Scanner Modal */}
         <ScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} />
       </PageContainer>

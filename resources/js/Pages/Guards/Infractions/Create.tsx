@@ -1,9 +1,11 @@
 import React from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Card, CardContent } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
+import { PageContainer } from '@/Components/ui/page-container';
+import { PageHeader } from '@/Components/ui/page-header';
 import { Label } from '@/Components/ui/label';
 import Select from '@/Components/Select';
 import { Textarea } from '@/Components/ui/textarea';
@@ -37,11 +39,12 @@ export default function Create({ guards }: CreateProps) {
     <AuthenticatedLayout header="Record Infraction">
       <Head title="Record Infraction" />
 
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <PageContainer className="mx-auto max-w-3xl">
+        <PageHeader
+          title="Record New Infraction"
+          description="Document an incident involving a guard."
+        />
         <Card>
-          <CardHeader>
-            <CardTitle>Record New Infraction</CardTitle>
-          </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
@@ -119,7 +122,7 @@ export default function Create({ guards }: CreateProps) {
             </form>
           </CardContent>
         </Card>
-      </div>
+      </PageContainer>
     </AuthenticatedLayout>
   );
 }

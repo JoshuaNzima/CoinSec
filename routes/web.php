@@ -18,27 +18,32 @@ Route::get('/robots.txt', function () {
 
 Route::get('/sitemap.xml', function () {
     $urls = [
-        '/' => 'weekly',
-        '/about' => 'monthly',
-        '/services' => 'weekly',
-        '/services/security-guards' => 'monthly',
-        '/services/cctv-surveillance' => 'monthly',
-        '/services/mobile-patrol' => 'monthly',
-        '/services/event-security' => 'monthly',
-        '/services/risk-consulting' => 'monthly',
-        '/services/integrated-systems' => 'monthly',
-        '/careers' => 'weekly',
-        '/privacy' => 'yearly',
-        '/terms' => 'yearly',
-        '/policies' => 'monthly',
-        '/help' => 'weekly',
+        '/' => ['weekly', ['resources/js/Pages/Public/Home.tsx', 'resources/js/Layouts/PublicLayout.tsx']],
+        '/about' => ['monthly', ['resources/js/Pages/Public/About.tsx']],
+        '/services' => ['weekly', ['resources/js/Pages/Public/Services/Index.tsx']],
+        '/services/security-guards' => ['monthly', ['resources/js/Pages/Public/Services/Service.tsx']],
+        '/services/cctv-surveillance' => ['monthly', ['resources/js/Pages/Public/Services/Service.tsx']],
+        '/services/mobile-patrol' => ['monthly', ['resources/js/Pages/Public/Services/Service.tsx']],
+        '/services/event-security' => ['monthly', ['resources/js/Pages/Public/Services/Service.tsx']],
+        '/services/risk-consulting' => ['monthly', ['resources/js/Pages/Public/Services/Service.tsx']],
+        '/services/integrated-systems' => ['monthly', ['resources/js/Pages/Public/Services/Service.tsx']],
+        '/careers' => ['weekly', ['resources/js/Pages/Public/Careers.tsx']],
+        '/privacy' => ['yearly', ['resources/js/Pages/Public/Privacy.tsx']],
+        '/terms' => ['yearly', ['resources/js/Pages/Public/Terms.tsx', 'app/Services/Terms/TermsContent.php']],
+        '/policies' => ['monthly', ['resources/js/Pages/Public/Policies/Index.tsx']],
+        '/help' => ['weekly', ['resources/js/Pages/Help/Index.tsx', 'app/Http/Controllers/HelpController.php']],
     ];
 
     $xml = '<?xml version="1.0" encoding="UTF-8"?>';
     $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-    foreach ($urls as $path => $frequency) {
+    foreach ($urls as $path => [$frequency, $sourceFiles]) {
+        $lastModified = max(array_map(
+            static fn (string $sourceFile): int => filemtime(base_path($sourceFile)),
+            $sourceFiles,
+        ));
         $xml .= '<url>';
         $xml .= '<loc>' . e('https://coinsecuritymw.com' . $path) . '</loc>';
+        $xml .= '<lastmod>' . gmdate(DATE_ATOM, $lastModified) . '</lastmod>';
         $xml .= '<changefreq>' . $frequency . '</changefreq>';
         $xml .= '</url>';
     }
@@ -72,11 +77,36 @@ Route::get('/.well-known/mcp/server-card.json', function () {
     return response()->json([
         'name' => 'Coin Security Website',
         'version' => '1.0.0',
-        'endpoint' => 'https://coinsecuritymw.com/ai-agent/app-assistant/chat',
-        'transport' => 'streamable-http',
+        'endpoint' => 'https://coinsecuritymw.com/ai-agent/app/chat',
+        'serverInfo' => [
+            'name' => 'Coin Security Website',
+            'version' => '1.0.0',
+        ],
         'capabilities' => [
-            'chat',
-            'public-intake',
+            'chat' => [
+                'method' => 'POST',
+                'endpoint' => 'https://coinsecuritymw.com/ai-agent/app/chat',
+                'input' => ['message', 'conversation_id'],
+            ],
+            'publicIntake' => [
+                'method' => 'POST',
+                'endpoint' => 'https://coinsecuritymw.com/intake',
+                'input' => ['type', 'name', 'email', 'phone', 'location', 'title', 'description', 'attachments'],
+            ],
+            'webmcp' => [
+                'tools' => [
+                    'coin_security_get_quote' => [
+                        'description' => 'Get Coin Security contact and service information for a security quote.',
+                        'inputSchema' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'service' => ['type' => 'string', 'description' => 'Security service of interest'],
+                            ],
+                            'additionalProperties' => false,
+                        ],
+                    ],
+                ],
+            ],
         ],
     ]);
 })->name('public.mcp-server-card');
@@ -180,10 +210,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/tutorials/{tutorial}', [\App\Http\Controllers\DashboardTutorialController::class, 'update'])->name('tutorials.update.post');
     Route::delete('/tutorials/{tutorial}', [\App\Http\Controllers\DashboardTutorialController::class, 'destroy'])->name('tutorials.destroy');
 
-    // AI Agent Chat Widget Endpoint
-    // Fixes: "Error: The route ai-agent/app-assistant/chat could not be found."
-    Route::post('/ai-agent/app-assistant/chat', [\App\Http\Controllers\ChatController::class, 'chat'])
-        ->name('ai-agent.app-assistant.chat');
+    // Keep the former endpoint as an alias while using the package agent handler.
+    Route::post('/ai-agent/app-assistant/chat', [\LaravelAIAgent\Http\Controllers\ChatController::class, 'agentChat'])
+        ->name('ai-agent.app-assistant.chat')
+        ->defaults('agent', 'app')
+        ->middleware(\App\Http\Middleware\AssistantSupportMiddleware::class);
 
     // Agent Chat Management (super_admin, control_room_operator, admin)
     // NOTE: The AI chatbot UI now uses laravel-ai-agent widget endpoints (/ai-agent/*).
@@ -191,6 +222,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('agent/chats')->name('agent.chats.')->group(function () {
         Route::get('/pending', [\App\Http\Controllers\ChatController::class, 'pendingTransfers'])->name('pending');
         Route::get('/active', [\App\Http\Controllers\ChatController::class, 'agentChats'])->name('active');
+        Route::get('/conversation/{conversationId}', [\App\Http\Controllers\ChatController::class, 'assistantStatus'])->name('conversation');
         Route::post('/accept', [\App\Http\Controllers\ChatController::class, 'acceptTransfer'])->name('accept');
         Route::post('/reject', [\App\Http\Controllers\ChatController::class, 'rejectTransfer'])->name('reject');
         Route::post('/respond', [\App\Http\Controllers\ChatController::class, 'agentRespond'])->name('respond');
@@ -259,32 +291,11 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('sup
     Route::get('/reports', fn() => Inertia::render('SuperAdmin/Reports/Index'))->name('reports.index');
     Route::get('/reports/manage', fn() => Inertia::render('SuperAdmin/Reports/Manage'))->name('reports.manage');
     
-    // User Management (SuperAdmin UI, uses Admin endpoints under the hood)
-    Route::get('/users', function () {
-        $users = \App\Models\User::with('roles', 'zone')
-            ->whereDoesntHave('roles', function ($query) {
-                $query->where('name', 'client');
-            })
-            ->when(request('search'), function($q, $search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
-            })
-            ->orderBy('name')
-            ->paginate(20)
-            ->through(function ($user) {
-                $user->avatar_url = $user->avatar_url;
-                $user->initials = $user->initials;
-                return $user;
-            });
-        $roles = \Spatie\Permission\Models\Role::where('name', '!=', 'client')->get();
-        $zones = \App\Models\Zone::orderBy('name')->get(['id','name']);
-        return Inertia::render('SuperAdmin/Users', [
-            'users' => $users,
-            'filters' => request()->only('search'),
-            'roles' => $roles,
-            'zones' => $zones,
-        ]);
-    })->name('users');
+    // Legacy user-management URL; the shared directory lives under /admin/users.
+    Route::get('/users', fn (\Illuminate\Http\Request $request) => redirect()->route(
+        'admin.users.index',
+        $request->query(),
+    ))->name('users');
 
     // Guards Management (SuperAdmin UI)
     Route::get('/guards', function () {
@@ -602,11 +613,6 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->name('sup
     Route::post('/ai-settings/{provider}/test', [\App\Http\Controllers\SuperAdmin\AiSettingsController::class, 'test'])->name('ai-settings.test');
     Route::get('/ai-settings/{provider}/models', [\App\Http\Controllers\SuperAdmin\AiSettingsController::class, 'models'])->name('ai-settings.models');
 
-    // AI Assistants
-    Route::get('/ai-settings/assistants', [\App\Http\Controllers\SuperAdmin\AiSettingsController::class, 'assistants'])->name('ai-settings.assistants');
-    Route::post('/ai-settings/assistants/{assistant}/enable', [\App\Http\Controllers\SuperAdmin\AiSettingsController::class, 'enableAssistant'])->name('ai-settings.assistants.enable');
-    Route::post('/ai-settings/assistants/{assistant}/disable', [\App\Http\Controllers\SuperAdmin\AiSettingsController::class, 'disableAssistant'])->name('ai-settings.assistants.disable');
-    Route::post('/ai-settings/assistants/{assistant}/activate', [\App\Http\Controllers\SuperAdmin\AiSettingsController::class, 'setActiveAssistant'])->name('ai-settings.assistants.activate');
 });
 
 // Include all module routes
@@ -858,6 +864,9 @@ Route::middleware(['auth'])->group(function () {
 
     // Profile dashboard (commissions, payroll summaries)
     Route::get('/me', [\App\Http\Controllers\Profile\ProfileDashboardController::class, 'index'])->name('profile.dashboard');
+    Route::get('/me/payslips', [\App\Http\Controllers\Profile\ProfileDashboardController::class, 'payslips'])->name('profile.payslips');
+    Route::get('/me/payslips/{entry}', [\App\Http\Controllers\Profile\ProfileDashboardController::class, 'downloadPayslip'])
+        ->name('profile.payslips.download');
     Route::post('/me/commissions/{commission}/claim', [\App\Http\Controllers\Profile\ProfileDashboardController::class, 'claim'])->name('profile.commissions.claim');
 
     // Tasks - View and completion accessible to all authenticated users

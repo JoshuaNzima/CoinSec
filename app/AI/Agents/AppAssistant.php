@@ -61,6 +61,6 @@ class AppAssistant extends BaseAgent
 
     public function routeMiddleware(): array
     {
-        return ['web'];
+        return ['web', 'auth', \App\Http\Middleware\AssistantSupportMiddleware::class];
     }
 }

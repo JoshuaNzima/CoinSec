@@ -3,17 +3,16 @@ import { Head, usePage } from '@inertiajs/react';
 import ProfilePage from '@/Components/Profile/ProfilePage';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageProps } from '@/types';
-import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
-
 
 interface UserData {
   id: number;
   name: string;
   email: string;
-  phone?: string;
-  avatar_url?: string;
+  phone?: string | null;
+  avatar_url?: string | null;
   role: string;
+  employee_id?: string | null;
+  department?: string | null;
   created_at: string;
 }
 
@@ -50,8 +49,6 @@ export default function ControlRoomProfile() {
   return (
     <>
       <Head title="Profile - Control Room" />
-      <PageContainer>
-        <PageHeader title={"Profile"} />
       <ProfilePage
         user={{
           ...user,
@@ -67,11 +64,8 @@ export default function ControlRoomProfile() {
           { key: 'scans', label: 'Scan notifications', defaultChecked: false },
         ]}
         tabs={['overview', 'settings']}
-        pageTitle="Profile - Control Room"
         renderLayout={(children) => <AuthenticatedLayout header="Profile">{children}</AuthenticatedLayout>}
       />
-    
-      </PageContainer>
     </>
   );
 }

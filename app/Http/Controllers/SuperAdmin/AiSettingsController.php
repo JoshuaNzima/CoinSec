@@ -4,15 +4,11 @@ namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AiSetting;
-use App\Models\AiAssistantSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Validation\ValidationException;
 
 class AiSettingsController extends Controller
 {
-    private const ALLOWED_ASSISTANTS = ['control-room', 'help-center'];
-
     /**
      * Display AI settings page.
      */
@@ -106,83 +102,6 @@ class AiSettingsController extends Controller
         Cache::forget('ai_providers');
 
         return back()->with('success', "{$provider} disabled.");
-    }
-
-    /**
-     * List enabled assistants.
-     */
-    public function assistants()
-    {
-        return response()->json([
-            'success' => true,
-            'assistants' => AiAssistantSetting::query()
-                ->orderBy('id')
-                ->get(['assistant', 'enabled', 'title', 'description']),
-            'activeAssistant' => AiAssistantSetting::getActiveAssistant()?->assistant,
-        ]);
-    }
-
-    /**
-     * Enable an assistant (does NOT automatically set it active).
-     */
-    public function enableAssistant(string $assistant)
-    {
-        $this->validateAssistant($assistant);
-
-        AiAssistantSetting::query()->where('assistant', $assistant)->firstOrCreate(
-            ['assistant' => $assistant],
-            ['enabled' => true, 'title' => $assistant, 'description' => null]
-        );
-
-        AiAssistantSetting::query()->where('assistant', $assistant)->update(['enabled' => true]);
-
-        Cache::forget('ai_active_assistant');
-
-        return back()->with('success', "Assistant '{$assistant}' enabled.");
-    }
-
-    /**
-     * Disable an assistant. If it was active, activate the first enabled assistant (fallback).
-     */
-    public function disableAssistant(string $assistant)
-    {
-        $this->validateAssistant($assistant);
-
-        AiAssistantSetting::query()->where('assistant', $assistant)->update(['enabled' => false]);
-
-        Cache::forget('ai_active_assistant');
-
-        $active = AiAssistantSetting::getActiveAssistant();
-        if ($active && $active->assistant === $assistant) {
-            $firstEnabled = AiAssistantSetting::query()->where('enabled', true)->orderBy('id')->first();
-            if ($firstEnabled) {
-                AiAssistantSetting::setActiveAssistant($firstEnabled->assistant);
-            }
-        }
-
-        return back()->with('success', "Assistant '{$assistant}' disabled.");
-    }
-
-    /**
-     * Set active assistant (exactly one enabled).
-     */
-    public function setActiveAssistant(Request $request, string $assistant)
-    {
-        $this->validateAssistant($assistant);
-
-        // Ensure it exists and is enabled.
-        AiAssistantSetting::setActiveAssistant($assistant);
-
-        Cache::forget('ai_active_assistant');
-
-        return back()->with('success', "Active assistant set to '{$assistant}'.");
-    }
-
-    private function validateAssistant(string $assistant): void
-    {
-        if (!in_array($assistant, self::ALLOWED_ASSISTANTS, true)) {
-            throw ValidationException::withMessages(['assistant' => 'Invalid assistant.']);
-        }
     }
 
     /**

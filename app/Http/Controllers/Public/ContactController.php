@@ -24,10 +24,10 @@ class ContactController extends Controller
             'email' => 'required|email|max:255',
             'phone' => 'nullable|string|max:50',
             'company' => 'nullable|string|max:255',
+            'location' => 'nullable|string|max:255',
             'subject' => 'required|string|max:255',
             'message' => 'required|string|min:10',
             'service_interest' => 'nullable|in:security_guards,cctv_surveillance,mobile_patrol,event_security,consultation,integrated_systems,general',
-            'budget' => 'nullable|in:under_5k,5k_10k,10k_25k,25k_50k,over_50k,discuss',
             'timeline' => 'nullable|in:asap,1_month,3_months,6_months,planning',
             'website' => 'nullable|string|max:0', // Honeypot field
         ]);
@@ -43,10 +43,10 @@ class ContactController extends Controller
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
             'company' => $validated['company'] ?? null,
+            'location' => $validated['location'] ?? null,
             'subject' => $validated['subject'],
             'message' => $validated['message'],
             'service_interest' => $validated['service_interest'] ?? 'general',
-            'budget' => $validated['budget'] ?? null,
             'timeline' => $validated['timeline'] ?? null,
             'status' => 'new',
             'ip_address' => $request->ip(),

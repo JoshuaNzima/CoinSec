@@ -272,6 +272,10 @@ export default function EditPayrollEntryModal({
                 Manual Additions
               </label>
               {lineInput(manualAdditions, setManualAdditions, 'Addition')}
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Manual additions and profile/task allowances are added after PAYE and do not increase gross pay.
+                Overtime remains taxable.
+              </p>
               {workbookFormula && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {['Day shift salary', 'Incentive'].map((label) => (

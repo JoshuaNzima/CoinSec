@@ -10,60 +10,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
-use Inertia\Inertia;
 
 class ClientUserController extends Controller
 {
-    /**
-     * Display a listing of client users.
-     */
-    public function index(Request $request): \Inertia\Response
-    {
-        $perPage = (int) ($request->input('per_page', 20));
-        $search = $request->input('search');
-        $statusFilter = $request->input('status');
-        $clientFilter = $request->input('client_id');
-
-        $users = User::whereHas('roles', function ($q) {
-                $q->where('name', 'client');
-            })
-            ->with(['clients' => function ($q) {
-                $q->select('clients.id', 'clients.name', 'clients.status');
-            }])
-            ->when($search, function ($q, $search) {
-                $q->where(function ($query) use ($search) {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%");
-                });
-            })
-            ->when($statusFilter, function ($q, $status) {
-                $q->where('status', $status);
-            })
-            ->when($clientFilter, function ($q, $clientId) {
-                $q->whereHas('clients', function ($q) use ($clientId) {
-                    $q->where('clients.id', $clientId);
-                });
-            })
-            ->orderByDesc('created_at')
-            ->paginate($perPage)
-            ->withQueryString();
-
-        $clients = Client::orderBy('name')->get(['id', 'name', 'status']);
-
-        // Get all active clients for the create form (allow multiple users per client)
-        $availableClients = Client::where('status', 'active')
-            ->orderBy('name')
-            ->get(['id', 'name']);
-
-        return Inertia::render('Admin/ClientUsers/Index', [
-            'users' => $users,
-            'filters' => $request->only(['search', 'per_page', 'status', 'client_id']),
-            'clients' => $clients,
-            'clientsWithoutUsers' => $availableClients,
-        ]);
-    }
-
     /**
      * Create a new client user for an existing client.
      */

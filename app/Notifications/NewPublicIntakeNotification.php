@@ -29,6 +29,7 @@ class NewPublicIntakeNotification extends Notification
             'type' => $this->intake->type,
             'name' => $this->intake->name,
             'email' => $this->intake->email,
+            'location' => $this->intake->location,
             'title' => $this->intake->title,
             'submitted_at' => $this->intake->created_at?->toIso8601String(),
             'url' => url('/control-room/triage/intakes/' . $this->intake->id),

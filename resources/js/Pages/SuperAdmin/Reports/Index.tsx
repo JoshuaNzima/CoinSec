@@ -32,7 +32,6 @@ export default function ReportsIndex() {
     <AuthenticatedLayout header="Reports">
       <Head title="Super Admin • Reports" />
       <PageContainer>
-        <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
           <SuperAdminPageHeader
             title="Reports & Analytics"
             description="System-wide insight, activity and operational reporting."
@@ -44,7 +43,6 @@ export default function ReportsIndex() {
               <SuperAdminActionCard key={i} {...c} />
             ))}
           </div>
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

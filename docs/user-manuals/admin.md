@@ -6,10 +6,10 @@
 
 ## What this guide covers
 
-This guide covers the standard Admin workspace for organisational oversight.
-It is not a Super Admin guide: high-impact system administration such as
-maintenance, backups, audit logs, and system-wide access controls should have a
-separate guide and review.
+This guide covers the Admin workspace for managerial oversight across
+departments, including Finance. Admin and Super Admin are separate roles:
+Admin access does not include the Super Admin technical workspace, system-wide
+audit trail, backups, or platform security controls.
 
 ## Find the Admin workspace
 
@@ -20,8 +20,10 @@ separate guide and review.
 The current Admin navigation groups pages under **Workspace**, **Operations**,
 **Finance**, **Front Desk**, **Marketing**, **Business Development**, **Loyalty**,
 **People & Management**, and **Tools**. Depending on permissions, this can
-include **Users**, **Modules**, **Settings**, **Approvals**, reports, client and
-guard records, and links to specialist workspaces.
+include **Users**, **Modules**, managerial **Settings**, **Approvals**, reports,
+client and guard records, and links to specialist workspaces. These are Admin
+workspaces, not the Super Admin technical workspace. Access to each page and
+action depends on the account's assigned role and permissions.
 
 ## Common tasks
 

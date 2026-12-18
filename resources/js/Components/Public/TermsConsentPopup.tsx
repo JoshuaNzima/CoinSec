@@ -53,14 +53,14 @@ export default function TermsConsentPopup({ open, version, onAgree, onDismiss }:
           <button
             type="button"
             onClick={onDismiss}
-            className="touch-target-min inline-flex items-center justify-center border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
+            className="touch-target-min inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
           >
             Not now
           </button>
           <button
             type="button"
             onClick={onAgree}
-            className="touch-target-min inline-flex items-center justify-center gap-1.5 bg-coin-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
+            className="touch-target-min inline-flex items-center justify-center gap-1.5 rounded-md bg-coin-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
           >
             <IconMapper name="Check" size={16} />I agree
           </button>

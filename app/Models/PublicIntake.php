@@ -11,6 +11,7 @@ class PublicIntake extends Model
         'name',
         'email',
         'phone',
+        'location',
         'client_name',
         'client_site',
         'title',

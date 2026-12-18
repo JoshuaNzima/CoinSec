@@ -119,9 +119,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
         // Create roles and assign permissions
         
-        // Admin role - has all permissions
-        $adminRole = Role::firstOrCreate(['name' => 'admin']);
-        $adminRole->givePermissionTo(Permission::all());
+        Role::firstOrCreate(['name' => 'admin']);
 
         // Manager role - most permissions except system settings
         $managerRole = Role::firstOrCreate(['name' => 'manager']);
@@ -280,13 +278,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'finance.invoices.view', 'finance.budgets.view',
         ]);
 
-        // Add finance permissions to admin role
-        $adminRole->givePermissionTo([
-            'finance.access', 'finance.view', 'finance.manage',
-            'finance.invoices.view', 'finance.invoices.manage',
-            'finance.budgets.view', 'finance.budgets.manage',
-        ]);
-        
         // Business Development Officer - client liaison, K9 program, events
         $businessDev = Role::firstOrCreate(['name' => 'business_dev']);
         $businessDev->givePermissionTo([

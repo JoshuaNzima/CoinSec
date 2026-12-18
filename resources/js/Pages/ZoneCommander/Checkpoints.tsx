@@ -160,17 +160,10 @@ export default function ZoneCommanderCheckpoints() {
     <AuthenticatedLayout header="Checkpoints">
       <Head title="Zone Checkpoints" />
       <PageContainer>
-        <PageHeader title={'Checkpoints'} />
-
-        <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">Checkpoints</h1>
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                View and print checkpoint QR codes for patrol scanning in your zone.
-              </p>
-            </div>
+        <PageHeader
+          title="Checkpoints"
+          description="View and print checkpoint QR codes for patrol scanning in your zone."
+          actions={
             <div className="flex flex-col sm:flex-row gap-2">
               {selectedIds.length > 0 && (
                 <Button onClick={() => bulkPrint()} variant="secondary" className="w-full sm:w-auto gap-2">
@@ -183,7 +176,8 @@ export default function ZoneCommanderCheckpoints() {
                 </a>
               </Button>
             </div>
-          </div>
+          }
+        />
 
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
@@ -390,8 +384,6 @@ export default function ZoneCommanderCheckpoints() {
               }}
             />
           )}
-        </div>
-
         {/* QR Code View Modal */}
         <Dialog open={qrOpen} onOpenChange={setQrOpen}>
           <DialogContent size="sm">

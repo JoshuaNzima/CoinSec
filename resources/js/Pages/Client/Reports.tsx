@@ -121,22 +121,24 @@ export default function ClientReports({ auth, client, incidents, submittedReport
     <ClientLayout title="Reports" user={auth?.user}>
       <Head title="Reports" />
 
-      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
+      <div className="min-h-full bg-gradient-to-br from-slate-50 via-white to-rose-50/40 dark:from-gray-950 dark:via-gray-900 dark:to-red-950/10 sm:min-h-screen">
         <ClientPageHeader
           title="Security Reports"
           subtitle="View incidents and reports for your sites"
           icon="FileText"
         />
 
-        <div className="mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
+        <div className="client-page-content mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
           <section className="space-y-4 sm:hidden" aria-label="Client reports">
-            <div className="grid grid-cols-2 rounded-xl bg-white p-1 shadow-sm dark:bg-gray-800">
+            <div className="grid grid-cols-2 rounded-2xl border border-gray-200/80 bg-white p-1 shadow-sm dark:border-gray-800 dark:bg-gray-900">
               <button
                 type="button"
                 onClick={() => setMobileTab('send')}
                 aria-pressed={mobileTab === 'send'}
-                className={`min-h-11 rounded-lg px-2 text-sm font-semibold ${
-                  mobileTab === 'send' ? 'bg-red-900 text-white' : 'text-gray-600 dark:text-gray-300'
+                className={`min-h-11 rounded-xl px-2 text-xs font-semibold transition-colors ${
+                  mobileTab === 'send'
+                    ? 'bg-red-900 text-white shadow-sm'
+                    : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800'
                 }`}
               >
                 Send to Coin
@@ -145,8 +147,10 @@ export default function ClientReports({ auth, client, incidents, submittedReport
                 type="button"
                 onClick={() => setMobileTab('from-coin')}
                 aria-pressed={mobileTab === 'from-coin'}
-                className={`min-h-11 rounded-lg px-2 text-sm font-semibold ${
-                  mobileTab === 'from-coin' ? 'bg-red-900 text-white' : 'text-gray-600 dark:text-gray-300'
+                className={`min-h-11 rounded-xl px-2 text-xs font-semibold transition-colors ${
+                  mobileTab === 'from-coin'
+                    ? 'bg-red-900 text-white shadow-sm'
+                    : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800'
                 }`}
               >
                 Reports from Coin
@@ -177,7 +181,7 @@ export default function ClientReports({ auth, client, incidents, submittedReport
                         value={reportForm.data.subject}
                         onChange={(event) => reportForm.setData('subject', event.target.value)}
                         placeholder="Briefly describe the issue"
-                        className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        className="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                       />
                       {reportForm.errors.subject && (
                         <p className="mt-1 text-xs text-red-600">{reportForm.errors.subject}</p>
@@ -194,7 +198,7 @@ export default function ClientReports({ auth, client, incidents, submittedReport
                         id="report-priority"
                         value={reportForm.data.priority}
                         onChange={(event) => reportForm.setData('priority', event.target.value)}
-                        className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        className="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                       >
                         <option value="low">Low</option>
                         <option value="medium">Medium</option>

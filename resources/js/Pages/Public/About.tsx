@@ -61,7 +61,7 @@ export default function About() {
             <img
               src={assetUrl('images/compound.png')}
               alt="Coin Security officer and rapid response vehicle"
-              className="aspect-[4/3] w-full object-cover"
+              className="aspect-[4/3] w-full rounded-lg object-cover"
             />
           </div>
         </section>
@@ -93,7 +93,7 @@ export default function About() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {values.map((v, i) => (
                 <AnimatedSection key={v.title} delay={i * 0.08}>
-                  <div className="h-full border-t-2 border-coin-600 bg-gray-50 p-6 dark:bg-gray-900">
+                  <div className="h-full rounded-lg border-t-2 border-coin-600 bg-gray-50 p-6 dark:bg-gray-900">
                     <h4 className="mb-2 text-lg font-semibold text-gray-950 dark:text-gray-100">{v.title}</h4>
                     <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">{v.description}</p>
                   </div>
@@ -124,8 +124,8 @@ export default function About() {
                 },
               ].map((item, i) => (
                 <AnimatedSection key={i} delay={i * 0.1}>
-                  <div className="border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
-                    <div className="flex h-11 w-11 items-center justify-center bg-coin-700 text-white dark:bg-coin-600">
+                  <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-md bg-coin-700 text-white dark:bg-coin-600">
                       <IconMapper name={item.icon} className="w-6 h-6" />
                     </div>
                     <div className="mt-4 text-lg font-semibold text-gray-950 dark:text-gray-100">{item.title}</div>
@@ -137,7 +137,7 @@ export default function About() {
 
             {/* About text */}
             <AnimatedSection delay={0.15}>
-              <div className="border-l-4 border-coin-600 bg-gray-50 p-8 dark:bg-gray-900">
+              <div className="rounded-lg border-l-4 border-coin-600 bg-gray-50 p-8 dark:bg-gray-900">
                 <div className="space-y-4 leading-relaxed text-gray-600 dark:text-gray-300">
                   <p className="text-base">
                     We combine trained security professionals with live monitoring, modern tooling, and data to protect
@@ -161,8 +161,8 @@ export default function About() {
                       {i < timeline.length - 1 && (
                         <div className="absolute bottom-0 left-[7px] top-5 w-px bg-coin-200 dark:bg-coin-800" />
                       )}
-                      <div className="relative z-10 mt-1 flex h-[15px] w-[15px] shrink-0 items-center justify-center border-2 border-coin-600 bg-white dark:bg-gray-950">
-                        <div className="h-[5px] w-[5px] bg-coin-600" />
+                      <div className="relative z-10 mt-1 flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full border-2 border-coin-600 bg-white dark:bg-gray-950">
+                        <div className="h-[5px] w-[5px] rounded-full bg-coin-600" />
                       </div>
                       <div>
                         <span className="text-xs font-bold text-coin-700 dark:text-coin-300">{item.year}</span>

@@ -15,24 +15,19 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        // Default AI assistants
-        \App\Models\AiAssistantSetting::query()->firstOrCreate(
-            ['assistant' => 'control-room'],
-            ['enabled' => true, 'title' => 'Control Room Assistant', 'description' => 'Helps with control-room usage and guides.']
-        );
-
-        \App\Models\AiAssistantSetting::query()->firstOrCreate(
-            ['assistant' => 'help-center'],
-            ['enabled' => false, 'title' => 'Help Center Assistant', 'description' => 'Helps find Help Center articles and create guides.']
-        );
-
-        // If both somehow ended up enabled, force control-room as active
+        // The application uses one consolidated assistant.
         \App\Models\AiAssistantSetting::query()
-            ->where('assistant', 'help-center')
+            ->where('assistant', '!=', 'app-assistant')
             ->update(['enabled' => false]);
         \App\Models\AiAssistantSetting::query()
-            ->where('assistant', 'control-room')
-            ->update(['enabled' => true]);
+            ->updateOrCreate(
+                ['assistant' => 'app-assistant'],
+                [
+                    'enabled' => true,
+                    'title' => 'AI Assistant',
+                    'description' => 'Consolidated assistant for all user interactions',
+                ]
+            );
 
         $this->call([
             RolesAndPermissionsSeeder::class,

@@ -71,8 +71,5 @@ class RolesAndPermissionsUpdateSeeder extends Seeder
             'view_infractions',
         ]);
 
-        // Ensure admin has all permissions
-        $adminRole = Role::findByName('admin');
-        $adminRole->givePermissionTo(Permission::all());
     }
 }

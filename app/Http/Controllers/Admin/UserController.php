@@ -20,20 +20,46 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    private function redirectAfterWrite(Request $request): \Illuminate\Http\RedirectResponse
+    private function redirectAfterWrite(): \Illuminate\Http\RedirectResponse
     {
-        $referer = (string) $request->headers->get('referer', '');
-        $path = parse_url($referer, PHP_URL_PATH) ?: '';
-
-        if (str_starts_with($path, '/superadmin/users')) {
-            return redirect()->route('superadmin.users');
-        }
-
         return redirect()->route('admin.users.index');
     }
 
-    public function index(): \Inertia\Response
+    public function index(Request $request): \Inertia\Response
     {
+        if ($request->query('type') === 'clients') {
+            abort_unless($request->user()?->hasRole('super_admin'), 403);
+
+            $perPage = (int) $request->input('per_page', 20);
+            $users = User::whereHas('roles', fn ($query) => $query->where('name', 'client'))
+                ->with(['clients' => fn ($query) => $query->select('clients.id', 'clients.name', 'clients.status')])
+                ->when($request->input('search'), function ($query, $search) {
+                    $query->where(function ($userQuery) use ($search) {
+                        $userQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%");
+                    });
+                })
+                ->when($request->input('status'), fn ($query, $status) => $query->where('status', $status))
+                ->when($request->input('client_id'), function ($query, $clientId) {
+                    $query->whereHas('clients', fn ($clientQuery) => $clientQuery->where('clients.id', $clientId));
+                })
+                ->orderByDesc('created_at')
+                ->paginate($perPage)
+                ->withQueryString();
+
+            return Inertia::render('Admin/Users/Index', [
+                'mode' => 'clients',
+                'isSuperAdmin' => true,
+                'users' => $users,
+                'filters' => $request->only(['search', 'per_page', 'status', 'client_id']),
+                'clients' => \App\Models\Client::orderBy('name')->get(['id', 'name', 'status']),
+                'availableClients' => \App\Models\Client::where('status', 'active')
+                    ->orderBy('name')
+                    ->get(['id', 'name']),
+            ]);
+        }
+
         $perPage = request('per_page', 20);
         $sortField = request('sort', 'name');
         $sortDirection = request('direction', 'asc');
@@ -89,36 +115,13 @@ class UserController extends Controller
         $clients = Client::orderBy('name')->get(['id', 'name']);
 
         return Inertia::render('Admin/Users/Index', [
+            'mode' => 'staff',
+            'isSuperAdmin' => $request->user()?->hasRole('super_admin') ?? false,
             'users' => $users,
             'filters' => request()->only('search', 'per_page', 'role', 'status', 'zone_id', 'sort', 'direction'),
             'roles' => $roles,
             'zones' => $zones,
             'clients' => $clients,
-        ]);
-    }
-
-    public function create(): \Inertia\Response
-    {
-        $roles = Role::where('name', '!=', 'client')->get();
-        $zones = Zone::orderBy('name')->get();
-        
-        return Inertia::render('Admin/Users/Create', [
-            'roles' => $roles,
-            'zones' => $zones,
-        ]);
-    }
-
-    public function edit(User $user): \Inertia\Response
-    {
-        abort_if($user->hasRole('client'), 404);
-
-        $roles = Role::where('name', '!=', 'client')->get();
-        $zones = Zone::orderBy('name')->get();
-
-        return Inertia::render('Admin/Users/Edit', [
-            'user' => $user->load('roles'),
-            'roles' => $roles,
-            'zones' => $zones,
         ]);
     }
 
@@ -173,7 +176,7 @@ class UserController extends Controller
             \Illuminate\Support\Facades\Log::warning('Failed to send password reset link to new user: ' . $user->email . ' - ' . $e->getMessage());
         }
 
-        return $this->redirectAfterWrite($request)
+        return $this->redirectAfterWrite()
             ->with('success', 'User created successfully. A password reset email has been sent to set their password.');
     }
 
@@ -243,7 +246,7 @@ class UserController extends Controller
             }
         }
 
-        return $this->redirectAfterWrite($request)
+        return $this->redirectAfterWrite()
             ->with('success', 'User updated successfully.');
     }
 
@@ -253,7 +256,7 @@ class UserController extends Controller
 
         $user->delete();
 
-        return $this->redirectAfterWrite(request())
+        return $this->redirectAfterWrite()
             ->with('success', 'User deleted successfully.');
     }
 }

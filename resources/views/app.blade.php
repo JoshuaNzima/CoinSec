@@ -74,6 +74,19 @@
         @inertiaHead
     </head>
     <body class="font-sans antialiased">
+        @if(($page['component'] ?? null) === 'Public/Home')
+            <noscript>
+                <main>
+                    <h1>Coin Security: security services across Malawi.</h1>
+                    <nav aria-label="Company information">
+                        <a href="https://coinsecuritymw.com/about">About Coin Security</a>
+                        <a href="https://coinsecuritymw.com/#intake">Contact Coin Security</a>
+                        <a href="https://coinsecuritymw.com/terms">Terms of Use</a>
+                        <a href="https://coinsecuritymw.com/privacy">Privacy Policy</a>
+                    </nav>
+                </main>
+            </noscript>
+        @endif
         @inertia
     </body>
 </html>

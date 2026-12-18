@@ -56,7 +56,6 @@ export default function ControlRoomIndex() {
     <AuthenticatedLayout header="Control Room">
       <Head title="Super Admin • Control Room" />
       <PageContainer>
-        <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
           <SuperAdminPageHeader
             title="Control Room"
             description="Live monitoring, incident response and operational coordination."
@@ -121,7 +120,6 @@ export default function ControlRoomIndex() {
               />
             </div>
           </section>
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

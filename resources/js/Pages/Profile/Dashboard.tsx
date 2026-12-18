@@ -1,5 +1,6 @@
 import React from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
+import { Building2, LockKeyhole, Mail, Phone, UserRound } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import RequisitionSummary from '@/Components/Requisitions/RequisitionSummary';
 import EditProfileModal from '@/Components/Profile/EditProfileModal';
@@ -7,14 +8,18 @@ import ChangePasswordModal from '@/Components/Profile/ChangePasswordModal';
 import AvatarModal from '@/Components/Profile/AvatarModal';
 import PushNotificationSettings from '@/Components/Common/PushNotificationSettings';
 import EmptyState from '@/Components/ui/empty-state';
+import { Avatar, AvatarFallback, AvatarImage } from '@/Components/ui/avatar';
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import PageHero from '@/Components/ui/page-hero';
+import { PageContainer, StatGrid } from '@/Components/ui/page-container';
+import { StatCard } from '@/Components/ui/StatCard';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/Components/ui/tabs';
+import PayslipsPanel from '@/Components/Profile/PayslipsPanel';
 import type { PageProps } from '@/types';
-import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
 import { showConfirm } from '@/Components/ui/dialog-service';
-
-
-// Account deletion removed for regular users
 
 interface Commission {
   id: number;
@@ -27,256 +32,327 @@ interface Commission {
 }
 
 interface ProfileDashboardProps extends PageProps {
-  user: { id: number; name: string; email: string; phone?: string | null; avatar_url?: string | null };
+  user: {
+    id: number;
+    name: string;
+    email: string;
+    phone?: string | null;
+    avatar_url?: string | null;
+    employee_id?: string | null;
+    department?: string | null;
+    role?: string;
+    created_at?: string | null;
+  };
   commissions: { pending: Commission[]; recent: Commission[] };
   payroll: { totals: { salary_total: number; net_total: number; allowances_total: number; overtime_total: number } };
   mustVerifyEmail?: boolean;
   status?: string;
 }
 
-function currency(n: number | string) {
-  const num = typeof n === 'string' ? parseFloat(n) : n;
-  if (Number.isNaN(num)) return 'MWK 0.00';
-  return `MWK ${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+function currency(value: number | string): string {
+  const amount = typeof value === 'string' ? parseFloat(value) : value;
+  if (Number.isNaN(amount)) return 'MWK 0.00';
+  return `MWK ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function displayDate(value?: string | null): string {
+  return value ? new Date(value).toLocaleDateString() : 'Not provided';
+}
+
+function CommissionList({ commissions, pending }: { commissions: Commission[]; pending: boolean }) {
+  if (commissions.length === 0) {
+    return (
+      <EmptyState
+        title={pending ? 'No pending commissions' : 'No recent commissions'}
+        description={
+          pending ? 'New pending commissions will show up here.' : 'Your latest commission activity will show here.'
+        }
+        size="sm"
+      />
+    );
+  }
+
+  return (
+    <div className="divide-y divide-gray-200 dark:divide-gray-800">
+      {commissions.map((commission) => (
+        <div
+          key={commission.id}
+          className="flex flex-col gap-3 py-4 first:pt-0 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="min-w-0">
+            <p className="font-medium text-gray-900 dark:text-gray-100">
+              {commission.source || 'Referral'}
+              {commission.client_id ? ` · Client #${commission.client_id}` : ''}
+            </p>
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+              {pending
+                ? `Created ${commission.created_at ? new Date(commission.created_at).toLocaleString() : 'recently'}`
+                : commission.status === 'claimed'
+                  ? `Claimed ${commission.claimed_at ? new Date(commission.claimed_at).toLocaleString() : ''}`
+                  : 'Rejected'}
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-3 sm:justify-end">
+            <span className="font-semibold text-gray-900 dark:text-gray-100">{currency(commission.amount)}</span>
+            {pending ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={async () => {
+                  if (await showConfirm('Claim this commission?')) {
+                    router.post(
+                      safeRoute('profile.commissions.claim', { commission: commission.id }),
+                      {},
+                      { preserveScroll: true },
+                    );
+                  }
+                }}
+              >
+                Claim
+              </Button>
+            ) : (
+              <Badge variant={commission.status === 'claimed' ? 'success' : 'secondary'}>
+                {commission.status === 'claimed' ? 'Claimed' : 'Rejected'}
+              </Badge>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function ProfileDashboard() {
   const { user, commissions, payroll, mustVerifyEmail = false, status } = usePage<ProfileDashboardProps>().props;
-  const [tab, setTab] = React.useState<'profile' | 'commissions' | 'payroll' | 'settings'>('profile');
+  const [tab, setTab] = React.useState('profile');
   const [showEdit, setShowEdit] = React.useState(false);
   const [showPassword, setShowPassword] = React.useState(false);
   const [showAvatar, setShowAvatar] = React.useState(false);
 
-  const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const title = 'My Dashboard';
-    return (
-      <AuthenticatedLayout
-        header={<h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">My Dashboard</h2>}
-      >
-        {children}
-      </AuthenticatedLayout>
-    );
-  };
-
-  const claim = async (id: number) => {
-    if (!await showConfirm('Claim this commission?')) return;
-    router.post(safeRoute('profile.commissions.claim', { commission: id }), {}, { preserveScroll: true });
-  };
+  const claimableCount = commissions?.pending?.length ?? 0;
+  const avatarInitials = user.name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0] ?? '')
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
 
   return (
-    <Layout>
-      <Head title="My Dashboard" />
+    <AuthenticatedLayout header="My Profile">
+      <Head title="My Profile" />
       <PageContainer>
-        <PageHeader title={'Dashboard'} />
-        <div className="py-6">
-          <div className="mx-auto max-w-7xl sm:px-6 lg:px-8 space-y-4">
-            {/* Tabs */}
-            <div className="flex gap-2 overflow-x-auto px-2">
-              <button
-                onClick={() => setTab('profile')}
-                className={`px-3 py-1.5 rounded-md text-sm ${tab === 'profile' ? 'bg-coin-700 text-white' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700'}`}
-              >
-                Profile
-              </button>
-              <button
-                onClick={() => setTab('commissions')}
-                className={`px-3 py-1.5 rounded-md text-sm ${tab === 'commissions' ? 'bg-coin-700 text-white' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700'}`}
-              >
-                Commissions
-              </button>
-              <button
-                onClick={() => setTab('payroll')}
-                className={`px-3 py-1.5 rounded-md text-sm ${tab === 'payroll' ? 'bg-coin-700 text-white' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700'}`}
-              >
-                Payroll
-              </button>
-              <button
-                onClick={() => setTab('settings')}
-                className={`px-3 py-1.5 rounded-md text-sm ${tab === 'settings' ? 'bg-coin-700 text-white' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700'}`}
-              >
-                Settings
-              </button>
+        <PageHero
+          eyebrow="PERSONAL ACCOUNT"
+          title="My Profile"
+          description="Manage your personal information, review earnings, and find your payroll documents."
+          icon={<UserRound className="h-6 w-6" />}
+          actions={
+            <Button
+              type="button"
+              variant="outline"
+              className="border-white/30 text-white hover:bg-white/10 dark:border-white/30 dark:text-white dark:hover:bg-white/10"
+              onClick={() => setShowPassword(true)}
+            >
+              <LockKeyhole className="mr-2 h-4 w-4" />
+              Security
+            </Button>
+          }
+        />
+
+        <Card>
+          <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="flex min-w-0 items-center gap-4">
+              <Avatar className="h-16 w-16">
+                <AvatarImage src={user.avatar_url ?? undefined} alt={user.name} />
+                <AvatarFallback className="bg-coin-700 text-lg font-semibold text-white dark:bg-coin-600">
+                  {avatarInitials}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <h2 className="break-words text-xl font-semibold text-gray-900 dark:text-gray-100">{user.name}</h2>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary">{(user.role ?? 'team_member').replace(/_/g, ' ')}</Badge>
+                  {user.employee_id && (
+                    <span className="text-xs text-gray-600 dark:text-gray-400">Employee ID: {user.employee_id}</span>
+                  )}
+                </div>
+              </div>
             </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" onClick={() => setShowAvatar(true)}>
+                Change photo
+              </Button>
+              <Button type="button" onClick={() => setShowEdit(true)}>
+                Edit profile
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto">
+            <TabsTrigger value="profile" className="min-h-10">
+              Profile
+            </TabsTrigger>
+            <TabsTrigger value="commissions" className="min-h-10">
+              Commissions{claimableCount > 0 ? ` (${claimableCount})` : ''}
+            </TabsTrigger>
+            <TabsTrigger value="payroll" className="min-h-10">
+              Payroll & payslips
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="min-h-10">
+              Settings
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="profile" className="mt-4 space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Personal information</CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="flex min-w-0 items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-950">
+                  <Mail className="mt-0.5 h-4 w-4 text-coin-600 dark:text-coin-300" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Email
+                    </p>
+                    <p className="mt-1 break-words text-sm font-medium text-gray-900 dark:text-gray-100">
+                      {user.email}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex min-w-0 items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-950">
+                  <Phone className="mt-0.5 h-4 w-4 text-coin-600 dark:text-coin-300" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Phone
+                    </p>
+                    <p className="mt-1 break-words text-sm font-medium text-gray-900 dark:text-gray-100">
+                      {user.phone || 'Not provided'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex min-w-0 items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-950">
+                  <Building2 className="mt-0.5 h-4 w-4 text-coin-600 dark:text-coin-300" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Department
+                    </p>
+                    <p className="mt-1 break-words text-sm font-medium text-gray-900 dark:text-gray-100">
+                      {user.department || 'Not provided'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex min-w-0 items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-950">
+                  <UserRound className="mt-0.5 h-4 w-4 text-coin-600 dark:text-coin-300" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Employee ID
+                    </p>
+                    <p className="mt-1 break-words text-sm font-medium text-gray-900 dark:text-gray-100">
+                      {user.employee_id || 'Not assigned'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex min-w-0 items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-950">
+                  <UserRound className="mt-0.5 h-4 w-4 text-coin-600 dark:text-coin-300" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Account role
+                    </p>
+                    <p className="mt-1 break-words text-sm font-medium capitalize text-gray-900 dark:text-gray-100">
+                      {(user.role ?? 'team_member').replace(/_/g, ' ')}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex min-w-0 items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-950">
+                  <UserRound className="mt-0.5 h-4 w-4 text-coin-600 dark:text-coin-300" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Member since
+                    </p>
+                    <p className="mt-1 break-words text-sm font-medium text-gray-900 dark:text-gray-100">
+                      {displayDate(user.created_at)}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
             <RequisitionSummary />
+          </TabsContent>
 
-            {/* Profile */}
-            {tab === 'profile' && (
-              <>
-                <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-800 flex items-center justify-center">
-                        {user?.avatar_url ? (
-                          <img src={user.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
-                        ) : (
-                          <span className="text-lg font-semibold text-gray-600 dark:text-gray-300">
-                            {user?.name?.charAt(0)?.toUpperCase()}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex flex-col">
-                        <div className="text-sm text-gray-500 dark:text-gray-400">Name</div>
-                        <div className="text-gray-900 dark:text-gray-100 font-medium">{user?.name}</div>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Email</div>
-                      <div className="text-gray-900 dark:text-gray-100 font-medium">{user?.email}</div>
-                    </div>
-                    <div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Phone</div>
-                      <div className="text-gray-900 dark:text-gray-100 font-medium">{user?.phone || '-'}</div>
-                    </div>
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <button
-                      onClick={() => setShowAvatar(true)}
-                      className="inline-flex items-center px-4 py-2 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 text-sm border dark:border-gray-700"
-                    >
-                      Change Avatar
-                    </button>
-                    <button
-                      onClick={() => setShowEdit(true)}
-                      className="inline-flex items-center px-4 py-2 rounded-md bg-coin-600 hover:bg-coin-700 text-white text-sm"
-                    >
-                      Edit Profile
-                    </button>
-                    <button
-                      onClick={() => setShowPassword(true)}
-                      className="inline-flex items-center px-4 py-2 rounded-md bg-gray-800 hover:bg-gray-700 text-white text-sm"
-                    >
-                      Change Password
-                    </button>
-                  </div>
-                </div>
+          <TabsContent value="commissions" className="mt-4 space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Pending commissions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CommissionList commissions={commissions?.pending ?? []} pending />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent commission activity</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CommissionList commissions={commissions?.recent ?? []} pending={false} />
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-                {/* Account deletion is restricted to admins; no self-delete UI here. */}
-              </>
-            )}
-
-            {/* Commissions */}
-            {tab === 'commissions' && (
-              <div className="space-y-4">
-                <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
-                  <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800 font-semibold text-gray-900 dark:text-gray-100">
-                    Pending Commissions
-                  </div>
-                  <div className="p-4 divide-y divide-gray-100 dark:divide-gray-800">
-                    {(commissions?.pending || []).length === 0 && (
-                      <EmptyState
-                        title="No pending commissions"
-                        description="New pending commissions will show up here."
-                        size="sm"
-                        contentClassName="py-4"
-                      />
-                    )}
-                    {(commissions?.pending || []).map((c: Commission) => (
-                      <div key={c.id} className="py-3 flex items-center justify-between gap-3">
-                        <div>
-                          <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                            {c.source || 'Referral'} {c.client_id ? `• Client #${c.client_id}` : ''}
-                          </div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">
-                            Created {c.created_at ? new Date(c.created_at).toLocaleString() : ''}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                            {currency(c.amount)}
-                          </div>
-                          <button
-                            onClick={() => claim(c.id)}
-                            className="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
-                          >
-                            Claim
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
-                  <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800 font-semibold text-gray-900 dark:text-gray-100">
-                    Recent Commissions
-                  </div>
-                  <div className="p-4 divide-y divide-gray-100 dark:divide-gray-800">
-                    {(commissions?.recent || []).length === 0 && (
-                      <EmptyState
-                        title="No recent commissions"
-                        description="Your latest commission activity will show here."
-                        size="sm"
-                        contentClassName="py-4"
-                      />
-                    )}
-                    {(commissions?.recent || []).map((c: Commission) => (
-                      <div key={c.id} className="py-3 flex items-center justify-between gap-3">
-                        <div>
-                          <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                            {c.source || 'Referral'} {c.client_id ? `• Client #${c.client_id}` : ''}
-                          </div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">
-                            {c.status === 'claimed'
-                              ? `Claimed ${c.claimed_at ? new Date(c.claimed_at).toLocaleString() : ''}`
-                              : 'Rejected'}
-                          </div>
-                        </div>
-                        <div
-                          className={`text-sm font-semibold ${c.status === 'claimed' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}
-                        >
-                          {currency(c.amount)}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+          <TabsContent value="payroll" className="mt-4 space-y-6">
+            <section className="space-y-3">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Payroll summary</h2>
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Summary of payroll entries recorded for your account.
+                </p>
               </div>
-            )}
+              <StatGrid columns={4}>
+                <StatCard
+                  icon={<Building2 className="h-5 w-5" />}
+                  title="Total salary"
+                  value={currency(payroll?.totals?.salary_total ?? 0)}
+                  subtitle="Recorded base pay"
+                  color="blue"
+                />
+                <StatCard
+                  icon={<Building2 className="h-5 w-5" />}
+                  title="Allowances"
+                  value={currency(payroll?.totals?.allowances_total ?? 0)}
+                  subtitle="Recorded additions"
+                  color="green"
+                />
+                <StatCard
+                  icon={<Building2 className="h-5 w-5" />}
+                  title="Overtime"
+                  value={currency(payroll?.totals?.overtime_total ?? 0)}
+                  subtitle="Recorded overtime"
+                  color="amber"
+                />
+                <StatCard
+                  icon={<Building2 className="h-5 w-5" />}
+                  title="Net pay"
+                  value={currency(payroll?.totals?.net_total ?? 0)}
+                  subtitle="Recorded net pay"
+                  color="red"
+                />
+              </StatGrid>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Payroll figures reflect entries recorded in the system. Payslips below are available after approval and
+                processing.
+              </p>
+            </section>
+            <PayslipsPanel />
+          </TabsContent>
 
-            {/* Payroll */}
-            {tab === 'payroll' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-                    <div className="text-xs text-gray-500 dark:text-gray-400">Total Salary</div>
-                    <div className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                      {currency(payroll?.totals?.salary_total || 0)}
-                    </div>
-                  </div>
-                  <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-                    <div className="text-xs text-gray-500 dark:text-gray-400">Total Allowances</div>
-                    <div className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                      {currency(payroll?.totals?.allowances_total || 0)}
-                    </div>
-                  </div>
-                  <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-                    <div className="text-xs text-gray-500 dark:text-gray-400">Overtime</div>
-                    <div className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                      {currency(payroll?.totals?.overtime_total || 0)}
-                    </div>
-                  </div>
-                  <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4">
-                    <div className="text-xs text-gray-500 dark:text-gray-400">Net Paid</div>
-                    <div className="mt-2 text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                      {currency(payroll?.totals?.net_total || 0)}
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-coin-50 dark:bg-gray-800 rounded-xl border border-coin-200 dark:border-gray-700 p-4 text-sm text-coin-900 dark:text-gray-200">
-                  Payroll figures reflect processed runs recorded in the system.
-                </div>
-              </div>
-            )}
+          <TabsContent value="settings" className="mt-4">
+            <PushNotificationSettings />
+          </TabsContent>
+        </Tabs>
 
-            {/* Settings */}
-            {tab === 'settings' && (
-              <div className="space-y-4">
-                <PushNotificationSettings />
-              </div>
-            )}
-          </div>
-        </div>
         <EditProfileModal
           show={showEdit}
           onClose={() => setShowEdit(false)}
@@ -286,6 +362,6 @@ export default function ProfileDashboard() {
         <ChangePasswordModal show={showPassword} onClose={() => setShowPassword(false)} />
         <AvatarModal show={showAvatar} onClose={() => setShowAvatar(false)} />
       </PageContainer>
-    </Layout>
+    </AuthenticatedLayout>
   );
 }

@@ -101,6 +101,7 @@ class CompensationController extends Controller
             'groups.*.key' => ['nullable', 'string', 'max:64', 'regex:/^[a-z0-9_]+$/'],
             'groups.*.label' => ['required', 'string', 'max:120'],
             'groups.*.base_salary' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'groups.*.off_days_per_week' => ['nullable', 'integer', 'min:0', 'max:6'],
             'groups.*.is_position' => ['sometimes', 'boolean'],
             'groups.*.hierarchy' => ['nullable', 'string', 'max:80'],
             'groups.*.level' => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -141,6 +142,9 @@ class CompensationController extends Controller
             $groups[$key] = [
                 'label' => trim($group['label']),
                 'base_salary' => (float) $group['base_salary'],
+                'off_days_per_week' => isset($group['off_days_per_week'])
+                    ? (int) $group['off_days_per_week']
+                    : null,
                 'is_position' => $isPosition,
                 'hierarchy' => $isPosition ? $hierarchy : null,
                 'level' => $isPosition ? (int) $level : null,
@@ -171,7 +175,7 @@ class CompensationController extends Controller
 
         Setting::setValue('finance.payroll.groups', $groups, 'finance');
 
-        return back()->withSuccess('Pay groups, salaries, and position hierarchies updated.');
+        return back()->withSuccess('Pay groups, workday rules, salaries, and position hierarchies updated.');
     }
 
     public function storeBand(Request $request): \Illuminate\Http\RedirectResponse {

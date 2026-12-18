@@ -32,13 +32,13 @@ export default function ServicePage({ service }: { service: Service }) {
               <button
                 type="button"
                 onClick={() => setShowQuote(true)}
-                className="inline-flex items-center gap-2 bg-white px-5 py-3 text-sm font-semibold text-coin-900 transition-colors hover:bg-coin-100 dark:text-coin-900"
+                className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-3 text-sm font-semibold text-coin-900 transition-colors hover:bg-coin-100 dark:text-coin-900"
               >
                 <IconMapper name="Phone" className="h-4 w-4" /> Request a quote
               </button>
               <Link
                 href={safeRoute('public.services')}
-                className="inline-flex items-center gap-2 border border-white/40 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                className="inline-flex items-center gap-2 rounded-md border border-white/40 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
               >
                 <IconMapper name="ArrowLeft" className="h-4 w-4" /> All services
               </Link>
@@ -57,7 +57,7 @@ export default function ServicePage({ service }: { service: Service }) {
                 </h2>
               </div>
             </AnimatedSection>
-            <div className="grid gap-px border-y border-gray-200 bg-gray-200 dark:border-gray-700 dark:bg-gray-700 md:grid-cols-2">
+            <div className="grid gap-px overflow-hidden rounded-lg border border-gray-200 bg-gray-200 dark:border-gray-700 dark:bg-gray-700 md:grid-cols-2">
               {service.features.map((f, i) => (
                 <AnimatedSection key={i} delay={i * 0.06}>
                   <div className="flex min-h-24 items-center gap-5 bg-white px-5 py-6 dark:bg-gray-950 sm:px-7">

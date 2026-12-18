@@ -20,7 +20,7 @@ import {
   ArcElement,
 } from 'chart.js';
 import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
+import { PageHero } from '@/Components/ui/page-hero';
 import { safeRoute } from '@/utils/route';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, ArcElement);
@@ -214,95 +214,73 @@ export default function ZoneDashboard({ zone, sites, at_risk_guards, recent_aler
     <AuthenticatedLayout header="Zone Dashboard">
       <Head title={`${zone.name} Zone Dashboard`} />
       <PageContainer>
-        <PageHeader title={'Zone Dashboard'} />
-
-        <ScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} />
-
-        <div className="w-full min-h-screen p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6">
-          {/* Header */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{zone.name}</h1>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Zone Commander Dashboard</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <Button variant="outline" onClick={() => setScannerOpen(true)} className="gap-2">
-                <IconMapper name="ScanLine" size={18} />
+        <PageHero
+          eyebrow="ZONE COMMANDER"
+          title={`${zone.name} Zone Dashboard`}
+          description={`Zone code: ${zone.code}`}
+          actions={
+            <>
+              <Button
+                variant="outline"
+                onClick={() => setScannerOpen(true)}
+                className="border-white/30 text-white hover:bg-white/10 dark:border-white/30 dark:text-white dark:hover:bg-white/10"
+              >
+                <IconMapper name="ScanLine" size={18} className="mr-2" />
                 Scan QR
               </Button>
-              <div
-                className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm ${
-                  isOnline
-                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-200'
-                    : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200'
+              <span
+                className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
+                  isOnline ? 'bg-white/10 text-white' : 'bg-red-950/40 text-red-100'
                 }`}
               >
-                <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-green-500' : 'bg-red-500'}`} />
+                <span className={`h-2 w-2 rounded-full ${isOnline ? 'bg-green-400' : 'bg-red-400'}`} />
                 {isOnline ? 'Online' : 'Offline'}
+              </span>
+            </>
+          }
+        />
+        <div className="text-right text-sm text-gray-500 dark:text-gray-400">
+          Updated {format(currentTime, 'MMM d, yyyy • HH:mm:ss')}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+            <div className="flex items-center gap-3">
+              <IconMapper name="Building" className="h-6 w-6 text-coin-700 dark:text-coin-300" />
+              <div>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Total Sites</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{zone.total_sites}</p>
               </div>
             </div>
           </div>
-
-          {/* Zone Overview with Real-time Status */}
-          <div className="bg-gradient-to-r from-red-600 via-rose-600 to-pink-600 rounded-2xl shadow-xl p-8 text-white relative overflow-hidden">
-            <div className="absolute inset-0 bg-black/10"></div>
-            <div className="relative z-10">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h1 className="text-3xl font-bold mb-2">{zone.name} Zone Dashboard</h1>
-                  <p className="text-red-100">Zone Code: {zone.code}</p>
-                </div>
-                <div className="text-right">
-                  <div className="flex items-center gap-2 mb-2">
-                    <div
-                      className={`w-3 h-3 rounded-full ${isOnline ? 'bg-green-400' : 'bg-red-400'} animate-pulse`}
-                    ></div>
-                    <span className="text-sm">{isOnline ? 'Online' : 'Offline'}</span>
-                  </div>
-                  <div className="text-sm text-red-100">{format(currentTime, 'MMM d, yyyy • HH:mm:ss')}</div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
-                <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 hover:bg-white/20 transition-all duration-300">
-                  <div className="flex items-center gap-3">
-                    <IconMapper name="Building" className="w-6 h-6" />
-                    <div>
-                      <p className="text-sm opacity-90">Total Sites</p>
-                      <p className="text-2xl font-bold">{zone.total_sites}</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 hover:bg-white/20 transition-all duration-300">
-                  <div className="flex items-center gap-3">
-                    <IconMapper name="Shield" className="w-6 h-6" />
-                    <div>
-                      <p className="text-sm opacity-90">Total Guards</p>
-                      <p className="text-2xl font-bold">{zone.total_guards}</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 hover:bg-white/20 transition-all duration-300">
-                  <div className="flex items-center gap-3">
-                    <IconMapper name="CheckCircle" className="w-6 h-6" />
-                    <div>
-                      <p className="text-sm opacity-90">Attendance Rate</p>
-                      <p className="text-2xl font-bold">{zone.attendance_rate}%</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 hover:bg-white/20 transition-all duration-300">
-                  <div className="flex items-center gap-3">
-                    <IconMapper name="AlertTriangle" className="w-6 h-6" />
-                    <div>
-                      <p className="text-sm opacity-90">Active Alerts</p>
-                      <p className="text-2xl font-bold">{recent_alerts.length}</p>
-                    </div>
-                  </div>
-                </div>
+          <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+            <div className="flex items-center gap-3">
+              <IconMapper name="Shield" className="h-6 w-6 text-coin-700 dark:text-coin-300" />
+              <div>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Total Guards</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{zone.total_guards}</p>
               </div>
             </div>
           </div>
+          <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+            <div className="flex items-center gap-3">
+              <IconMapper name="CheckCircle" className="h-6 w-6 text-coin-700 dark:text-coin-300" />
+              <div>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Attendance Rate</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{zone.attendance_rate}%</p>
+              </div>
+            </div>
+          </div>
+          <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+            <div className="flex items-center gap-3">
+              <IconMapper name="AlertTriangle" className="h-6 w-6 text-coin-700 dark:text-coin-300" />
+              <div>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Active Alerts</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{recent_alerts.length}</p>
+              </div>
+            </div>
+          </div>
+        </div>
 
           {/* Charts Section */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -559,9 +537,9 @@ export default function ZoneDashboard({ zone, sites, at_risk_guards, recent_aler
           </Card>
 
           {/* Quick Actions */}
-          <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 dark:from-gray-900 dark:to-gray-900 dark:border-gray-800">
+          <Card className="border-gray-200 dark:border-gray-800">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-blue-900 dark:text-gray-100">
+              <CardTitle className="flex items-center gap-2 text-gray-900 dark:text-gray-100">
                 <IconMapper name="Zap" className="w-5 h-5" />
                 Quick Actions
               </CardTitle>
@@ -599,8 +577,8 @@ export default function ZoneDashboard({ zone, sites, at_risk_guards, recent_aler
               </div>
             </CardContent>
           </Card>
-        </div>
       </PageContainer>
+      <ScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} />
     </AuthenticatedLayout>
   );
 }

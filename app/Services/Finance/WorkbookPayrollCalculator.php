@@ -8,6 +8,15 @@ final class WorkbookPayrollCalculator
 
     public const OFFICER_MONTHLY_WORKING_DAYS = 22;
 
+    public function monthlyWorkingDaysForOffDays(int $offDaysPerWeek): int
+    {
+        if ($offDaysPerWeek < 0 || $offDaysPerWeek > 6) {
+            throw new \InvalidArgumentException('Weekly off days must be between zero and six.');
+        }
+
+        return (int) round((7 - $offDaysPerWeek) * 52 / 12);
+    }
+
     public function dailyRate(
         float $monthlySalary,
         int $monthlyWorkingDays = self::GUARD_MONTHLY_WORKING_DAYS,

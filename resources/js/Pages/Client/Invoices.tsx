@@ -11,7 +11,6 @@ import ClientPageHeader from '@/Pages/Client/Partials/ClientPageHeader';
 import { safeRoute } from '@/utils/route';
 import { showAlert } from '@/Components/ui/dialog-service';
 
-
 // ─── PayChangu Inline Checkout type declaration ───
 declare global {
   interface Window {
@@ -353,14 +352,14 @@ export default function ClientInvoices({
     <ClientLayout title="Invoices" user={auth?.user}>
       <Head title="Invoices" />
 
-      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
+      <div className="min-h-full bg-gradient-to-br from-slate-50 via-white to-rose-50/40 dark:from-gray-950 dark:via-gray-900 dark:to-red-950/10 sm:min-h-screen">
         <ClientPageHeader
           title="Invoices & Billing"
           subtitle="View your billing history and payment status"
           icon="FileText"
         />
 
-        <div className="mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
+        <div className="client-page-content mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
           {/* Desktop payment summary */}
           {paymentSummary && (
             <Card className="hidden border-red-950 bg-red-950 p-4 text-white dark:border-gray-700 dark:bg-gray-800 sm:block sm:bg-white sm:text-gray-900 sm:dark:bg-gray-800">
@@ -463,7 +462,7 @@ export default function ClientInvoices({
 
           {/* Prototype-inspired mobile payments page */}
           <div className="space-y-3.5 sm:hidden">
-            <section className="rounded-2xl bg-gradient-to-br from-red-950 via-red-900 to-rose-900 p-5 text-white shadow-sm">
+            <section className="rounded-2xl border border-red-900/20 bg-gradient-to-br from-red-950 via-red-900 to-rose-900 p-5 text-white shadow-lg shadow-red-950/10">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
@@ -473,7 +472,7 @@ export default function ClientInvoices({
                         : 'Most recent invoice'
                       : 'Payment overview'}
                   </p>
-                  <p className="mt-2 whitespace-nowrap font-display text-2xl font-bold leading-tight">
+                  <p className="mt-2 whitespace-nowrap font-display text-xl font-bold leading-tight">
                     {formatCurrencyMWK(
                       featuredInvoice && isPayable(featuredInvoice.status)
                         ? featuredInvoice.total_amount
@@ -665,7 +664,7 @@ export default function ClientInvoices({
                   View invoice status, due dates, and recorded payments.
                 </p>
               </div>
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-gray-200 p-1 dark:bg-gray-800">
+              <div className="grid grid-cols-3 gap-1 rounded-2xl border border-gray-200/80 bg-gray-100 p-1 dark:border-gray-800 dark:bg-gray-900">
                 {[
                   { value: 'all', label: `All (${invoices.length})` },
                   { value: 'outstanding', label: `Unpaid (${stats.outstanding})` },
@@ -676,10 +675,10 @@ export default function ClientInvoices({
                     type="button"
                     aria-pressed={mobileFilter === tab.value}
                     onClick={() => setFilter(tab.value)}
-                    className={`min-h-10 rounded-lg px-1.5 text-xs font-semibold transition-colors ${
+                    className={`min-h-11 rounded-xl px-1 text-[11px] font-semibold transition-colors ${
                       mobileFilter === tab.value
                         ? 'bg-white text-red-900 shadow-sm dark:bg-gray-700 dark:text-white'
-                        : 'text-gray-600 hover:text-red-900 dark:text-gray-300 dark:hover:text-white'
+                        : 'text-gray-600 hover:bg-white/70 hover:text-red-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
                     }`}
                   >
                     {tab.label}

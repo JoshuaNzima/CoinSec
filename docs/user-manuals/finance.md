@@ -107,25 +107,41 @@ following up.*
 4. Select **View run** to review its period, status, totals, and payees.
 5. Use **Search payees** or **Payee type** on the run detail page if needed.
 
-When creating a run, the selected payroll group is preselected in the payee
-list. Search the list and manually add or remove eligible people before
-creating the run; people from other payroll groups can be included when needed.
+HR manages payroll group membership and whether each person is included in
+future payroll. When creating a run, select the group and period; the run
+automatically includes all active, HR-approved payees assigned to that group.
+Finance cannot add or remove individual people from the payroll roster. Contact
+HR to correct a group assignment or inclusion status before creating the run.
 Staff runs are grouped by department, which HR can set on the staff payroll
 salary assignments page. Guard runs remain grouped by zone and client site.
-Employee numbers are omitted from payroll registers.
+Employee numbers are omitted from payroll registers. Registers on screen and
+printed payroll reports itemize post-PAYE additions and deductions for each
+payee, with totals shown separately from gross and net pay. The printed register
+also shows the total payout, calculated from all payees' net pay.
 
-Payroll uses a 26-working-day monthly basis for Guards and the listed officer,
-supervisory, control-room, driver, and front-office roles. Other Staff use a
-22-working-day basis. Partial staff periods are prorated from the applicable
-monthly count. Day pay rounds to cents, rather than thousands, so a complete
-monthly salary is not reduced or increased by rounding.
+HR can set off days per week for each pay group. When configured, payroll
+derives its monthly working-day basis from the rounded annual average
+`((7 - off days) * 52 / 12)` and uses it instead of the role-based default.
+One off day per week gives 26 workdays/month; two gives 22. Unconfigured groups
+retain the existing rule: Guards and listed officer, supervisory, control-room,
+driver, and front-office roles use 26 days; other Staff use 22. Partial staff
+periods are prorated from the applicable monthly count. Day pay rounds to
+cents, rather than thousands, so a complete monthly salary is not reduced or
+increased by rounding. Guard workday counts continue to be calculated from
+attendance. Updated group settings apply when entries are generated; existing
+entries are not recalculated automatically. Regenerating a draft run uses the
+current setting.
 
 New payroll calculations include Malawi monthly PAYE, shown separately for each
-payee and included in deductions and net pay. PAYE is calculated from gross
-monthly pay using the current configured-in-code MRA bands. Existing payroll
-runs are not recalculated automatically. The MRA calculator does not label the
-bands with an effective tax year, so confirm the applicable MRA schedule and
-your organisation's monthly payroll period before finalising a run.
+payee and included in deductions and net pay. PAYE is calculated from taxable
+gross (base pay and overtime) using the current configured-in-code MRA bands.
+Profile/task allowances and manual addition lines are excluded from taxable
+gross and credited to net after PAYE; overtime remains taxable. Payslips list
+post-PAYE additions separately. Existing entries are not recalculated
+automatically, but regenerating or editing a draft entry applies the current
+calculation. The MRA calculator does not label the bands with an effective tax
+year, so confirm the applicable MRA schedule and your organisation's monthly
+payroll period before finalising a run.
 
 For a new payroll run, Finance prepares and checks the entries. Regenerating
 replaces entries and removes manual adjustments. When the run is ready, a
@@ -142,6 +158,10 @@ configured. Payslips with a valid employee email are queued for email after
 Admin approval. Authorised HR, Finance, and Admin users can download an
 individual payslip or a combined PDF for printing. Runs created before the
 approval workflow retain their existing legacy processing behavior.
+
+Employees can also open **My Profile** and select **Payslips** to view and
+download their own approved, processed payroll statements. This self-service
+list does not expose other employees' payroll entries.
 
 HR can enter a salary in **Gross** or **Net after PAYE** mode on the payroll
 salary assignments page. Net mode calculates the gross monthly salary needed

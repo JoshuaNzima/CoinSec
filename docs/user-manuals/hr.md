@@ -118,6 +118,14 @@ payroll runs. It requires HR salary-management access.
 
 ### Assign people to payroll groups
 
+HR configures weekly off days under **Compensation → Pay groups and position
+hierarchy**. An explicit setting overrides the role-based workday default for
+newly generated entries, using an annual-average monthly basis (one off day per
+week gives 26 workdays/month; two gives 22). Leaving it unset preserves the
+existing role rules. Guard workday counts continue to come from attendance.
+Existing entries are not recalculated automatically; regenerating a draft run
+uses the current setting.
+
 1. On **Manage employee salaries**, choose **Guards** or **Staff**.
 2. Use **Filter by payroll group** or search to find the people to move.
 3. Change one person using the **Payroll group** selector on their row and
@@ -126,8 +134,12 @@ payroll runs. It requires HR salary-management access.
 4. Assigning a person to a new group removes them from their previous group.
    Existing salary overrides are preserved; payees without profiles use the
    new group default. Existing payroll runs do not change.
+5. Clear **Include in payroll** on a row and save to keep that person out of
+   future payroll runs. Re-select it and save to include them again. Group
+   assignments and payroll inclusion are managed by HR; Finance creates runs
+   for the HR-defined group roster.
 
-The individual group selector and bulk membership actions require HR
+The individual group selector, payroll inclusion toggle, and bulk membership actions require HR
 salary-management access.
 
 ## Screenshots to capture

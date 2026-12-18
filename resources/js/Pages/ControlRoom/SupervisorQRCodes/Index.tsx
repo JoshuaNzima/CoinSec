@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Button } from '@/Components/ui/button';
+import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import IconMapper from '@/Components/IconMapper';
 import CheckpointQrDialog from '../Checkpoints/components/CheckpointQrDialog';
@@ -50,8 +51,7 @@ const QrCodeManagement: React.FC<QrCodePageProps> = ({ zones = [], checkpoints }
     <AuthenticatedLayout header="QR Code Management">
       <Head title="QR Code Management" />
 
-      <div className="py-6">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <PageContainer>
           <PageHeader
             title="QR Codes"
             description="Generate, view and print the QR codes for sites, zones and checkpoints."
@@ -67,10 +67,9 @@ const QrCodeManagement: React.FC<QrCodePageProps> = ({ zones = [], checkpoints }
                 </Button>
               </div>
             }
-            className="mb-6"
           />
 
-          <div className="mb-6">
+          <div>
             <QrStatsGrid totals={totals} />
           </div>
 
@@ -121,8 +120,7 @@ const QrCodeManagement: React.FC<QrCodePageProps> = ({ zones = [], checkpoints }
           )}
 
           <ZonesOverviewCard zones={zones} />
-        </div>
-      </div>
+      </PageContainer>
 
       <CheckpointQrDialog
         open={qrDialog.open}

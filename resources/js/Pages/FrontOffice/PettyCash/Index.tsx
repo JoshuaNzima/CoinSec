@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
+import { PageContainer } from '@/Components/ui/page-container';
+import { PageHeader } from '@/Components/ui/page-header';
 import { Input } from '@/Components/ui/input';
 import { Badge } from '@/Components/ui/badge';
 import {
@@ -161,16 +163,12 @@ export default function PettyCashIndex({ entries, stats, filters, categories }: 
     <AuthenticatedLayout header="Petty Cash Management">
       <Head title="Petty Cash" />
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Wallet className="w-6 h-6 text-red-500" />
-            Petty Cash Management
-          </h1>
-          <p className="text-muted-foreground mt-1">Track office expenses and petty cash replenishments</p>
-        </div>
-        <div className="flex gap-2">
+      <PageContainer>
+        <PageHeader
+          title="Petty Cash Management"
+          description="Track office expenses and petty cash replenishments."
+          actions={
+            <div className="flex flex-col gap-2 sm:flex-row">
           {stats.pending_sync_amount > 0 && (
             <Button
               variant="outline"
@@ -308,11 +306,12 @@ export default function PettyCashIndex({ entries, stats, filters, categories }: 
               </form>
             </DialogContent>
           </Dialog>
-        </div>
-      </div>
+            </div>
+          }
+        />
 
       {/* Balance Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <Card className="bg-card border-border">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
@@ -398,7 +397,7 @@ export default function PettyCashIndex({ entries, stats, filters, categories }: 
       </div>
 
       {/* Search & Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+      <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -598,6 +597,7 @@ export default function PettyCashIndex({ entries, stats, filters, categories }: 
           </div>
         </CardContent>
       </Card>
+      </PageContainer>
     </AuthenticatedLayout>
   );
 }

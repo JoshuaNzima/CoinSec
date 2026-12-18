@@ -9,11 +9,13 @@
         h1 { font-size: 18px; margin: 0 0 5px; }
         h2 { font-size: 12px; margin: 12px 0 5px; }
         .meta { color: #4b5563; margin-bottom: 12px; }
+        .payout-total { background: #e8f3ec; border: 1px solid #86b69a; font-size: 13px; font-weight: bold; margin: 0 0 12px; padding: 9px 12px; }
+        .payout-total strong { float: right; font-size: 15px; }
         table { border-collapse: collapse; width: 100%; }
         th, td { border: 1px solid #d1d5db; padding: 5px; vertical-align: top; }
         th { background: #f3f4f6; text-align: left; }
         .number { text-align: right; white-space: nowrap; }
-        .deduction-breakdown { line-height: 1.35; white-space: normal; }
+        .addition-breakdown, .deduction-breakdown { line-height: 1.35; white-space: normal; }
         .muted { color: #6b7280; }
         tfoot th { background: #e5e7eb; }
         .zone { margin-bottom: 14px; }
@@ -29,6 +31,11 @@
         Period: {{ $run->period_start->format('d M Y') }} – {{ $run->period_end->format('d M Y') }}
         &nbsp; | &nbsp; Group: {{ $groupLabel }}
         &nbsp; | &nbsp; Status: {{ ucfirst($run->status) }}
+        <br>Post-PAYE additions are itemized separately from gross and added after deductions.
+    </div>
+    <div class="payout-total">
+        Total payout (net pay)
+        <strong>MWK {{ number_format($totalPayout, 2) }}</strong>
     </div>
 
     @if ($run->payee_type === 'user')
@@ -42,6 +49,7 @@
                             <th>Staff member</th>
                             <th class="number">Days worked</th>
                             <th class="number">Gross</th>
+                            <th>Post-PAYE additions</th>
                             <th>Deductions</th>
                             <th class="number">Net pay</th>
                         </tr>
@@ -53,6 +61,18 @@
                                 <td>{{ $row['payee_name'] ?? 'Unknown payee' }}</td>
                                 <td class="number">{{ number_format($row['days_worked'], 2) }}</td>
                                 <td class="number">{{ number_format($row['gross'], 2) }}</td>
+                                <td>
+                                    @if (($row['addition_breakdown'] ?? []) !== [])
+                                        <div class="addition-breakdown">
+                                            @foreach ($row['addition_breakdown'] as $addition)
+                                                <div>{{ $addition['label'] }}: {{ number_format($addition['amount'], 2) }}</div>
+                                            @endforeach
+                                            <strong>Total: {{ number_format($row['additions'] ?? 0, 2) }}</strong>
+                                        </div>
+                                    @else
+                                        <span class="muted">—</span>
+                                    @endif
+                                </td>
                                 <td>
                                     @if ($row['deduction_breakdown'] !== [])
                                         <div class="deduction-breakdown">
@@ -74,6 +94,7 @@
                             <th colspan="2">Department total</th>
                             <th class="number">{{ number_format($department['days_worked'], 2) }}</th>
                             <th class="number">{{ number_format($department['gross'], 2) }}</th>
+                            <th class="number">{{ number_format($department['additions'] ?? 0, 2) }}</th>
                             <th class="number">{{ number_format($department['deductions'], 2) }}</th>
                             <th class="number">{{ number_format($department['net'], 2) }}</th>
                         </tr>
@@ -94,6 +115,7 @@
                             <th>Guard / payee</th>
                             <th class="number">Days worked</th>
                             <th class="number">Gross</th>
+                            <th>Post-PAYE additions</th>
                             <th>Deductions</th>
                             <th class="number">Net pay</th>
                         </tr>
@@ -109,6 +131,18 @@
                                     <td>{{ $row['payee_name'] ?? ucfirst($row['payee_type']).' #'.$row['payee_id'] }}</td>
                                     <td class="number">{{ number_format($row['days_worked'], 2) }}</td>
                                     <td class="number">{{ number_format($row['gross'], 2) }}</td>
+                                    <td>
+                                        @if (($row['addition_breakdown'] ?? []) !== [])
+                                            <div class="addition-breakdown">
+                                                @foreach ($row['addition_breakdown'] as $addition)
+                                                    <div>{{ $addition['label'] }}: {{ number_format($addition['amount'], 2) }}</div>
+                                                @endforeach
+                                                <strong>Total: {{ number_format($row['additions'] ?? 0, 2) }}</strong>
+                                            </div>
+                                        @else
+                                            <span class="muted">—</span>
+                                        @endif
+                                    </td>
                                     <td>
                                         @if ($row['deduction_breakdown'] !== [])
                                             <div class="deduction-breakdown">
@@ -131,6 +165,7 @@
                             <th colspan="2">Zone total</th>
                             <th class="number">{{ number_format($zone['days_worked'], 2) }}</th>
                             <th class="number">{{ number_format($zone['gross'], 2) }}</th>
+                            <th class="number">{{ number_format($zone['additions'] ?? 0, 2) }}</th>
                             <th class="number">{{ number_format($zone['deductions'], 2) }}</th>
                             <th class="number">{{ number_format($zone['net'], 2) }}</th>
                         </tr>

@@ -93,6 +93,14 @@ export default function AgentChats({ className = '' }: Props) {
     return () => clearInterval(interval);
   }, [polling, fetchPendingSessions, fetchActiveSessions]);
 
+  useEffect(() => {
+    if (!selectedSession) return;
+    const updatedSession = activeSessions.find((session) => session.session_id === selectedSession.session_id);
+    if (updatedSession && updatedSession !== selectedSession) {
+      setSelectedSession(updatedSession);
+    }
+  }, [activeSessions, selectedSession]);
+
   const setLoadingState = (key: string, value: boolean) => {
     setLoading((prev) => ({ ...prev, [key]: value }));
   };
@@ -172,13 +180,7 @@ export default function AgentChats({ className = '' }: Props) {
       const data = await res.json();
       if (data.success) {
         setResponseMessage('');
-        // Refresh the session
         fetchActiveSessions();
-        // Update selected session
-        const updated = activeSessions.find((s) => s.session_id === selectedSession.session_id);
-        if (updated) {
-          setSelectedSession(updated);
-        }
       } else {
         push(data.message || 'Failed to send message', 'error');
       }

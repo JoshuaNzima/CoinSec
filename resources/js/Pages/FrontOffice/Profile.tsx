@@ -3,8 +3,6 @@ import { Head, usePage } from '@inertiajs/react';
 import ProfilePage from '@/Components/Profile/ProfilePage';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageProps } from '@/types';
-import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
 
 interface UserData {
   id: number;
@@ -12,6 +10,7 @@ interface UserData {
   email: string;
   phone: string | null;
   department: string | null;
+  employee_id?: string | null;
   role: string | { id: number; name: string };
   avatar?: string | null;
   created_at: string;
@@ -28,28 +27,25 @@ export default function FrontOfficeProfile() {
   return (
     <>
       <Head title={`Profile - ${roleLabel}`} />
-      <PageContainer>
-        <PageHeader title={'Profile'} />
-        <ProfilePage
-          user={{
-            ...user,
-            phone: user.phone ?? undefined,
-            avatar: user.avatar ?? undefined,
-            role: typeof user.role === 'string' ? user.role : user.role.name,
-          }}
-          roleLabel={roleLabel}
-          updateRoute="front-office.profile.update"
-          passwordRoute="password.update"
-          notificationOptions={[
-            { key: 'email', label: 'Email notifications', defaultChecked: true },
-            { key: 'visitors', label: 'Visitor alerts', defaultChecked: true },
-            { key: 'appointments', label: 'Appointment reminders', defaultChecked: true },
-          ]}
-          tabs={['overview', 'settings']}
-          pageTitle={`Profile - ${roleLabel}`}
-          renderLayout={(children) => <AuthenticatedLayout header="Profile">{children}</AuthenticatedLayout>}
-        />
-      </PageContainer>
+      <ProfilePage
+        user={{
+          ...user,
+          phone: user.phone ?? undefined,
+          avatar: user.avatar ?? undefined,
+          role: typeof user.role === 'string' ? user.role : user.role.name,
+        }}
+        roleLabel={roleLabel}
+        updateRoute="front-office.profile.update"
+        updateMethod="put"
+        passwordRoute="password.update"
+        notificationOptions={[
+          { key: 'email', label: 'Email notifications', defaultChecked: true },
+          { key: 'visitors', label: 'Visitor alerts', defaultChecked: true },
+          { key: 'appointments', label: 'Appointment reminders', defaultChecked: true },
+        ]}
+        tabs={['overview', 'settings']}
+        renderLayout={(children) => <AuthenticatedLayout header="Profile">{children}</AuthenticatedLayout>}
+      />
     </>
   );
 }

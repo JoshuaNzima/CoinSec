@@ -4,7 +4,7 @@ import { getInitials } from '@/utils/initials';
 import type { PortalGuard } from '@/types/clientPortalGuards';
 
 /** How the guard is being presented in this particular list. */
-export type GuardListItemRole = 'assigned' | 'reliever' | 'standby';
+export type GuardListItemRole = 'assigned' | 'reliever';
 
 interface GuardListItemProps {
   guard: PortalGuard;
@@ -30,11 +30,6 @@ const ROLE_STYLES: Record<GuardListItemRole, RoleStyle> = {
     pill: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
     label: 'Reliever',
   },
-  standby: {
-    avatar: 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300',
-    pill: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-    label: 'Standby',
-  },
 };
 
 /** Turn a raw `position` value (`guard`, `sergeant`…) into a display label. */
@@ -53,9 +48,9 @@ export default function GuardListItem({ guard, role }: GuardListItemProps) {
   const style = ROLE_STYLES[role];
 
   return (
-    <div className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+    <div className="flex items-start gap-3 rounded-xl border border-gray-200/70 bg-white p-3 transition-colors hover:border-rose-200 hover:bg-rose-50/30 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-red-900 dark:hover:bg-red-950/10">
       <div
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${style.avatar}`}
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${style.avatar}`}
         aria-hidden="true"
       >
         {getInitials(guard.name)}
@@ -64,12 +59,12 @@ export default function GuardListItem({ guard, role }: GuardListItemProps) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">{guard.name}</p>
-          <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wide ${style.pill}`}>
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${style.pill}`}>
             {style.label}
           </span>
         </div>
 
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
           <span className="inline-flex items-center gap-1">
             <IconMapper name="Shield" size={12} />
             {formatPosition(guard.position)}
@@ -85,7 +80,7 @@ export default function GuardListItem({ guard, role }: GuardListItemProps) {
         {guard.phone && (
           <a
             href={`tel:${guard.phone}`}
-            className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-red-600 dark:text-red-400 hover:underline"
+            className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-red-800 transition-colors hover:bg-rose-50 hover:text-red-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 dark:text-red-300 dark:hover:bg-red-950/40 dark:hover:text-white"
           >
             <IconMapper name="Phone" size={12} />
             {guard.phone}

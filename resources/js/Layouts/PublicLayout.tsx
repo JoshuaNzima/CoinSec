@@ -97,7 +97,7 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
               ))}
               <Link
                 href={resolveRoute('login')}
-                className="ml-2 inline-flex items-center gap-2 bg-coin-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
+                className="ml-2 inline-flex items-center gap-2 rounded-md bg-coin-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path
@@ -114,7 +114,7 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
             {/* Mobile Hamburger */}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="relative flex h-10 w-10 flex-col items-center justify-center gap-1.5 border border-coin-border md:hidden dark:border-gray-700"
+              className="relative flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-md border border-coin-border md:hidden dark:border-gray-700"
               aria-label="Toggle menu"
             >
               <span
@@ -154,7 +154,7 @@ export default function PublicLayout({ title = 'Coin Security', children }: Prop
                 <Link
                   href={resolveRoute('login')}
                   onClick={() => setMobileOpen(false)}
-                  className="mt-2 bg-coin-700 px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
+                  className="mt-2 rounded-md bg-coin-700 px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500"
                 >
                   Login
                 </Link>

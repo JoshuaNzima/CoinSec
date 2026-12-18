@@ -1,6 +1,7 @@
 import React from 'react';
 import { Head, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { PageContainer } from '@/Components/ui/page-container';
 import { Button } from '@/Components/ui/button';
 import { PageHeader } from '@/Components/ui/page-header';
 import IconMapper from '@/Components/IconMapper';
@@ -30,8 +31,7 @@ const IncentivesDashboard: React.FC<IncentivePageProps> = ({ stats, recentEntrie
     <AuthenticatedLayout header="Incentives">
       <Head title="Incentives - Control Room" />
 
-      <div className="py-6">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <PageContainer>
           <PageHeader
             title="Incentives"
             description="Read-only view of the incentive system and the supervisor incentive records."
@@ -51,14 +51,12 @@ const IncentivesDashboard: React.FC<IncentivePageProps> = ({ stats, recentEntrie
                 </Button>
               </div>
             }
-            className="mb-6"
           />
 
           <IncentiveSystemStatsCard stats={stats.incentive_system} />
           <SupervisorIncentiveStatsCard stats={stats.supervisor_incentives} />
           <RecentEntriesCard entries={recentEntries} />
-        </div>
-      </div>
+      </PageContainer>
     </AuthenticatedLayout>
   );
 };

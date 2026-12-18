@@ -29,13 +29,13 @@ export default function ClientServices({ auth, client, services }: ClientService
   return (
     <ClientLayout title="Our Services" user={auth?.user}>
       <Head title="Our Services" />
-      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
+      <div className="min-h-full bg-gradient-to-br from-slate-50 via-white to-rose-50/40 dark:from-gray-950 dark:via-gray-900 dark:to-red-950/10 sm:min-h-screen">
         <ClientPageHeader
           title="Our Services"
           subtitle="Services currently assigned to your account"
           icon="ShieldCheck"
         />
-        <div className="mx-auto max-w-5xl space-y-3.5 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8">
+        <div className="client-page-content mx-auto max-w-5xl space-y-3.5 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8">
           {!client ? (
             <Card className="p-6 text-center dark:border-gray-700 dark:bg-gray-800">
               <p className="font-semibold text-red-950 dark:text-white">No client account is linked</p>
@@ -46,9 +46,12 @@ export default function ClientServices({ auth, client, services }: ClientService
           ) : services.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
               {services.map((service) => (
-                <Card key={service.id} className="p-5 dark:border-gray-700 dark:bg-gray-800 sm:p-6">
+                <Card
+                  key={service.id}
+                  className="rounded-2xl border-gray-200/80 p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6"
+                >
                   <div className="flex items-start gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-900 dark:bg-red-950/50 dark:text-red-200">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-red-900 ring-1 ring-inset ring-rose-100 dark:bg-red-950/50 dark:text-red-200 dark:ring-red-900/50">
                       <IconMapper name="ShieldCheck" size={21} />
                     </span>
                     <div className="min-w-0">

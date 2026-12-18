@@ -48,7 +48,7 @@ export default function Careers({ jobs = [] as Job[] }: { jobs: Job[] }) {
           actions={
             <a
               href="mailto:info@coinsecuritymw.com"
-              className="inline-flex items-center gap-2 bg-white px-5 py-3 text-sm font-semibold text-coin-900 transition-colors hover:bg-coin-100 dark:text-coin-900"
+              className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-3 text-sm font-semibold text-coin-900 transition-colors hover:bg-coin-100 dark:text-coin-900"
             >
               Ask about working with us
             </a>
@@ -62,7 +62,7 @@ export default function Careers({ jobs = [] as Job[] }: { jobs: Job[] }) {
                 <p className="mt-2">Check back soon for new opportunities.</p>
               </div>
             )}
-            <div className="divide-y divide-gray-200 border-y border-gray-200 dark:divide-gray-800 dark:border-gray-800">
+            <div className="divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
               {jobs.map((job) => (
                 <article
                   key={job.id}
@@ -76,7 +76,7 @@ export default function Careers({ jobs = [] as Job[] }: { jobs: Job[] }) {
                   </div>
                   <button
                     onClick={() => setSelected(job)}
-                    className="inline-flex items-center gap-2 self-start bg-coin-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500 sm:self-auto"
+                    className="inline-flex items-center gap-2 self-start rounded-md bg-coin-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-coin-600 dark:bg-coin-600 dark:hover:bg-coin-500 sm:self-auto"
                   >
                     <IconMapper name="FileText" className="h-4 w-4" /> Apply
                   </button>
@@ -108,7 +108,7 @@ export default function Careers({ jobs = [] as Job[] }: { jobs: Job[] }) {
                       value={data.candidate_name}
                       onChange={(e) => setData('candidate_name', e.target.value)}
                       required
-                      className="w-full border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
+                      className="w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
                     />
                     {errors.candidate_name && (
                       <div className="mt-1 text-sm text-red-700 dark:text-red-300">{errors.candidate_name}</div>
@@ -121,7 +121,7 @@ export default function Careers({ jobs = [] as Job[] }: { jobs: Job[] }) {
                       value={data.email}
                       onChange={(e) => setData('email', e.target.value)}
                       required
-                      className="w-full border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
+                      className="w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
                     />
                     {errors.email && <div className="mt-1 text-sm text-red-700 dark:text-red-300">{errors.email}</div>}
                   </div>
@@ -131,7 +131,7 @@ export default function Careers({ jobs = [] as Job[] }: { jobs: Job[] }) {
                   <input
                     value={data.phone}
                     onChange={(e) => setData('phone', e.target.value)}
-                    className="w-full border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
+                    className="w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
                   />
                   {errors.phone && <div className="mt-1 text-sm text-red-700 dark:text-red-300">{errors.phone}</div>}
                 </div>
@@ -143,7 +143,7 @@ export default function Careers({ jobs = [] as Job[] }: { jobs: Job[] }) {
                     type="file"
                     accept=".pdf,.doc,.docx"
                     onChange={(e) => setData('resume', e.currentTarget.files?.[0] ?? null)}
-                    className="block w-full text-sm text-gray-600 file:mr-4 file:border-0 file:bg-coin-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-coin-800 hover:file:bg-coin-200 dark:text-gray-300 dark:file:bg-coin-900 dark:file:text-coin-100 dark:hover:file:bg-coin-800"
+                    className="block w-full text-sm text-gray-600 file:mr-4 file:rounded-md file:border-0 file:bg-coin-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-coin-800 hover:file:bg-coin-200 dark:text-gray-300 dark:file:bg-coin-900 dark:file:text-coin-100 dark:hover:file:bg-coin-800"
                   />
                   {errors.resume && <div className="mt-1 text-sm text-red-700 dark:text-red-300">{errors.resume}</div>}
                 </div>
@@ -152,7 +152,7 @@ export default function Careers({ jobs = [] as Job[] }: { jobs: Job[] }) {
                   <textarea
                     value={data.notes}
                     onChange={(e) => setData('notes', e.target.value)}
-                    className="min-h-[120px] w-full resize-y border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
+                    className="min-h-[120px] w-full resize-y rounded-md border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-coin-600 focus:outline-none focus:ring-2 focus:ring-coin-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
                   />
                   {errors.notes && <div className="mt-1 text-sm text-red-700 dark:text-red-300">{errors.notes}</div>}
                 </div>
@@ -161,7 +161,7 @@ export default function Careers({ jobs = [] as Job[] }: { jobs: Job[] }) {
                 <button
                   type="submit"
                   disabled={processing}
-                  className="inline-flex items-center justify-center gap-2 bg-coin-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-coin-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-coin-600 dark:hover:bg-coin-500"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-coin-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-coin-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-coin-600 dark:hover:bg-coin-500"
                 >
                   <IconMapper name="Send" className="h-5 w-5" /> Submit
                 </button>

@@ -23,6 +23,7 @@ interface Payee {
   site_name: string | null;
   zone_name: string | null;
   monthly_salary: string | number;
+  payroll_eligible: boolean;
   group_base_salary: string | number;
   payroll_group: string;
   has_linked_user_profile?: boolean;
@@ -64,6 +65,7 @@ function PayeeRow({
     monthly_salary: Number(payee.monthly_salary),
     salary_basis: 'gross' as 'gross' | 'net',
     payroll_group: payee.payroll_group,
+    payroll_eligible: payee.payroll_eligible,
     department: payee.department ?? '',
   });
 
@@ -85,6 +87,7 @@ function PayeeRow({
             form.setData((current) => ({
               ...current,
               monthly_salary: Number(updatedPayee.monthly_salary),
+              payroll_eligible: updatedPayee.payroll_eligible,
               salary_basis: 'gross',
               department: updatedPayee.department ?? '',
             }));
@@ -179,6 +182,15 @@ function PayeeRow({
                   ))}
                 </select>
               </div>
+              <label className="flex items-center gap-2 pt-5 text-xs font-medium text-gray-700 dark:text-gray-300">
+                <input
+                  type="checkbox"
+                  checked={form.data.payroll_eligible}
+                  onChange={(event) => form.setData('payroll_eligible', event.target.checked)}
+                  className="rounded border-gray-300 text-coin-700 focus:ring-coin-600"
+                />
+                Include in payroll
+              </label>
               {payee.payee_type === 'user' && (
                 <>
                   <label className="sr-only" htmlFor={`department-${payee.payee_id}`}>
@@ -369,7 +381,8 @@ export default function PayrollProfiles({
         <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
           Paygroup rate changes apply to every assigned payee without an individual override. Reset salary amounts to
           clear overrides for all payees in the current Guards or Staff mode, including inactive payees. Existing
-          payroll runs keep their saved amounts.
+          payroll runs keep their saved amounts. Clear the Include in payroll checkbox on a person and save to keep
+          them out of future payroll runs.
         </p>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <label className="sr-only" htmlFor="payee-search">

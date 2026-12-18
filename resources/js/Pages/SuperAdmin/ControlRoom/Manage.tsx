@@ -16,7 +16,6 @@ export default function ControlRoomManage() {
     <AuthenticatedLayout header="Control Room">
       <Head title="Super Admin • Manage Control Room" />
       <PageContainer>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           <SuperAdminPageHeader
             title="Control Room Operations"
             description="Monitoring, incident response, alerts and operational zones."
@@ -61,7 +60,6 @@ export default function ControlRoomManage() {
               category="CONFIGURATION"
             />
           </div>
-        </div>
         <Dialog open={zonesOpen} onOpenChange={setZonesOpen}>
           <DialogContent size="sm">
             <DialogHeader>

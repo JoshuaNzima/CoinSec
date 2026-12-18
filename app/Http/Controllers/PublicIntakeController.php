@@ -18,8 +18,7 @@ class PublicIntakeController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'phone' => 'nullable|string|max:50',
-            'client_name' => 'nullable|string|max:255',
-            'client_site' => 'nullable|string|max:255',
+            'location' => 'nullable|string|max:255',
             'title' => 'nullable|string|max:255',
             'description' => 'required|string',
             'attachments.*' => 'file|max:5120',
@@ -31,7 +30,6 @@ class PublicIntakeController extends Controller
             $typeSpecific = [
                 'title' => 'required|string|max:255',
                 'category' => 'required|in:complaint,incident,request,maintenance,emergency',
-                'priority' => 'required|in:low,medium,high,critical',
             ];
         } elseif ($request->input('type') === 'down') {
             $typeSpecific = [
@@ -64,11 +62,10 @@ class PublicIntakeController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
-            'client_name' => $validated['client_name'] ?? null,
-            'client_site' => $validated['client_site'] ?? null,
+            'location' => $validated['location'] ?? null,
             'title' => $validated['title'] ?? null,
             'category' => $validated['category'] ?? null,
-            'priority' => $validated['priority'] ?? null,
+            'priority' => $validated['type'] === 'ticket' ? 'medium' : null,
             'description' => $validated['description'],
             'attachments' => $attachments,
             'status' => 'open',

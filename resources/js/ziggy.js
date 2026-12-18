@@ -159,15 +159,7 @@ const Ziggy = {
     'admin.settings.index': { uri: 'admin\/settings', methods: ['GET', 'HEAD'] },
     'admin.reports.index': { uri: 'admin\/reports', methods: ['GET', 'HEAD'] },
     'admin.users.index': { uri: 'admin\/users', methods: ['GET', 'HEAD'] },
-    'admin.users.create': { uri: 'admin\/users\/create', methods: ['GET', 'HEAD'] },
     'admin.users.store': { uri: 'admin\/users', methods: ['POST'] },
-    'admin.users.show': { uri: 'admin\/users\/{user}', methods: ['GET', 'HEAD'], parameters: ['user'] },
-    'admin.users.edit': {
-      uri: 'admin\/users\/{user}\/edit',
-      methods: ['GET', 'HEAD'],
-      parameters: ['user'],
-      bindings: { user: 'id' },
-    },
     'admin.users.update': {
       uri: 'admin\/users\/{user}',
       methods: ['PUT', 'PATCH'],

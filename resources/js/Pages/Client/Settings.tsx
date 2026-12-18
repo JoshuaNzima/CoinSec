@@ -94,29 +94,33 @@ export default function ClientSettings({ auth, client, settings }: ClientSetting
     field: keyof Settings;
     icon: string;
   }> = ({ label, description, field, icon }) => (
-    <div className="flex items-center justify-between p-3 sm:p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-200/70 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-900 sm:p-4">
       <div className="flex items-start gap-3 min-w-0 flex-1">
         <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg shrink-0">
           <IconMapper name={icon} size={18} className="text-red-600 dark:text-red-400" />
         </div>
         <div className="min-w-0">
           <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{label}</p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{description}</p>
+          <p className="text-xs leading-4 text-gray-500 dark:text-gray-400">{description}</p>
         </div>
       </div>
       <button
         type="button"
         onClick={() => handleToggle(field)}
         disabled={loading[field]}
-        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 ${
-          form[field] ? 'bg-red-600' : 'bg-gray-300 dark:bg-gray-600'
-        } ${loading[field] ? 'opacity-60 cursor-not-allowed' : ''}`}
+        aria-label={`${label} ${form[field] ? 'enabled' : 'disabled'}`}
+        aria-pressed={Boolean(form[field])}
+        className={`relative inline-flex h-11 w-12 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 ${
+          loading[field] ? 'cursor-not-allowed opacity-60' : ''
+        }`}
       >
         <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-            form[field] ? 'translate-x-6' : 'translate-x-1'
+          className={`flex h-7 w-12 items-center rounded-full px-1 transition-colors ${
+            form[field] ? 'justify-end bg-red-600' : 'justify-start bg-gray-300 dark:bg-gray-600'
           }`}
-        />
+        >
+          <span aria-hidden="true" className="inline-block h-5 w-5 rounded-full bg-white shadow-sm" />
+        </span>
       </button>
     </div>
   );
@@ -125,10 +129,10 @@ export default function ClientSettings({ auth, client, settings }: ClientSetting
     <ClientLayout title="Settings" user={auth?.user}>
       <Head title="Settings" />
 
-      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
+      <div className="min-h-full bg-gradient-to-br from-slate-50 via-white to-rose-50/40 dark:from-gray-950 dark:via-gray-900 dark:to-red-950/10 sm:min-h-screen">
         <ClientPageHeader title="Settings" subtitle="Manage your preferences" icon="Settings" />
 
-        <div className="mx-auto max-w-4xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
+        <div className="client-page-content mx-auto max-w-4xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
           {/* Error Display */}
           {errors.general && (
             <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
@@ -215,7 +219,7 @@ export default function ClientSettings({ auth, client, settings }: ClientSetting
                     value={form.language}
                     onChange={(e) => handleSelectChange('language', e.target.value)}
                     disabled={loading.language}
-                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm disabled:opacity-60"
+                    className="w-40 max-w-[48%] rounded-xl border border-gray-300 bg-white px-3 py-2 text-right text-sm text-gray-900 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
                   >
                     <option value="en">English</option>
                   </select>
@@ -238,7 +242,7 @@ export default function ClientSettings({ auth, client, settings }: ClientSetting
                     value={form.timezone}
                     onChange={(e) => handleSelectChange('timezone', e.target.value)}
                     disabled={loading.timezone}
-                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm disabled:opacity-60"
+                    className="w-40 max-w-[48%] rounded-xl border border-gray-300 bg-white px-3 py-2 text-right text-sm text-gray-900 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
                   >
                     <option value="Africa/Blantyre">Africa/Blantyre (CAT)</option>
                     <option value="Africa/Lusaka">Africa/Lusaka (CAT)</option>
@@ -265,7 +269,7 @@ export default function ClientSettings({ auth, client, settings }: ClientSetting
                     value={form.date_format}
                     onChange={(e) => handleSelectChange('date_format', e.target.value)}
                     disabled={loading.date_format}
-                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm disabled:opacity-60"
+                    className="w-40 max-w-[48%] rounded-xl border border-gray-300 bg-white px-3 py-2 text-right text-sm text-gray-900 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
                   >
                     <option value="d/m/Y">DD/MM/YYYY</option>
                     <option value="m/d/Y">MM/DD/YYYY</option>

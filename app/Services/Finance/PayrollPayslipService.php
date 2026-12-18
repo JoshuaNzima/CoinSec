@@ -29,6 +29,9 @@ class PayrollPayslipService
             $employee = $entry->payee_type === 'user'
                 ? $users->get($entry->payee_id)
                 : $guards->get($entry->payee_id);
+            $allowances = $entry->allowances ?? [];
+            $usesPostTaxAdditionTreatment = ($entry->deductions['paye_tax_treatment'] ?? null)
+                === PayrollEntry::PAYE_TAX_TREATMENT_POST_TAX_ADDITIONS;
 
             return [
                 'entry_id' => $entry->id,
@@ -38,7 +41,12 @@ class PayrollPayslipService
                 'department' => $entry->department,
                 'days_worked' => (float) $entry->days_worked,
                 'base_amount' => (float) $entry->base_amount,
-                'allowances' => $this->allowanceLines($entry->allowances ?? []),
+                'taxable_additions' => $usesPostTaxAdditionTreatment
+                    ? $this->overtimeLines($allowances)
+                    : $this->allowanceLines($allowances),
+                'post_tax_additions' => $usesPostTaxAdditionTreatment
+                    ? $this->postTaxAdditionLines($allowances)
+                    : [],
                 'deductions' => $this->deductionLines($entry->deductions ?? []),
                 'gross' => (float) $entry->gross,
                 'net' => (float) $entry->net,
@@ -70,6 +78,31 @@ class PayrollPayslipService
         }
 
         return [...$lines, ...$this->namedLines($allowances['manual_additions'] ?? [], 'Addition')];
+    }
+
+    /**
+     * @param  array<string, mixed>  $allowances
+     * @return array<int, array{label: string, amount: float}>
+     */
+    private function overtimeLines(array $allowances): array
+    {
+        $overtime = (float) ($allowances['overtime'] ?? 0);
+
+        return $overtime !== 0.0
+            ? [['label' => 'Overtime', 'amount' => $overtime]]
+            : [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $allowances
+     * @return array<int, array{label: string, amount: float}>
+     */
+    private function postTaxAdditionLines(array $allowances): array
+    {
+        return [
+            ...$this->namedLines($allowances['task_allowances'] ?? [], 'Allowance'),
+            ...$this->namedLines($allowances['manual_additions'] ?? [], 'Addition'),
+        ];
     }
 
     /**
@@ -109,7 +142,7 @@ class PayrollPayslipService
         foreach ($items as $key => $item) {
             if (is_array($item) && is_numeric($item['amount'] ?? null)) {
                 $amount = (float) $item['amount'];
-                $label = trim((string) ($item['label'] ?? ''));
+                $label = trim((string) ($item['label'] ?? $item['name'] ?? ''));
             } elseif (is_numeric($item)) {
                 $amount = (float) $item;
                 $label = is_string($key) ? str_replace('_', ' ', ucfirst($key)) : '';

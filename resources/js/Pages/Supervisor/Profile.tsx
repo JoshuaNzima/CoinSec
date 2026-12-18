@@ -3,17 +3,16 @@ import { Head, usePage } from '@inertiajs/react';
 import ProfilePage from '@/Components/Profile/ProfilePage';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageProps } from '@/types';
-import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
-
 
 interface UserData {
   id: number;
   name: string;
   email: string;
-  phone?: string;
-  avatar_url?: string;
+  phone?: string | null;
+  avatar_url?: string | null;
   role: string;
+  employee_id?: string | null;
+  department?: string | null;
   created_at: string;
 }
 
@@ -75,8 +74,6 @@ export default function SupervisorProfile() {
   return (
     <>
       <Head title={`Profile - ${isSergeant ? 'Sergeant' : 'Supervisor'}`} />
-      <PageContainer>
-        <PageHeader title={"Profile"} />
       <ProfilePage
         user={{
           ...user,
@@ -94,11 +91,8 @@ export default function SupervisorProfile() {
           { key: 'incentives', label: 'Incentive notifications', defaultChecked: true },
         ]}
         tabs={['overview', 'incentives', 'assignments', 'settings']}
-        pageTitle={`Profile - ${isSergeant ? 'Sergeant' : 'Supervisor'}`}
         renderLayout={(children) => <AuthenticatedLayout header="Profile">{children}</AuthenticatedLayout>}
       />
-    
-      </PageContainer>
     </>
   );
 }

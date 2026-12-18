@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Button } from '@/Components/ui/button';
+import { PageContainer } from '@/Components/ui/page-container';
 import PageHeader from '@/Components/ui/page-header';
 import IconMapper from '@/Components/IconMapper';
 import { safeRoute } from '@/utils/route';
@@ -101,7 +102,7 @@ export default function CatchUp() {
     <AuthenticatedLayout header="Attendance Catch-up">
       <Head title="Attendance Catch-up" />
 
-      <div className="space-y-4">
+      <PageContainer>
         <PageHeader
           title="Attendance Catch-up"
           description={`Rostered days in the last ${lookbackDays} days with no attendance update.`}
@@ -202,7 +203,7 @@ export default function CatchUp() {
             </div>
           </>
         )}
-      </div>
+      </PageContainer>
     </AuthenticatedLayout>
   );
 }

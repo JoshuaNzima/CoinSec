@@ -1,6 +1,7 @@
 import React from 'react';
 import { Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import SupervisorStatsGrid from './components/SupervisorStatsGrid';
 import SupervisorFilterCard from './components/SupervisorFilterCard';
@@ -26,20 +27,17 @@ const SupervisorIncentives: React.FC<SupervisorPageProps> = ({ records, stats, p
     <AuthenticatedLayout header="Supervisor Incentives">
       <Head title="Supervisor Incentives - Control Room" />
 
-      <div className="py-6">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <PageContainer>
           <PageHeader
             title="Supervisor incentives"
             description="Legacy monthly records: base, performance bonus, deductions and net, per supervisor."
-            className="mb-6"
           />
 
           <SupervisorStatsGrid stats={stats} />
           <SupervisorFilterCard filters={filters} />
           <SupervisorProfilesCard profiles={profiles} />
           <SupervisorRecordsCard records={records} filters={filters} />
-        </div>
-      </div>
+      </PageContainer>
     </AuthenticatedLayout>
   );
 };

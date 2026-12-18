@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card } from '@/Components/ui/card';
+import { PageContainer } from '@/Components/ui/page-container';
 import PageHeader from '@/Components/ui/page-header';
 import IconMapper from '@/Components/IconMapper';
 import type { PageProps as InertiaPageProps } from '@/types';
@@ -110,7 +111,7 @@ export default function AttendanceEdit() {
     <AuthenticatedLayout header="Edit Attendance Record">
       <Head title="Edit Attendance" />
 
-      <div className="max-w-4xl mx-auto mt-6 px-4 sm:px-6 lg:px-8">
+      <PageContainer className="mx-auto max-w-4xl">
         <PageHeader
           title="Edit Attendance Record"
           description={`Editing record for ${attendance.guard_relation?.name || 'Unknown'} on ${attendance.date}`}
@@ -370,7 +371,7 @@ export default function AttendanceEdit() {
             </div>
           </form>
         </Card>
-      </div>
+      </PageContainer>
     </AuthenticatedLayout>
   );
 }

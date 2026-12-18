@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PayrollEntry extends Model
 {
+    public const PAYE_TAX_TREATMENT_POST_TAX_ADDITIONS = 'post_tax_additions_v1';
+
     protected $fillable = [
         'payroll_run_id',
         'payee_type',

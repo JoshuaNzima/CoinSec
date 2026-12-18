@@ -12,5 +12,8 @@
 /node_modules
 /public/build
 /test-incentives.txt
-/tests
+/tests/*
+!/tests/Feature/
+/tests/Feature/*
+!/tests/Feature/ProfilePayslipsTest.php
 /vendor

@@ -44,12 +44,12 @@ export default function Terms({ version, updated_at, sections }: Props) {
           description="The terms that govern your use of the Coin Security website and client portal."
           actions={
             <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-coin-100">
-              <span className="inline-flex items-center gap-1.5 border border-white/30 px-3 py-2">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-2">
                 <IconMapper name="Tag" size={14} className="text-coin-300" />
                 Version {version}
               </span>
               {updated && (
-                <span className="inline-flex items-center gap-1.5 border border-white/30 px-3 py-2">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-2">
                   <IconMapper name="CalendarDays" size={14} className="text-coin-300" />
                   Last updated {updated}
                 </span>
@@ -57,7 +57,7 @@ export default function Terms({ version, updated_at, sections }: Props) {
               <button
                 type="button"
                 onClick={openCookieSettings}
-                className="inline-flex items-center gap-1.5 border border-white/30 px-3 py-2 text-white transition-colors hover:bg-white/10"
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-2 text-white transition-colors hover:bg-white/10"
               >
                 <IconMapper name="Cookie" size={14} />
                 Manage cookies
@@ -87,7 +87,7 @@ export default function Terms({ version, updated_at, sections }: Props) {
               </div>
             )}
 
-            <div className="mt-10 border-l-4 border-coin-600 bg-gray-50 p-5 text-sm text-gray-600 dark:bg-gray-900 dark:text-gray-300">
+            <div className="mt-10 rounded-lg border-l-4 border-coin-600 bg-gray-50 p-5 text-sm text-gray-600 dark:bg-gray-900 dark:text-gray-300">
               <p>
                 Questions about these Terms? Contact us via the{' '}
                 <a

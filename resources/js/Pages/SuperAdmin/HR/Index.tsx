@@ -18,7 +18,7 @@ export default function HRIndex() {
       title: 'Users',
       description: 'Manage user identities and access.',
       iconName: 'Users2',
-      href: safeRoute('superadmin.users'),
+      href: safeRoute('admin.users.index'),
     },
     {
       title: 'Roles & Permissions',
@@ -50,8 +50,6 @@ export default function HRIndex() {
     <AuthenticatedLayout header="HR">
       <Head title="Super Admin • HR" />
       <PageContainer>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="space-y-6">
             <SuperAdminPageHeader
               title="Human Resources"
               description="People, guard and access administration."
@@ -83,7 +81,7 @@ export default function HRIndex() {
                   title="User administration"
                   description="Open the system user directory."
                   iconName="Users2"
-                  href={safeRoute('superadmin.users')}
+                  href={safeRoute('admin.users.index')}
                   category="IDENTITY"
                 />
                 <SuperAdminActionCard
@@ -102,8 +100,6 @@ export default function HRIndex() {
                 />
               </div>
             </section>
-          </div>
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

@@ -43,10 +43,14 @@ class AssetManagementController extends Controller
             'retired' => Equipment::where('status', 'retired')->count(),
             'lost' => Equipment::where('status', 'lost')->count(),
         ];
-        $equipmentCategoryCounts = DB::table('equipment')
+        $equipmentCategories = DB::table('equipment')
             ->selectRaw("NULLIF(category, '') as category")
+            ->addSelect('status');
+        $equipmentCategoryCounts = DB::query()
+            ->fromSub($equipmentCategories, 'equipment_categories')
+            ->select('category')
             ->selectRaw('COUNT(*) as total')
-            ->groupByRaw("NULLIF(category, '')")
+            ->groupBy('category')
             ->orderBy('category')
             ->get()
             ->map(fn ($row) => [

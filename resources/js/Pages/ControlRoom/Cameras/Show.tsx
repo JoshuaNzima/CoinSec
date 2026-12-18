@@ -2,6 +2,7 @@ import React from 'react';
 import { Head, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Button } from '@/Components/ui/button';
+import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import IconMapper from '@/Components/IconMapper';
 import CameraPlayerCard from './components/CameraPlayerCard';
@@ -29,8 +30,7 @@ const CameraShow: React.FC<CameraShowPageProps> = ({ camera, recentRecordings = 
     <AuthenticatedLayout header={`Camera: ${camera.name}`}>
       <Head title={`Camera: ${camera.name}`} />
 
-      <div className="py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <PageContainer>
           <PageHeader
             title={camera.name}
             description={`${siteLabel(camera.site)} • ${deviceTypeLabel(camera.type)}`}
@@ -40,7 +40,6 @@ const CameraShow: React.FC<CameraShowPageProps> = ({ camera, recentRecordings = 
                 Back to cameras
               </Button>
             }
-            className="mb-6"
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -54,8 +53,7 @@ const CameraShow: React.FC<CameraShowPageProps> = ({ camera, recentRecordings = 
               <CameraAlertsCard cameraId={camera.id} alerts={activeAlerts} />
             </div>
           </div>
-        </div>
-      </div>
+      </PageContainer>
     </AuthenticatedLayout>
   );
 };

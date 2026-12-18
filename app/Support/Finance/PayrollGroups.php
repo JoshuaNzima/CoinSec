@@ -41,7 +41,7 @@ final class PayrollGroups
     }
 
     /**
-     * @return array<string, array{label: string, base_salary: float, is_position: bool, hierarchy: string|null, level: int|null, access_role: string|null}>
+     * @return array<string, array{label: string, base_salary: float, is_position: bool, hierarchy: string|null, level: int|null, access_role: string|null, off_days_per_week: int|null}>
      */
     public static function definitions(): array
     {
@@ -49,7 +49,12 @@ final class PayrollGroups
         if (! is_array($stored)) {
             $stored = [];
             foreach (static::defaultOptions() as $key => $label) {
-                $stored[$key] = ['label' => $label, 'base_salary' => 0.0, 'is_position' => false];
+                $stored[$key] = [
+                    'label' => $label,
+                    'base_salary' => 0.0,
+                    'is_position' => false,
+                    'off_days_per_week' => null,
+                ];
             }
         }
 
@@ -65,9 +70,18 @@ final class PayrollGroups
                 continue;
             }
 
+            $offDaysPerWeek = $definition['off_days_per_week'] ?? null;
+            $offDaysPerWeek = is_numeric($offDaysPerWeek)
+                && (float) $offDaysPerWeek === (float) (int) $offDaysPerWeek
+                && (int) $offDaysPerWeek >= 0
+                && (int) $offDaysPerWeek <= 6
+                    ? (int) $offDaysPerWeek
+                    : null;
+
             $definitions[$key] = [
                 'label' => $definition['label'],
                 'base_salary' => (float) $definition['base_salary'],
+                'off_days_per_week' => $offDaysPerWeek,
                 'is_position' => (bool) ($definition['is_position'] ?? false),
                 'hierarchy' => ($definition['is_position'] ?? false)
                     ? (string) ($definition['hierarchy'] ?? 'General')

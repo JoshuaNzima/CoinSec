@@ -19,7 +19,7 @@
         "phpoffice/phpspreadsheet": "^5.2",
         "pusher/pusher-php-server": "^7.2",
         "setasign/fpdf": "1.9",
-        "setasign/fpdi": "2.6.8",
+        "setasign/fpdi": "2.6.12",
         "smalot/pdfparser": "^2.12",
         "spatie/laravel-activitylog": "^4.10",
         "spatie/laravel-backup": "^9.3",

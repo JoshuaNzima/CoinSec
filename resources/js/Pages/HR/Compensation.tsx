@@ -67,6 +67,7 @@ interface CompensationPageProps extends PageProps {
 interface PayrollGroup {
   label: string;
   base_salary: number;
+  off_days_per_week: number | null;
   is_position: boolean;
   hierarchy: string | null;
   level: number | null;
@@ -204,8 +205,10 @@ export default function HRCompensation() {
           <div className="mb-5">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Pay groups and position hierarchy</h2>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Set the default monthly salary for each pay group. Mark guard positions and give each one a hierarchy
-              and level. Levels are compared only within the same hierarchy.
+              Set the default monthly salary and weekly off days for each pay group. A selected off-day count
+              overrides the role-based payroll day default when entries are generated; leave it unset to keep the
+              current role rules. Existing entries are not recalculated automatically. Mark guard positions and give
+              each one a hierarchy and level.
             </p>
           </div>
           {canManagePayroll ? (
@@ -278,6 +281,32 @@ export default function HRCompensation() {
                             }}
                             className="mt-1 w-full rounded-md border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
                           />
+                        </label>
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Off days per week
+                          <select
+                            value={group.off_days_per_week ?? ''}
+                            onChange={(event) => {
+                              const groups = [...payrollGroupsForm.data.groups];
+                              groups[index] = {
+                                ...group,
+                                off_days_per_week: event.target.value === '' ? null : Number(event.target.value),
+                              };
+                              payrollGroupsForm.setData('groups', groups);
+                            }}
+                            className="mt-1 w-full rounded-md border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                          >
+                            <option value="">Use current role-based default</option>
+                            {Array.from({ length: 7 }, (_, offDays) => (
+                              <option key={offDays} value={offDays}>
+                                {offDays} {offDays === 1 ? 'day' : 'days'} off
+                              </option>
+                            ))}
+                          </select>
+                          <span className="mt-1 block text-xs font-normal text-gray-500 dark:text-gray-400">
+                            Monthly workdays use the 52-week annual average, rounded to a whole day (1 off day = 26;
+                            2 off days = 22). Guard workday counts still come from attendance.
+                          </span>
                         </label>
                         <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 sm:col-span-2">
                           <input
@@ -373,6 +402,7 @@ export default function HRCompensation() {
                         key: null,
                         label: '',
                         base_salary: 0,
+                        off_days_per_week: null,
                         is_position: false,
                         hierarchy: null,
                         level: null,

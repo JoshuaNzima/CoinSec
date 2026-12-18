@@ -13,7 +13,6 @@ export default function HRManage() {
     <AuthenticatedLayout header="HR">
       <Head title="Super Admin • Manage HR" />
       <PageContainer>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           <SuperAdminPageHeader
             title="Workforce Management"
             description="Manage users, roles, guards and drivers."
@@ -34,7 +33,7 @@ export default function HRManage() {
               title="Users"
               description="Manage system accounts and access."
               iconName="Users2"
-              href={safeRoute('superadmin.users')}
+              href={safeRoute('admin.users.index')}
               category="IDENTITY"
             />
             <SuperAdminActionCard
@@ -59,7 +58,6 @@ export default function HRManage() {
               category="FIELD WORKFORCE"
             />
           </div>
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

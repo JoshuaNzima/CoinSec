@@ -3,6 +3,7 @@ import { Head, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
+import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import EmptyState from '@/Components/ui/empty-state';
 import { Dialog, DialogTrigger } from '@/Components/ui/dialog';
@@ -61,8 +62,7 @@ const CameraList: React.FC<CameraIndexPageProps> = ({
     <AuthenticatedLayout header="CCTV Management">
       <Head title="CCTV Management" />
 
-      <div className="py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <PageContainer>
           <PageHeader
             title="CCTV Cameras"
             description={`${countLabel(cameraList.length, 'camera')} • Filter by site and status`}
@@ -109,7 +109,6 @@ const CameraList: React.FC<CameraIndexPageProps> = ({
                 </Dialog>
               </>
             }
-            className="mb-6"
           />
 
           <Card>
@@ -141,8 +140,7 @@ const CameraList: React.FC<CameraIndexPageProps> = ({
               )}
             </CardContent>
           </Card>
-        </div>
-      </div>
+      </PageContainer>
     </AuthenticatedLayout>
   );
 };

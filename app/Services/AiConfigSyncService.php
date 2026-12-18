@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\AiAssistantSetting;
 use App\Models\AiSetting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -24,17 +23,13 @@ class AiConfigSyncService
         });
 
         if ($provider && $provider->hasApiKey()) {
-            config([
-                'ai-agent.default' => $provider->provider,
-                "ai-agent.drivers.{$provider->provider}" => $this->buildDriverConfig($provider),
-            ]);
-        }
+            $driver = in_array($provider->provider, ['groq', 'together', 'mistral'], true)
+                ? 'openai'
+                : $provider->provider;
 
-        $assistant = AiAssistantSetting::getActiveAssistant();
-        if ($assistant) {
             config([
-                'ai-agent.widget.title' => $assistant->title ?: 'AI Assistant',
-                'ai-agent.widget.system_prompt' => $assistant->description ?: 'You are a helpful assistant.',
+                'ai-agent.default' => $driver,
+                "ai-agent.drivers.{$driver}" => $this->buildDriverConfig($provider),
             ]);
         }
     }
@@ -74,8 +69,7 @@ class AiConfigSyncService
         try {
             DB::connection()->getPdo();
 
-            return Schema::hasTable('ai_settings')
-                && Schema::hasTable('ai_assistant_settings');
+            return Schema::hasTable('ai_settings');
         } catch (\Throwable $e) {
             return false;
         }

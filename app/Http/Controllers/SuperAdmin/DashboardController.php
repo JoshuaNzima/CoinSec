@@ -82,7 +82,7 @@ class DashboardController extends Controller
             [
                 'title' => 'User Management',
                 'description' => 'Manage all system users',
-                'route' => 'superadmin.users',
+                'route' => 'admin.users.index',
                 'icon' => '👥',
                 'color' => '#3B82F6',
             ],

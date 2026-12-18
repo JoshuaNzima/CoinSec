@@ -42,7 +42,7 @@ export default function Modules() {
       color: 'from-blue-500 to-indigo-600',
       bgColor: 'bg-blue-50 dark:bg-blue-900/20',
       textColor: 'text-blue-600 dark:text-blue-400',
-      href: safeRoute('superadmin.users'),
+      href: safeRoute('admin.users.index'),
       stats: 'Users, Guards, Training',
     },
     {
@@ -108,7 +108,6 @@ export default function Modules() {
     <AuthenticatedLayout header="Module Management">
       <Head title="Super Admin • Modules" />
       <PageContainer>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           <SuperAdminPageHeader
             title="Module Directory"
             description="Navigate business workspaces and manage installed modules."
@@ -167,7 +166,6 @@ export default function Modules() {
               ))}
             </div>
           </div>
-        </div>
       </PageContainer>
     </AuthenticatedLayout>
   );

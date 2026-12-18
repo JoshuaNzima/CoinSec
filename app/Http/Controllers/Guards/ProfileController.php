@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Guards;
 
 use App\Http\Controllers\Controller;
-use App\Models\GuardAssignment;
-use App\Models\Attendance;
+use App\Models\Guards\Attendance;
+use App\Models\Guards\Guard;
+use App\Models\Guards\GuardAssignment;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,7 +17,9 @@ class ProfileController extends Controller
         $user = $request->user();
 
         // Get guard record
-        $guard = \App\Models\Guard::where('user_id', $user->id)->first();
+        $guard = $user->employee_id
+            ? Guard::where('employee_id', $user->employee_id)->first()
+            : null;
 
         if (!$guard) {
             // Fallback for users without guard record
@@ -28,7 +31,8 @@ class ProfileController extends Controller
                     'phone' => $user->phone,
                     'avatar_url' => $user->avatar_path ? asset('storage/' . ltrim($user->avatar_path, '/')) : null,
                     'role' => 'guard',
-                    'employee_id' => $user->id,
+                    'employee_id' => $user->employee_id,
+                    'department' => $user->department,
                     'created_at' => $user->created_at->toISOString(),
                 ],
                 'current_assignment' => null,
@@ -97,7 +101,8 @@ class ProfileController extends Controller
                 'phone' => $user->phone,
                 'avatar_url' => $user->avatar_path ? asset('storage/' . ltrim($user->avatar_path, '/')) : null,
                 'role' => 'guard',
-                'employee_id' => $guard->employee_id ?? $user->id,
+                'employee_id' => $guard->employee_id,
+                'department' => $user->department,
                 'created_at' => $user->created_at->toISOString(),
             ],
             'current_assignment' => $assignmentData,

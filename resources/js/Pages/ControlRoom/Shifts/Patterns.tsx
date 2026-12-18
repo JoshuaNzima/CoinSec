@@ -4,6 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Pagination } from '@/Components/ui/Pagination';
+import { PageContainer } from '@/Components/ui/page-container';
 import PageHeader from '@/Components/ui/page-header';
 import { safeRoute } from '@/utils/route';
 import EmptyState from '@/Components/ui/empty-state';
@@ -167,7 +168,7 @@ export default function Patterns() {
     <AuthenticatedLayout header="Shift Setup">
       <Head title="Shift Setup" />
 
-      <div className="space-y-4">
+      <PageContainer>
         <PageHeader
           title="Shift Setup"
           description="Set a shift time and weekly off day for each permanent guard, then assign a day or night shift time and up to six sites to each reliever."
@@ -405,8 +406,6 @@ export default function Patterns() {
           />
         </CardContent>
       </Card>
-      </div>
-
       {canManageSetup && <MaterialiseDialog
         open={materialiseOpen}
         onClose={() => setMaterialiseOpen(false)}
@@ -430,6 +429,7 @@ export default function Patterns() {
         processing={deleting}
         onConfirm={confirmDelete}
       />}
+      </PageContainer>
     </AuthenticatedLayout>
   );
 }

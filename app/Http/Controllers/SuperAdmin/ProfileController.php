@@ -29,6 +29,8 @@ class ProfileController extends Controller
                 'phone' => $user->phone,
                 'avatar_url' => $user->avatar_path ? asset('storage/' . ltrim($user->avatar_path, '/')) : null,
                 'role' => 'super_admin',
+                'employee_id' => $user->employee_id,
+                'department' => $user->department,
                 'created_at' => $user->created_at->toISOString(),
             ],
             'stats' => $stats,

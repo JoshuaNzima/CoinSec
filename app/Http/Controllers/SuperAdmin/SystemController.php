@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\InvoiceAuditLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -294,70 +296,76 @@ class SystemController extends Controller
         return array_values($slice);
     }
 
-    private function basicAuditEntries(): array
-    {
-        // Lightweight fallback audit summary using updated_at on core models.
-        // Replace with a real activity log table when available.
-        $entries = [];
-        try {
-            $users = \App\Models\User::select('id','name','updated_at')->latest('updated_at')->take(10)->get();
-            foreach ($users as $u) {
-                $entries[] = [
-                    'model' => 'user',
-                    'id' => $u->id,
-                    'who' => $u->name,
-                    'action' => 'profile_update',
-                    'at' => $u->updated_at?->toDateTimeString(),
-                ];
-            }
-        } catch (\Throwable $e) {
-            // ignore
-        }
-        try {
-            if (class_exists('App\\Models\\Guards\\Guard')) {
-                $guards = \App\Models\Guards\Guard::select('id','name','updated_at')->latest('updated_at')->take(10)->get();
-                foreach ($guards as $g) {
-                    $entries[] = [
-                        'model' => 'guard',
-                        'id' => $g->id,
-                        'who' => $g->name,
-                        'action' => 'record_update',
-                        'at' => $g->updated_at?->toDateTimeString(),
-                    ];
-                }
-            }
-        } catch (\Throwable $e) {
-            // ignore
-        }
-        usort($entries, fn($a, $b) => strcmp($b['at'] ?? '', $a['at'] ?? ''));
-        return array_slice($entries, 0, 20);
-    }
-
     private function getAuditEntries(): array
     {
-        // Prefer Spatie Activitylog when available and migrated
-        try {
-            if (class_exists('Spatie\\Activitylog\\Models\\Activity') && Schema::hasTable('activity_log')) {
-                $list = \Spatie\Activitylog\Models\Activity::query()
-                    ->with('causer')
-                    ->latest('created_at')
-                    ->limit(50)
-                    ->get(['id','description','event','subject_type','subject_id','causer_type','causer_id','properties','created_at']);
+        $entries = AuditLog::query()
+            ->with('user')
+            ->latest('created_at')
+            ->limit(100)
+            ->get()
+            ->map(fn (AuditLog $log) => [
+                'id' => 'audit-' . $log->id,
+                'source' => $log->entity_type === 'http_request' ? 'System request' : 'System',
+                'who' => $log->user?->name ?? ($log->entity_type === 'http_request' ? 'Guest' : 'System'),
+                'action' => $log->action,
+                'subject' => $log->entity_type && $log->entity_type !== 'http_request'
+                    ? $log->entity_type . ($log->entity_id ? '#' . $log->entity_id : '')
+                    : null,
+                'description' => $log->description,
+                'at' => $log->created_at?->toIso8601String(),
+                'ip_address' => $log->ip_address,
+                'details' => $log->entity_type === 'http_request' ? $log->new_values : null,
+            ]);
 
-                return $list->map(function ($a) {
-                    return [
-                        'model' => strtolower(class_basename($a->subject_type ?? '')),
-                        'id' => $a->subject_id,
-                        'who' => optional($a->causer)->name ?? ($a->causer_id ?: 'System'),
-                        'action' => $a->description ?: ($a->event ?: 'activity'),
-                        'at' => optional($a->created_at)?->toDateTimeString(),
-                        'properties' => $a->properties,
-                    ];
-                })->toArray();
-            }
-        } catch (\Throwable $e) {
-            // fall back below
+        $activityTable = (string) config('activitylog.table_name', 'activity_log');
+        if (Schema::connection(config('activitylog.database_connection'))->hasTable($activityTable)) {
+            $activityEntries = \Spatie\Activitylog\Models\Activity::query()
+                ->with('causer')
+                ->latest('created_at')
+                ->limit(100)
+                ->get()
+                ->map(fn ($activity) => [
+                    'id' => 'activity-' . $activity->id,
+                    'source' => 'Activity',
+                    'who' => $activity->causer?->name ?? 'System',
+                    'action' => $activity->description ?: ($activity->event ?: 'activity'),
+                    'subject' => $activity->subject_type
+                        ? strtolower(class_basename($activity->subject_type)) . ($activity->subject_id ? '#' . $activity->subject_id : '')
+                        : null,
+                    'description' => null,
+                    'at' => $activity->created_at?->toIso8601String(),
+                    'ip_address' => null,
+                    'details' => null,
+                ]);
+
+            $entries = $entries->merge($activityEntries);
         }
-        return $this->basicAuditEntries();
+
+        if (Schema::hasTable('invoice_audit_logs')) {
+            $invoiceEntries = InvoiceAuditLog::query()
+                ->with('user')
+                ->latest('created_at')
+                ->limit(100)
+                ->get()
+                ->map(fn (InvoiceAuditLog $log) => [
+                    'id' => 'invoice-' . $log->id,
+                    'source' => 'Finance',
+                    'who' => $log->user?->name ?? 'System',
+                    'action' => $log->action,
+                    'subject' => 'invoice#' . $log->invoice_id,
+                    'description' => $log->notes,
+                    'at' => $log->created_at?->toIso8601String(),
+                    'ip_address' => null,
+                    'details' => $log->field ? ['field' => $log->field] : null,
+                ]);
+
+            $entries = $entries->merge($invoiceEntries);
+        }
+
+        return $entries
+            ->sortByDesc('at')
+            ->take(100)
+            ->values()
+            ->all();
     }
 }

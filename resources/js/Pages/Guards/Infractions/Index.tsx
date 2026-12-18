@@ -153,22 +153,19 @@ export default function Index({ infractions, guards, show_add }: PageProps) {
     <AuthenticatedLayout header="Infractions">
       <Head title="Infractions" />
       <PageContainer>
-        <PageHeader title={'Infractions'} />
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Infractions</h1>
-              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Review and manage guard infractions</p>
-            </div>
+        <PageHeader
+          title="Infractions"
+          description="Review and manage guard infractions."
+          actions={
             <Button onClick={() => setShowAddModal(true)} className="w-full sm:w-auto">
               <IconMapper name="Plus" className="w-4 h-4 mr-2" />
               Record Infraction
             </Button>
-          </div>
+          }
+        />
 
-          <div className="space-y-4">
-            {infractions.data.map((infraction) => (
+        <div className="space-y-4">
+          {infractions.data.map((infraction) => (
               <Card key={infraction.id}>
                 <CardHeader className="pb-4">
                   <div className="flex justify-between items-start">
@@ -216,11 +213,10 @@ export default function Index({ infractions, guards, show_add }: PageProps) {
                   </div>
                 </CardContent>
               </Card>
-            ))}
-          </div>
-
-          {/* Pagination here if needed */}
+          ))}
         </div>
+
+        {/* Pagination here if needed */}
 
         {/* Add Infraction Modal */}
         <Modal show={showAddModal} onClose={() => setShowAddModal(false)} maxWidth="2xl">

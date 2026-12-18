@@ -66,7 +66,7 @@ export default function ClientSupportDetail({ auth, ticket }: ClientSupportDetai
     <ClientLayout title={`Ticket ${ticket.ticket_number}`} user={auth?.user}>
       <Head title={`Ticket ${ticket.ticket_number}`} />
 
-      <div className="min-h-full bg-gray-100 dark:bg-gray-900 sm:min-h-screen sm:bg-gray-50">
+      <div className="min-h-full bg-gradient-to-br from-slate-50 via-white to-rose-50/40 dark:from-gray-950 dark:via-gray-900 dark:to-red-950/10 sm:min-h-screen">
         <ClientPageHeader
           title={ticket.subject}
           subtitle={`${ticket.ticket_number} · ${ticket.category}`}
@@ -84,8 +84,8 @@ export default function ClientSupportDetail({ auth, ticket }: ClientSupportDetai
           actions={<StatusBadge status={ticket.status} />}
         />
 
-        <div className="mx-auto max-w-4xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
-          <div className="rounded-2xl bg-white p-4 dark:bg-gray-800 sm:hidden">
+        <div className="client-page-content mx-auto max-w-4xl space-y-3.5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
+          <div className="rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:hidden">
             <h1 className="text-base font-bold text-red-950 dark:text-white">{ticket.subject}</h1>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
               {ticket.ticket_number} · {ticket.category}
@@ -97,7 +97,7 @@ export default function ClientSupportDetail({ auth, ticket }: ClientSupportDetai
               <CategoryBadge category={ticket.category} />
               <PriorityBadge priority={ticket.priority} />
             </div>
-            <div className="grid grid-cols-2 gap-4 text-sm">
+            <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 sm:gap-4">
               <div>
                 <p className="text-gray-500 dark:text-gray-400">Created</p>
                 <p className="text-gray-900 dark:text-gray-100">{formatDateTime(ticket.created_at)}</p>
@@ -155,7 +155,11 @@ export default function ClientSupportDetail({ auth, ticket }: ClientSupportDetai
                 />
                 {form.errors.message && <p className="text-red-500 text-xs">{form.errors.message}</p>}
                 <div className="flex justify-end">
-                  <Button type="submit" disabled={form.processing} className="bg-red-600 hover:bg-red-700 text-white">
+                  <Button
+                    type="submit"
+                    disabled={form.processing}
+                    className="min-h-11 w-full bg-red-800 text-white hover:bg-red-900 sm:w-auto"
+                  >
                     <IconMapper name="Send" size={16} className="mr-2" />
                     {form.processing ? 'Sending...' : 'Send Reply'}
                   </Button>

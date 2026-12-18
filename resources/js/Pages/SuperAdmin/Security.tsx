@@ -133,7 +133,7 @@ const Security: React.FC<Props> = ({ auth }) => {
             })()}
 
             {(() => {
-              const href = safeRoute('superadmin.users');
+              const href = safeRoute('admin.users.index');
               if (!href) return null;
               return (
                 <Link

@@ -3,16 +3,15 @@ import { Head, usePage } from '@inertiajs/react';
 import ProfilePage from '@/Components/Profile/ProfilePage';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageProps } from '@/types';
-import { PageContainer } from '@/Components/ui/page-container';
-import { PageHeader } from '@/Components/ui/page-header';
-
 
 interface UserData {
   id: number;
   name: string;
   email: string;
-  phone?: string;
-  avatar_url?: string;
+  phone?: string | null;
+  avatar_url?: string | null;
+  employee_id?: string | null;
+  department?: string | null;
   role: string | { id: number; name: string; guard_name?: string };
   created_at: string;
 }
@@ -57,8 +56,6 @@ export default function AdminProfile() {
   return (
     <>
       <Head title="Profile - Admin" />
-      <PageContainer>
-        <PageHeader title={"Profile"} />
       <ProfilePage
         user={{
           ...user,
@@ -75,11 +72,8 @@ export default function AdminProfile() {
           { key: 'incentives', label: 'Incentive notifications', defaultChecked: true },
         ]}
         tabs={['overview', 'earnings', 'settings']}
-        pageTitle="Profile - Admin"
         renderLayout={(children) => <AuthenticatedLayout header="Profile">{children}</AuthenticatedLayout>}
       />
-    
-      </PageContainer>
     </>
   );
 }

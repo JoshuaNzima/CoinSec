@@ -1,6 +1,7 @@
 import React from 'react';
 import { Head } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { PageContainer } from '@/Components/ui/page-container';
 import { PageHeader } from '@/Components/ui/page-header';
 import EntryFiltersCard from './components/EntryFiltersCard';
 import EntryTableCard from './components/EntryTableCard';
@@ -26,18 +27,15 @@ const IncentiveEntries: React.FC<EntryPageProps> = ({ entries, types = [], statu
     <AuthenticatedLayout header="Incentive Entries">
       <Head title="Incentive Entries - Control Room" />
 
-      <div className="py-6">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <PageContainer>
           <PageHeader
             title="Incentive entries"
             description="Every entry the incentive rules have calculated, with the period, the rule and the amount paid."
-            className="mb-6"
           />
 
           <EntryFiltersCard filters={filters} types={types} statuses={statuses} />
           <EntryTableCard entries={entries} filters={filters} />
-        </div>
-      </div>
+      </PageContainer>
     </AuthenticatedLayout>
   );
 };
